@@ -39,6 +39,11 @@ class RecipientResolver
             return '+233'.$matches[1];
         }
 
+        // Handle spreadsheet numeric cells that stripped the leading 0 (e.g. 208672337 -> +233208672337)
+        if (preg_match('/^([235]\d{8})$/', $cleaned, $matches)) {
+            return '+233'.$matches[1];
+        }
+
         if (preg_match('/^233([235]\d{8})$/', $cleaned, $matches)) {
             return '+233'.$matches[1];
         }

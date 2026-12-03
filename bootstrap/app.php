@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ApiBearerCsrfToken;
 use App\Http\Middleware\ApplySecurityHeaders;
+use App\Http\Middleware\AuthenticatePycApiToken;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureAdministratorTwoFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -23,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(ApplySecurityHeaders::class);
         $middleware->web(replace: [
-            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\ApiBearerCsrfToken::class,
+            ValidateCsrfToken::class => ApiBearerCsrfToken::class,
         ]);
 
         $middleware->alias([
@@ -32,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
-            'pyc.api-auth' => \App\Http\Middleware\AuthenticatePycApiToken::class,
+            'pyc.api-auth' => AuthenticatePycApiToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

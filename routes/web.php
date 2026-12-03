@@ -7,9 +7,9 @@ use App\Http\Controllers\Admin\ExecutiveProfileController;
 use App\Http\Controllers\Admin\MediaGalleryController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Api\V1\ApiTokenController;
 use App\Http\Controllers\Auth\MemberInvitationController;
 use App\Http\Controllers\Portal\AccountingPortalController;
-use App\Http\Controllers\Api\V1\ApiTokenController;
 use App\Http\Controllers\Portal\CommunicationsController;
 use App\Http\Controllers\Portal\ContributionsController;
 use App\Http\Controllers\Portal\DashboardController;
@@ -73,12 +73,12 @@ Route::post('/invitations/{token}', [MemberInvitationController::class, 'store']
 Route::middleware(['auth', 'pyc.active'])->group(function (): void {
     Route::get('/profile/security', [SecurityProfileController::class, 'show'])
         ->name('profile.security');
-        Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])
-            ->middleware(['throttle:login', 'pyc.2fa'])
-            ->name('profile.api-tokens.store');
-        Route::delete('/profile/api-tokens/{token}', [ApiTokenController::class, 'destroy'])
-            ->middleware('pyc.2fa')
-            ->name('profile.api-tokens.destroy');
+    Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])
+        ->middleware(['throttle:login', 'pyc.2fa'])
+        ->name('profile.api-tokens.store');
+    Route::delete('/profile/api-tokens/{token}', [ApiTokenController::class, 'destroy'])
+        ->middleware('pyc.2fa')
+        ->name('profile.api-tokens.destroy');
     Route::post('/profile/avatar', [SecurityProfileController::class, 'updateAvatar'])
         ->name('profile.avatar.update');
     Route::delete('/profile/avatar', [SecurityProfileController::class, 'removeAvatar'])
@@ -115,6 +115,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
                 ->name('google-sync.connection');
             Route::post('/google-sync/run', [GoogleSyncController::class, 'runSync'])
                 ->name('google-sync.run');
+            Route::post('/google-sync/import-csv', [GoogleSyncController::class, 'importCsv'])
+                ->name('google-sync.import-csv');
             Route::post('/google-sync/{syncLog}/retry', [GoogleSyncController::class, 'retrySync'])
                 ->name('google-sync.retry');
 

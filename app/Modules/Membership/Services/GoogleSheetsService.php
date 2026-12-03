@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Isolated Google Sheets v4 API client for linked Google Form responses (Spec Section 5.3 & 5.4).
+ * Isolated Google Sheets v4 API client (with link-shared CSV export fallback) for linked Google Form responses
+ * (Spec Section 5.3 & 5.4).
  */
 class GoogleSheetsService implements GoogleSheetsClientInterface
 {
@@ -25,50 +26,139 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
         $connection = IntegrationConnection::query()->where('provider', 'google_sheets')->first();
 
         $spreadsheetId = trim((string) ($connection?->spreadsheet_id ?: config('pyc.membership.google_sheets.spreadsheet_id', '')));
-        $range = trim((string) ($connection?->sheet_range ?: config('pyc.membership.google_sheets.sheet_range', 'Form Responses 1!A1:Z2000')));
+        $range = trim((string) ($connection?->sheet_range ?: config('pyc.membership.google_sheets.sheet_range', 'Form Responses 1!A1:AZ5000')));
 
         if ($spreadsheetId === '') {
             throw new RuntimeException('Google Sheets spreadsheet ID is not configured.');
         }
 
-        $encodedRange = rawurlencode($range);
-        $url = "https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}/values/{$encodedRange}";
-
-        $request = Http::timeout(25)->retry(2, 300, throw: false)->acceptJson();
         $accessToken = $this->resolveServiceAccountAccessToken();
         $apiKey = trim((string) config('pyc.membership.google_sheets.api_key', ''));
 
-        if ($accessToken !== null) {
-            $request = $request->withToken($accessToken);
-        } elseif ($apiKey !== '') {
-            $url .= '?key='.urlencode($apiKey);
-        } else {
+        if ($accessToken !== null || $apiKey !== '') {
+            $encodedRange = rawurlencode($range);
+            $url = "https://sheets.googleapis.com/v4/spreadsheets/{$spreadsheetId}/values/{$encodedRange}";
+            $request = Http::timeout(25)->retry(2, 300, throw: false)->acceptJson();
+
+            if ($accessToken !== null) {
+                $request = $request->withToken($accessToken);
+            } else {
+                $url .= '?key='.urlencode($apiKey);
+            }
+
+            $response = $request->get($url);
+
+            if (! $response->successful()) {
+                throw new RuntimeException(
+                    'Google Sheets API request failed with HTTP '.$response->status().': '.mb_substr($response->body(), 0, 300)
+                );
+            }
+
+            /** @var list<list<string>> $values */
+            $values = (array) $response->json('values', []);
+
+            return $this->parseMatrixRows($spreadsheetId, $values, $sinceCursor)['member_rows'];
+        }
+
+        if (app()->runningUnitTests()) {
             throw new RuntimeException('Google Sheets credentials (service account JSON or API key) are not configured.');
         }
 
-        $response = $request->get($url);
+        // Public link-shared spreadsheet CSV fallback when API credentials have not been supplied yet
+        $csvUrl = "https://docs.google.com/spreadsheets/d/{$spreadsheetId}/gviz/tq?tqx=out:csv";
+        $csvResponse = Http::timeout(25)->retry(2, 300, throw: false)->get($csvUrl);
 
-        if (! $response->successful()) {
+        $body = $csvResponse->body();
+        if (! $csvResponse->successful() || str_starts_with(ltrim($body), '<!DOCTYPE html') || str_starts_with(ltrim($body), '<html')) {
             throw new RuntimeException(
-                'Google Sheets API request failed with HTTP '.$response->status().': '.mb_substr($response->body(), 0, 300)
+                'Google Sheets credentials (GOOGLE_SERVICE_ACCOUNT_JSON_PATH or GOOGLE_SHEETS_API_KEY) are required for private sheets, or upload the downloaded Google Form CSV directly.'
             );
         }
 
-        /** @var list<list<string>> $values */
-        $values = (array) $response->json('values', []);
-        if (count($values) <= 1) {
+        $values = $this->parseCsvStringToMatrix($body);
+
+        return $this->parseMatrixRows($spreadsheetId, $values, $sinceCursor)['member_rows'];
+    }
+
+    /**
+     * Parses raw CSV content into a 2D array, preserving multi-line quoted cells accurately.
+     *
+     * @return list<list<string>>
+     */
+    public function parseCsvStringToMatrix(string $csvContent): array
+    {
+        $clean = preg_replace('/^\xEF\xBB\xBF/', '', $csvContent) ?? $csvContent;
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
             return [];
+        }
+
+        fwrite($stream, $clean);
+        rewind($stream);
+
+        $matrix = [];
+        while (($row = fgetcsv($stream, 0, ',', '"', '')) !== false) {
+            if ($row === [null]) {
+                continue;
+            }
+            $matrix[] = array_map(static fn ($cell): string => (string) ($cell ?? ''), $row);
+        }
+
+        fclose($stream);
+
+        return $matrix;
+    }
+
+    /**
+     * Separates primary Google Form member rows from any embedded occasion/broadcast log section
+     * (e.g. TITLE, MESSAGE, DATE, SEND EMAIL, SEND SMS, STATUS, SENT TIMESTAMP).
+     *
+     * @param  list<list<string>>  $values
+     * @return array{member_rows: list<array<string, mixed>>, broadcast_rows: list<array<string, string>>}
+     */
+    public function parseMatrixRows(string $spreadsheetId, array $values, ?string $sinceCursor = null): array
+    {
+        if (count($values) <= 1) {
+            return ['member_rows' => [], 'broadcast_rows' => []];
         }
 
         $headers = array_map(static fn ($h): string => trim((string) $h), $values[0]);
         $startRowNumber = $sinceCursor !== null && ctype_digit($sinceCursor) ? ((int) $sinceCursor) + 1 : 2;
 
-        $rows = [];
+        $memberRows = [];
+        $broadcastRows = [];
+        $inBroadcastSection = false;
+        $broadcastHeaders = [];
         $totalRows = count($values);
 
         for ($i = max(1, $startRowNumber - 1); $i < $totalRows; $i++) {
             $rawCells = $values[$i];
             if ($this->isEmptyRow($rawCells)) {
+                continue;
+            }
+
+            // Detect embedded broadcast/announcement table header (e.g. TITLE, MESSAGE, DATE, SEND EMAIL, SEND SMS...)
+            $firstNonEmpty = strtoupper(trim((string) ($rawCells[0] ?? '')));
+            $secondCell = strtoupper(trim((string) ($rawCells[1] ?? '')));
+            if ($firstNonEmpty === 'TITLE' && $secondCell === 'MESSAGE') {
+                $inBroadcastSection = true;
+                $broadcastHeaders = array_map(static fn ($h): string => strtoupper(trim((string) $h)), $rawCells);
+
+                continue;
+            }
+
+            if ($inBroadcastSection) {
+                $bAssoc = [];
+                foreach ($broadcastHeaders as $idx => $bh) {
+                    if ($bh === '') {
+                        continue;
+                    }
+                    $bAssoc[$bh] = isset($rawCells[$idx]) ? trim((string) $rawCells[$idx]) : '';
+                }
+                if (! empty($bAssoc['TITLE']) || ! empty($bAssoc['MESSAGE'])) {
+                    $broadcastRows[] = $bAssoc;
+                }
+
                 continue;
             }
 
@@ -81,16 +171,54 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
             }
 
             $sheetRowNumber = $i + 1;
-            $externalId = $this->deriveExternalResponseId($spreadsheetId, $sheetRowNumber, $assoc);
+            $externalId = self::deriveExternalResponseId($spreadsheetId, $sheetRowNumber, $assoc);
 
-            $rows[] = [
+            $memberRows[] = [
                 'external_response_id' => $externalId,
                 'row_number' => $sheetRowNumber,
                 'payload' => $assoc,
             ];
         }
 
-        return $rows;
+        return [
+            'member_rows' => $memberRows,
+            'broadcast_rows' => $broadcastRows,
+        ];
+    }
+
+    /**
+     * Generates a stable, deterministic external_response_id scoped to the spreadsheet or YOUTH ID.
+     *
+     * @param  array<string, mixed>  $assoc
+     */
+    public static function deriveExternalResponseId(string $spreadsheetId, int $rowNumber, array $assoc): string
+    {
+        foreach (['Response ID', 'response_id', 'Submission ID'] as $explicitKey) {
+            if (! empty($assoc[$explicitKey])) {
+                return trim((string) $assoc[$explicitKey]);
+            }
+        }
+
+        foreach (['YOUTH ID', 'Youth ID', 'youth_id'] as $youthKey) {
+            if (! empty($assoc[$youthKey])) {
+                return 'youth-id:'.strtolower(trim((string) $assoc[$youthKey]));
+            }
+        }
+
+        $timestamp = (string) ($assoc['Timestamp'] ?? $assoc['timestamp'] ?? '');
+        $identity = strtolower((string) (
+            $assoc['EMAIL ADDRESS']
+            ?? $assoc['Email Address']
+            ?? $assoc['Email']
+            ?? $assoc['PHONE NUMBER']
+            ?? $assoc['Phone Number']
+            ?? $assoc['Phone']
+            ?? ''
+        ));
+
+        $fingerprint = substr(hash('sha256', "{$spreadsheetId}|{$rowNumber}|{$timestamp}|{$identity}"), 0, 24);
+
+        return "gsheet-r{$rowNumber}-{$fingerprint}";
     }
 
     /**
@@ -105,27 +233,6 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
         }
 
         return true;
-    }
-
-    /**
-     * Generates a stable, deterministic external_response_id scoped to the spreadsheet.
-     *
-     * @param  array<string, string>  $assoc
-     */
-    private function deriveExternalResponseId(string $spreadsheetId, int $rowNumber, array $assoc): string
-    {
-        foreach (['Response ID', 'response_id', 'Submission ID'] as $explicitKey) {
-            if (! empty($assoc[$explicitKey])) {
-                return trim($assoc[$explicitKey]);
-            }
-        }
-
-        $timestamp = $assoc['Timestamp'] ?? $assoc['timestamp'] ?? '';
-        $identity = strtolower($assoc['Email Address'] ?? $assoc['Email'] ?? $assoc['Phone Number'] ?? $assoc['Phone'] ?? '');
-
-        $fingerprint = substr(hash('sha256', "{$spreadsheetId}|{$rowNumber}|{$timestamp}|{$identity}"), 0, 24);
-
-        return "gsheet-r{$rowNumber}-{$fingerprint}";
     }
 
     private function resolveServiceAccountAccessToken(): ?string

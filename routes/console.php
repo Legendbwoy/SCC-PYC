@@ -18,3 +18,8 @@ Schedule::command('pyc:generate-monthly-dues')
     ->monthlyOn(1, '00:15')
     ->timezone('Africa/Accra')
     ->withoutOverlapping();
+
+Schedule::command('pyc:send-birthday-wishes')
+    ->dailyAt('07:00')
+    ->timezone('Africa/Accra')
+    ->withoutOverlapping();

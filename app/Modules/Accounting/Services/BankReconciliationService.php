@@ -9,6 +9,7 @@ use App\Modules\Accounting\Models\BankReconciliation;
 use App\Modules\Accounting\Models\FinancialAccount;
 use App\Support\Audit\AuditLogger;
 use App\Support\Security\PycPermission;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -19,7 +20,7 @@ class BankReconciliationService
     public function create(FinancialAccount $account, string $statementDate, int $statementBalancePesewas, ?string $notes, User $actor): BankReconciliation
     {
         if (! $actor->can(PycPermission::AccountingPost->value)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('You are not authorized to reconcile bank accounts.');
+            throw new AuthorizationException('You are not authorized to reconcile bank accounts.');
         }
         if ($account->type !== 'asset' || ! $account->is_active || ! $account->is_postable
             || (! str_starts_with($account->code, '102') && ! str_contains(strtolower($account->name), 'bank'))) {
@@ -54,7 +55,7 @@ class BankReconciliationService
     public function refresh(BankReconciliation $reconciliation, User $actor): BankReconciliation
     {
         if (! $actor->can(PycPermission::AccountingPost->value)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('You are not authorized to reconcile bank accounts.');
+            throw new AuthorizationException('You are not authorized to reconcile bank accounts.');
         }
 
         return DB::transaction(function () use ($reconciliation, $actor): BankReconciliation {

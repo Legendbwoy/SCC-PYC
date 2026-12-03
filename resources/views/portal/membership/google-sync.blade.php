@@ -60,6 +60,34 @@
         </div>
     </div>
 
+    @can('google_sync.run')
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Direct CSV Upload (Google Form Export)</h2>
+                    <p class="text-xs text-slate-500">
+                        Upload a `.csv` export from the St. Cecilia Catholic Church Youth Registration Google Sheet (`28` member columns + optional embedded occasion broadcast rows). Idempotent by `YOUTH ID` (`SCCPYC-26-...` / `SCCCYC-26-...`).
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('membership.google-sync.import-csv') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-4">
+                @csrf
+                <input type="file" name="csv_file" required accept=".csv,.txt,text/csv"
+                       class="block text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-[#0F2D59] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white cursor-pointer">
+
+                <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="approve_with_youth_id" value="1" checked class="rounded border-slate-300 text-[#0F2D59]">
+                    Auto-approve pre-verified rows with assigned <code class="font-mono text-[11px]">YOUTH ID</code>
+                </label>
+
+                <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
+                    Import Google Form CSV
+                </button>
+            </form>
+        </div>
+    @endcan
+
     <!-- Sync Logs Table -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200">

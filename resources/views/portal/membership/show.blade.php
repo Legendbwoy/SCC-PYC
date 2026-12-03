@@ -43,7 +43,12 @@
                     @endif
                     <div>
                         <p class="text-xs text-slate-500 uppercase font-semibold">Official Member Number</p>
-                        <p class="text-lg font-mono font-bold text-[#0F2D59]">{{ $member->member_number ?? 'Assigned upon approval' }}</p>
+                        <p class="text-lg font-mono font-bold text-[#0F2D59]">
+                            {{ $member->member_number ?? 'Assigned upon approval' }}
+                            @if($member->legacy_youth_id)
+                                <span class="ml-1.5 px-2 py-0.5 rounded-md bg-sky-50 text-xs font-mono text-[#1E549F]">{{ $member->legacy_youth_id }}</span>
+                            @endif
+                        </p>
                     </div>
                 </div>
                 <span class="px-3 py-1 rounded-full text-xs font-semibold capitalize {{ $member->status === 'active' ? 'bg-emerald-50 text-emerald-700' : ($member->status === 'pending' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700') }}">
@@ -51,42 +56,145 @@
                 </span>
             </div>
 
-            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div>
-                    <dt class="text-xs text-slate-500">Normalized Phone</dt>
-                    <dd class="font-mono font-medium text-slate-900">{{ $member->phone ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-slate-500">Normalized Email</dt>
-                    <dd class="font-medium text-slate-900">{{ $member->email ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-slate-500">Date of Birth / Gender</dt>
-                    <dd class="font-medium text-slate-900">{{ $member->date_of_birth?->format('d M Y') ?? '—' }} &bull; {{ ucfirst($member->gender ?? '—') }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-slate-500">Joined Date</dt>
-                    <dd class="font-medium text-slate-900">{{ $member->joined_at?->format('d M Y') ?? 'Pending' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-slate-500">Residential Address</dt>
-                    <dd class="font-medium text-slate-900">{{ $member->address ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-slate-500">Occupation / School</dt>
-                    <dd class="font-medium text-slate-900">{{ $member->occupation ?? '—' }}</dd>
-                </div>
-                <div class="sm:col-span-2">
-                    <dt class="text-xs text-slate-500">Assigned Youth Groups / Societies</dt>
-                    <dd class="mt-1 flex flex-wrap gap-1.5">
-                        @forelse($member->groups as $group)
-                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-[#0F2D59] text-xs font-semibold">{{ $group->name }}</span>
-                        @empty
-                            <span class="text-xs text-slate-400">No group assigned yet.</span>
-                        @endforelse
-                    </dd>
-                </div>
-            </dl>
+            <!-- Personal & Contact -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Personal &amp; Contact Information</h3>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <dt class="text-xs text-slate-500">Preferred Name to Be Called</dt>
+                        <dd class="font-semibold text-slate-900">{{ $member->preferred_name ?? $member->first_name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Birthday &bull; Gender &bull; Marital Status</dt>
+                        <dd class="font-medium text-slate-900">
+                            {{ $member->formattedBirthday() ?? '—' }}
+                            &bull; {{ ucfirst($member->gender ?? '—') }}
+                            @if($member->marital_status)
+                                &bull; {{ ucfirst($member->marital_status) }}
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Phone / WhatsApp</dt>
+                        <dd class="font-mono font-medium text-slate-900">
+                            {{ $member->phone ?? '—' }}
+                            @if($member->whatsapp_phone && $member->whatsapp_phone !== $member->phone)
+                                <span class="text-xs text-emerald-700 block">WA: {{ $member->whatsapp_phone }}</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Email Address</dt>
+                        <dd class="font-medium text-slate-900 break-all">{{ $member->email ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Residential Area</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->address ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Joined / Registered Date</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->joined_at?->format('d M Y') ?? 'Pending' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Education, Occupation & Catholic Faith -->
+            <div class="pt-4 border-t border-slate-100">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Education, Work &amp; Catholic Sacraments</h3>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <dt class="text-xs text-slate-500">Current Status</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->employment_status ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">School / Institution / Workplace</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->institution_or_workplace ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Course / Programme / Occupation</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->occupation ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Tenure at St. Cecilia Parish</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->parish_tenure ?? '—' }}</dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs text-slate-500 mb-1.5">Sacraments Received</dt>
+                        <dd class="flex flex-wrap gap-2 text-xs">
+                            <span class="px-2.5 py-1 rounded-full font-semibold {{ $member->is_baptized ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                Baptized: {{ $member->is_baptized === null ? '—' : ($member->is_baptized ? 'Yes' : 'No') }}
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full font-semibold {{ $member->is_first_communion ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                First Communion: {{ $member->is_first_communion === null ? '—' : ($member->is_first_communion ? 'Yes' : 'No') }}
+                            </span>
+                            <span class="px-2.5 py-1 rounded-full font-semibold {{ $member->is_confirmed ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                Confirmed: {{ $member->is_confirmed === null ? '—' : ($member->is_confirmed ? 'Yes' : 'No') }}
+                            </span>
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Ministries, Skills & Youth Engagement -->
+            <div class="pt-4 border-t border-slate-100">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Ministries, Talents &amp; Engagement</h3>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs text-slate-500">Assigned Church Ministries / Youth Groups</dt>
+                        <dd class="mt-1 flex flex-wrap gap-1.5">
+                            @forelse($member->groups as $group)
+                                <span class="px-2.5 py-1 rounded-full bg-sky-50 text-[#0F2D59] text-xs font-semibold">{{ $group->name }}</span>
+                            @empty
+                                <span class="text-xs text-slate-400">No ministry / group assigned yet.</span>
+                            @endforelse
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Skills &amp; Talents</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->skills_talents ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Participation Frequency &bull; WhatsApp Group</dt>
+                        <dd class="font-medium text-slate-900">
+                            {{ ucfirst($member->participation_frequency ?? '—') }}
+                            @if($member->in_whatsapp_group)
+                                <span class="text-xs text-slate-500">(&bull; Official WA: {{ $member->in_whatsapp_group }})</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Preferred PYC Activities</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->preferred_activities ?? '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-slate-500">Preferred Announcement Channels</dt>
+                        <dd class="font-medium text-slate-900">{{ $member->preferred_channels ?? '—' }}</dd>
+                    </div>
+                    @if($member->participation_barriers)
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs text-slate-500">Participation Challenges / Barriers</dt>
+                            <dd class="text-xs font-medium text-slate-700">{{ $member->participation_barriers }}</dd>
+                        </div>
+                    @endif
+                    @if($member->leadership_feedback)
+                        <div class="sm:col-span-2 p-3 rounded-xl bg-amber-50/60 border border-amber-200/70">
+                            <dt class="text-[11px] font-bold uppercase text-amber-900">Feedback / Note to PYC Leadership</dt>
+                            <dd class="mt-0.5 text-xs text-slate-800">{{ $member->leadership_feedback }}</dd>
+                        </div>
+                    @endif
+                    @if($member->last_birthday_email_sent_at || $member->last_birthday_sms_sent_at)
+                        <div class="sm:col-span-2 text-xs text-slate-500">
+                            Last Birthday Wishes Dispatched:
+                            @if($member->last_birthday_sms_sent_at)
+                                <span class="font-semibold text-emerald-700">SMS ({{ $member->last_birthday_sms_sent_at->format('d M Y') }})</span>
+                            @endif
+                            @if($member->last_birthday_email_sent_at)
+                                <span class="font-semibold text-[#1E549F] ml-2">Email ({{ $member->last_birthday_email_sent_at->format('d M Y') }})</span>
+                            @endif
+                        </div>
+                    @endif
+                </dl>
+            </div>
 
             @can('update', $member)
                 <form method="POST" action="{{ route('membership.photo', $member) }}" enctype="multipart/form-data" class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -113,6 +221,14 @@
                             <input type="text" name="last_name" value="{{ $member->last_name }}" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700">Preferred Name</label>
+                            <input type="text" name="preferred_name" value="{{ $member->preferred_name }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">WhatsApp Number</label>
+                            <input type="text" name="whatsapp_phone" value="{{ $member->whatsapp_phone }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700">Phone</label>
                             <input type="text" name="phone" value="{{ $member->phone }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
@@ -121,11 +237,19 @@
                             <input type="email" name="email" value="{{ $member->email }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700">Address</label>
+                            <label class="block text-xs font-semibold text-slate-700">Residential Area</label>
                             <input type="text" name="address" value="{{ $member->address }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700">Add to Youth Group</label>
+                            <label class="block text-xs font-semibold text-slate-700">Institution / Workplace</label>
+                            <input type="text" name="institution_or_workplace" value="{{ $member->institution_or_workplace }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Course / Occupation</label>
+                            <input type="text" name="occupation" value="{{ $member->occupation }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Add to Youth Ministry / Group</label>
                             <select name="member_group_id" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                                 <option value="">— No change —</option>
                                 @foreach($availableGroups as $grp)

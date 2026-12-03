@@ -52,9 +52,14 @@ class MemberSelfServiceController extends Controller
         abort_if($member === null, 403, 'No linked PYC membership record is attached to this account.');
 
         $validated = $request->validate([
+            'preferred_name' => ['nullable', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:32'],
+            'whatsapp_phone' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
-            'occupation' => ['nullable', 'string', 'max:120'],
+            'employment_status' => ['nullable', 'string', 'max:190'],
+            'institution_or_workplace' => ['nullable', 'string', 'max:190'],
+            'occupation' => ['nullable', 'string', 'max:220'],
+            'skills_talents' => ['nullable', 'string', 'max:500'],
             'emergency_contact_name' => ['nullable', 'string', 'max:150'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:32'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -68,12 +73,38 @@ class MemberSelfServiceController extends Controller
             return back()->withErrors(['phone' => 'Please enter a valid Ghana or international phone number.'])->withInput();
         }
 
-        $oldValues = $member->only(['phone', 'address', 'occupation', 'emergency_contact_name', 'emergency_contact_phone']);
+        $normalizedWhatsapp = ! empty($validated['whatsapp_phone'])
+            ? $this->recipientResolver->normalizePhone($validated['whatsapp_phone'])
+            : null;
+
+        if (! empty($validated['whatsapp_phone']) && $normalizedWhatsapp === null) {
+            return back()->withErrors(['whatsapp_phone' => 'Please enter a valid WhatsApp phone number.'])->withInput();
+        }
+
+        $oldValues = $member->only([
+            'preferred_name',
+            'phone',
+            'whatsapp_phone',
+            'address',
+            'employment_status',
+            'institution_or_workplace',
+            'occupation',
+            'skills_talents',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+        ]);
 
         $updates = [
+            'preferred_name' => $request->exists('preferred_name') ? ($validated['preferred_name'] ?? null) : $member->preferred_name,
             'phone' => $normalizedPhone ?? $member->phone,
+            'whatsapp_phone' => $request->exists('whatsapp_phone')
+                ? ($normalizedWhatsapp ?? null)
+                : ($member->whatsapp_phone ?? $normalizedPhone),
             'address' => $validated['address'] ?? null,
+            'employment_status' => $request->exists('employment_status') ? ($validated['employment_status'] ?? null) : $member->employment_status,
+            'institution_or_workplace' => $request->exists('institution_or_workplace') ? ($validated['institution_or_workplace'] ?? null) : $member->institution_or_workplace,
             'occupation' => $validated['occupation'] ?? null,
+            'skills_talents' => $request->exists('skills_talents') ? ($validated['skills_talents'] ?? null) : $member->skills_talents,
             'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
             'emergency_contact_phone' => ! empty($validated['emergency_contact_phone'])
                 ? ($this->recipientResolver->normalizePhone($validated['emergency_contact_phone']) ?? $validated['emergency_contact_phone'])

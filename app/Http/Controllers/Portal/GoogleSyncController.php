@@ -27,19 +27,33 @@ class GoogleSyncController extends Controller
     {
         abort_unless($request->user()?->can(PycPermission::GoogleSyncView->value), 403);
 
+        $defaultSpreadsheetId = (string) config('pyc.membership.google_sheets.spreadsheet_id', '');
+        $defaultRange = (string) config('pyc.membership.google_sheets.sheet_range', 'Form Responses 1!A1:AZ5000');
+
         $connection = IntegrationConnection::query()->firstOrCreate(
             ['provider' => 'google_sheets'],
             [
-                'name' => 'Google Forms Membership Spreadsheet',
-                'spreadsheet_id' => (string) config('pyc.membership.google_sheets.spreadsheet_id', ''),
-                'sheet_range' => (string) config('pyc.membership.google_sheets.sheet_range', 'Form Responses 1!A1:Z2000'),
+                'name' => 'St. Cecilia PYC Google Form Spreadsheet',
+                'spreadsheet_id' => $defaultSpreadsheetId,
+                'sheet_range' => $defaultRange,
                 'status' => 'configured',
             ]
         );
 
+        if (empty($connection->spreadsheet_id) && $defaultSpreadsheetId !== '') {
+            $connection->update([
+                'spreadsheet_id' => $defaultSpreadsheetId,
+                'sheet_range' => $defaultRange,
+            ]);
+        }
+
         return view('portal.membership.google-sync', [
             'connection' => $connection,
-            'syncLogs' => SyncLog::query()->with('initiator')->where('provider', 'google_sheets')->latest('id')->paginate(10),
+            'syncLogs' => SyncLog::query()
+                ->with('initiator')
+                ->whereIn('provider', ['google_sheets', 'google_sheets_csv'])
+                ->latest('id')
+                ->paginate(10),
             'failedSubmissions' => MemberSubmission::query()
                 ->where('sync_status', 'validation_failed')
                 ->latest('id')
@@ -114,5 +128,35 @@ class GoogleSyncController extends Controller
         return redirect()
             ->route('membership.google-sync')
             ->with('status', "Reprocessed failed rows: {$retryLog->imported_count} imported, {$retryLog->failed_count} still failing.");
+    }
+
+    public function importCsv(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::GoogleSyncRun->value), 403);
+
+        $request->validate([
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'approve_with_youth_id' => ['nullable', 'boolean'],
+        ]);
+
+        $content = (string) file_get_contents((string) $request->file('csv_file')?->getRealPath());
+        $result = $this->syncService->importCsvContent(
+            csvContent: $content,
+            actor: $actor,
+            approveLegacyYouthRecords: $request->boolean('approve_with_youth_id'),
+        );
+
+        $log = $result['sync_log'];
+        $bCount = $result['campaigns_imported'];
+
+        return redirect()
+            ->route('membership.google-sync')
+            ->with(
+                'status',
+                "CSV Import ({$log->status}): {$log->imported_count} member(s) imported, {$log->skipped_count} already synced, {$log->failed_count} failed"
+                .($bCount > 0 ? ", plus {$bCount} historical occasion broadcast(s) imported." : '.')
+            );
     }
 }

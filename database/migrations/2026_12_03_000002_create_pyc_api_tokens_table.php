@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('name', 100);
             $table->char('token_hash', 64)->unique();
             $table->timestamp('last_used_at')->nullable();
-            $table->timestamp('expires_at')->index();
+            $table->dateTime('expires_at')->index();
             $table->timestamp('revoked_at')->nullable()->index();
             $table->timestamps();
             $table->index(['user_id', 'revoked_at']);

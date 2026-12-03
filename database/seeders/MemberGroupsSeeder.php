@@ -13,12 +13,16 @@ class MemberGroupsSeeder extends Seeder
     public function run(): void
     {
         $groups = [
+            ['name' => 'Media & Communications', 'description' => 'Parish Youth Media, Photography, Videography & Design ministry'],
+            ['name' => 'Youth Choir & Liturgical Music', 'description' => 'Parish Youth Choir and instrumentalists'],
+            ['name' => 'Lectors & Lay Readers', 'description' => 'Liturgical Scripture readers and lectors ministry'],
+            ['name' => 'Youth Ushers & Hospitality', 'description' => 'Hospitality and liturgical ushering ministry'],
+            ['name' => 'KNOLTA — Knights & Ladies of the Altar', 'description' => 'Mass servers and Knights & Ladies of the Altar'],
+            ['name' => 'Church Marshals', 'description' => 'Parish order, security, and marshals ministry'],
+            ['name' => 'CPC — Parish Council / Committees', 'description' => 'Church Pastoral Council & youth representation'],
+            ['name' => 'PYC Sports & Soccer Team', 'description' => 'Parish youth football and sports fellowship'],
+            ['name' => 'Sunday School Teaching', 'description' => 'Children liturgy and catechism teaching support'],
             ['name' => 'CYO — Catholic Youth Organization', 'description' => 'Catholic Youth Organization parish unit'],
-            ['name' => 'YCS — Young Christian Students', 'description' => 'Young Christian Students movement'],
-            ['name' => 'CASU — Catholic Action Students Union', 'description' => 'Catholic Action Students Union'],
-            ['name' => 'KLBS — Knights & Ladies of the Blessed Sacrament', 'description' => 'Altar servers and liturgical youth society'],
-            ['name' => 'Youth Choir & Liturgical Music', 'description' => 'Parish Youth Choir ministry'],
-            ['name' => 'Youth Ushers & Hospitality', 'description' => 'Hospitality and liturgical ushering team'],
         ];
 
         foreach ($groups as $group) {

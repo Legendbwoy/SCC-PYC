@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Payments\Models\Payment;
+use App\Modules\Payments\Models\Refund;
 use App\Modules\Payments\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -242,7 +243,7 @@ class PaymentsApiController extends Controller
         ], 202);
     }
 
-    public function approveRefund(Request $request, \App\Modules\Payments\Models\Refund $refund): JsonResponse
+    public function approveRefund(Request $request, Refund $refund): JsonResponse
     {
         $approved = $this->paymentService->approveRefund($refund, $request->user());
 
@@ -253,7 +254,7 @@ class PaymentsApiController extends Controller
         ]);
     }
 
-    public function rejectRefund(Request $request, \App\Modules\Payments\Models\Refund $refund): JsonResponse
+    public function rejectRefund(Request $request, Refund $refund): JsonResponse
     {
         $validated = $request->validate(['reason' => ['required', 'string', 'max:500']]);
         $rejected = $this->paymentService->rejectRefund($refund, $request->user(), $validated['reason']);

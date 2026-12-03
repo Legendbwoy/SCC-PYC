@@ -9,6 +9,7 @@ use App\Modules\Events\Models\PycEvent;
 use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberAccount;
+use App\Modules\Membership\Services\MemberNumberService;
 use App\Support\Media\Models\ExecutiveProfile;
 use App\Support\Security\PycRole;
 use Illuminate\Database\Seeder;
@@ -101,21 +102,32 @@ class DefaultUsersSeeder extends Seeder
             $user->syncRoles([$item['role']->value]);
 
             if ($item['role'] === PycRole::Member) {
-                $member = Member::query()->firstOrCreate(
-                    ['email' => $item['email']],
-                    [
-                        'member_number' => 'PYC-'.now()->year.'-0001',
+                $member = Member::query()->where('email', $item['email'])->first();
+
+                if ($member === null) {
+                    $member = Member::query()->create([
+                        'member_number' => app(MemberNumberService::class)->generate(),
                         'first_name' => 'Ama',
                         'last_name' => 'Mensah',
+                        'preferred_name' => 'Ama',
                         'phone' => $item['phone'],
+                        'whatsapp_phone' => $item['phone'],
+                        'email' => $item['email'],
                         'gender' => 'female',
-                        'address' => 'St. Cecilia Parish Community, Accra',
-                        'occupation' => 'University Student',
+                        'marital_status' => 'single',
+                        'address' => 'Fafraha, Adenta',
+                        'employment_status' => 'Tertiary student',
+                        'institution_or_workplace' => 'University of Ghana',
+                        'occupation' => 'BSc. Administration',
+                        'parish_tenure' => 'more than 10 years',
+                        'is_baptized' => true,
+                        'is_first_communion' => true,
+                        'is_confirmed' => true,
                         'joined_at' => now()->startOfYear()->toDateString(),
                         'approved_at' => now(),
                         'status' => MemberStatus::Active->value,
-                    ]
-                );
+                    ]);
+                }
 
                 MemberAccount::query()->updateOrCreate(
                     ['member_id' => $member->id],

@@ -21,18 +21,40 @@ class Member extends Model
 
     protected $fillable = [
         'member_number',
+        'legacy_youth_id',
         'first_name',
         'middle_name',
         'last_name',
+        'preferred_name',
         'phone',
+        'whatsapp_phone',
         'email',
         'photo_path',
         'date_of_birth',
+        'birth_month',
+        'birth_day',
         'gender',
+        'marital_status',
         'address',
+        'employment_status',
+        'institution_or_workplace',
         'occupation',
         'emergency_contact_name',
         'emergency_contact_phone',
+        'parish_tenure',
+        'is_baptized',
+        'is_first_communion',
+        'is_confirmed',
+        'skills_talents',
+        'service_interests',
+        'participation_frequency',
+        'participation_barriers',
+        'preferred_activities',
+        'preferred_channels',
+        'in_whatsapp_group',
+        'leadership_feedback',
+        'last_birthday_email_sent_at',
+        'last_birthday_sms_sent_at',
         'joined_at',
         'approved_at',
         'status',
@@ -45,11 +67,36 @@ class Member extends Model
     {
         return [
             'date_of_birth' => 'date',
+            'birth_month' => 'integer',
+            'birth_day' => 'integer',
+            'is_baptized' => 'boolean',
+            'is_first_communion' => 'boolean',
+            'is_confirmed' => 'boolean',
+            'last_birthday_email_sent_at' => 'date',
+            'last_birthday_sms_sent_at' => 'date',
             'joined_at' => 'date',
             'approved_at' => 'datetime',
             'is_duplicate_flagged' => 'boolean',
             'duplicate_candidate_ids' => 'array',
         ];
+    }
+
+    public function displayName(): string
+    {
+        return $this->preferred_name ?: $this->first_name;
+    }
+
+    public function formattedBirthday(): ?string
+    {
+        if ($this->date_of_birth !== null) {
+            return $this->date_of_birth->format('d M Y');
+        }
+
+        if ($this->birth_month !== null && $this->birth_day !== null) {
+            return sprintf('%02d %s', $this->birth_day, date('M', mktime(0, 0, 0, $this->birth_month, 1)));
+        }
+
+        return null;
     }
 
     public function photoUrl(): ?string

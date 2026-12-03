@@ -20,7 +20,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (! app()->runningUnitTests() && ! app()->isProduction()) {
-            $this->call(DefaultUsersSeeder::class);
+            $this->call([
+                DefaultUsersSeeder::class,
+                GoogleFormDatasetSeeder::class,
+            ]);
         }
     }
 }

@@ -57,9 +57,13 @@ class MembershipController extends Controller
         if ($search !== '') {
             $query->where(static function ($q) use ($search): void {
                 $q->where('member_number', 'like', "%{$search}%")
+                    ->orWhere('legacy_youth_id', 'like', "%{$search}%")
                     ->orWhere('first_name', 'like', "%{$search}%")
+                    ->orWhere('middle_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('preferred_name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('whatsapp_phone', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
@@ -129,7 +133,46 @@ class MembershipController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $validated = $this->validationService->validate($request->all());
-        unset($validated['group_name']);
+        unset($validated['group_name'], $validated['group_names'], $validated['submitted_date']);
+
+        $preserveUnlessSubmitted = [
+            'legacy_youth_id',
+            'preferred_name',
+            'whatsapp_phone',
+            'date_of_birth',
+            'birth_month',
+            'birth_day',
+            'gender',
+            'marital_status',
+            'employment_status',
+            'institution_or_workplace',
+            'occupation',
+            'parish_tenure',
+            'is_baptized',
+            'is_first_communion',
+            'is_confirmed',
+            'skills_talents',
+            'service_interests',
+            'participation_frequency',
+            'participation_barriers',
+            'preferred_activities',
+            'preferred_channels',
+            'in_whatsapp_group',
+            'leadership_feedback',
+            'last_birthday_email_sent_at',
+            'last_birthday_sms_sent_at',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+        ];
+
+        foreach ($preserveUnlessSubmitted as $field) {
+            if (! $request->exists($field)) {
+                unset($validated[$field]);
+            }
+        }
+        if (! $request->exists('date_of_birth')) {
+            unset($validated['birth_month'], $validated['birth_day']);
+        }
 
         $old = $member->only(array_keys($validated));
         $member->update($validated);

@@ -33,6 +33,18 @@
                         <dt class="text-sky-200/80">Full Name</dt>
                         <dd class="font-bold text-white">{{ $member->fullName() }}</dd>
                     </div>
+                    @if($member->preferred_name)
+                        <div class="flex justify-between">
+                            <dt class="text-sky-200/80">Preferred Name</dt>
+                            <dd class="font-semibold text-white">{{ $member->preferred_name }}</dd>
+                        </div>
+                    @endif
+                    @if($member->legacy_youth_id)
+                        <div class="flex justify-between">
+                            <dt class="text-sky-200/80">Form Youth ID</dt>
+                            <dd class="font-mono font-semibold text-[#F5C542]">{{ $member->legacy_youth_id }}</dd>
+                        </div>
+                    @endif
                     <div class="flex justify-between">
                         <dt class="text-sky-200/80">Joined Date</dt>
                         <dd class="font-semibold text-white">{{ $member->joined_at?->format('d M Y') ?? '—' }}</dd>
@@ -67,18 +79,38 @@
                     </div>
 
                     <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred Name to Be Called</label>
+                        <input type="text" name="preferred_name" value="{{ old('preferred_name', $member->preferred_name) }}" class="pyc-input">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Residential Area / Address</label>
+                        <input type="text" name="address" value="{{ old('address', $member->address) }}" class="pyc-input">
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
                         <input type="text" name="phone" value="{{ old('phone', $member->phone) }}" class="pyc-input font-mono">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Occupation / School</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number</label>
+                        <input type="text" name="whatsapp_phone" value="{{ old('whatsapp_phone', $member->whatsapp_phone) }}" class="pyc-input font-mono">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">School / Institution / Workplace</label>
+                        <input type="text" name="institution_or_workplace" value="{{ old('institution_or_workplace', $member->institution_or_workplace) }}" class="pyc-input">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Course / Programme / Occupation</label>
                         <input type="text" name="occupation" value="{{ old('occupation', $member->occupation) }}" class="pyc-input">
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Residential Address</label>
-                        <input type="text" name="address" value="{{ old('address', $member->address) }}" class="pyc-input">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Skills &amp; Talents</label>
+                        <input type="text" name="skills_talents" value="{{ old('skills_talents', $member->skills_talents) }}" class="pyc-input" placeholder="e.g. Photography, Singing, Graphic Design">
                     </div>
 
                     <div>

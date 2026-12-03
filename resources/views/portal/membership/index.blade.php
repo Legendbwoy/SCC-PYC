@@ -32,7 +32,7 @@
     <!-- Filter Bar + Manual Pending Application Drawer -->
     <div class="pyc-card p-5 space-y-4">
         <form method="GET" action="{{ route('membership.index') }}" class="flex flex-wrap items-center gap-3">
-            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search PYC number, name, phone, email..."
+            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search PYC / Youth ID (SCCPYC-26-...), name, phone, email..."
                    class="pyc-input flex-1 min-w-[220px] py-2">
 
             <select name="status" class="pyc-input w-auto py-2 bg-white">
@@ -139,8 +139,11 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($members as $item)
                         <tr class="hover:bg-slate-50/60">
-                            <td class="px-5 py-3.5 whitespace-nowrap font-mono text-xs font-bold text-[#1E549F]">
-                                {{ $item->member_number ?? 'PENDING' }}
+                            <td class="px-5 py-3.5 whitespace-nowrap font-mono text-xs">
+                                <span class="font-bold text-[#1E549F]">{{ $item->member_number ?? 'PENDING' }}</span>
+                                @if($item->legacy_youth_id)
+                                    <p class="mt-0.5 text-[11px] text-slate-500 font-semibold">{{ $item->legacy_youth_id }}</p>
+                                @endif
                             </td>
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
@@ -152,10 +155,24 @@
                                         </div>
                                     @endif
                                     <div>
-                                        <p class="font-bold text-slate-900">{{ $item->fullName() }}</p>
+                                        <p class="font-bold text-slate-900">
+                                            {{ $item->fullName() }}
+                                            @if($item->preferred_name && strtolower($item->preferred_name) !== strtolower($item->first_name))
+                                                <span class="text-xs font-medium text-slate-500">({{ $item->preferred_name }})</span>
+                                            @endif
+                                        </p>
                                         <div class="flex flex-wrap gap-1 mt-0.5">
                                             @if($item->is_duplicate_flagged)
                                                 <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">POSSIBLE DUPLICATE</span>
+                                            @endif
+                                            @if($item->is_baptized)
+                                                <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold" title="Baptized">Bap</span>
+                                            @endif
+                                            @if($item->is_first_communion)
+                                                <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold" title="First Communion">1st Com</span>
+                                            @endif
+                                            @if($item->is_confirmed)
+                                                <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold" title="Confirmed">Conf</span>
                                             @endif
                                             @foreach($item->groups as $grp)
                                                 <span class="px-2 py-0.5 rounded bg-sky-50 text-[#0F2D59] text-[10px] font-medium">{{ $grp->name }}</span>
@@ -170,6 +187,9 @@
                                 @endif
                                 @if($item->email)
                                     <p>{{ $item->email }}</p>
+                                @endif
+                                @if($item->address)
+                                    <p class="text-[11px] text-slate-400 truncate max-w-[190px]">{{ $item->address }}</p>
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap text-xs">

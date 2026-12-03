@@ -10,9 +10,11 @@ use App\Modules\Membership\Models\Member;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\Settlement;
 use App\Modules\Payments\Services\PaymentService;
+use App\Modules\Payments\Services\PaystackService;
 use App\Modules\Payments\Services\ReceiptService;
 use App\Support\Security\PycPermission;
 use App\Support\Shared\Money;
+use App\Support\Shared\SystemSettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +25,9 @@ class PaymentsPortalController extends Controller
 {
     public function __construct(
         private readonly PaymentService $paymentService,
+        private readonly PaystackService $paystackService,
         private readonly ReceiptService $receiptService,
+        private readonly SystemSettingService $settingService,
     ) {}
 
     public function index(Request $request): View
@@ -58,6 +62,7 @@ class PaymentsPortalController extends Controller
             'activeMembers' => Member::query()->where('status', 'active')->orderBy('first_name')->get(),
             'settlements' => Settlement::query()->latest('id')->limit(10)->get(),
             'filters' => ['status' => $status, 'method' => $method],
+            'paystackMode' => $this->paystackService->mode(),
         ]);
     }
 
@@ -119,14 +124,49 @@ class PaymentsPortalController extends Controller
             ->with('status', "Rejected cash entry {$payment->reference}.");
     }
 
-    public function downloadReceiptPdf(Payment $payment): Response
+    public function showReceipt(Payment $payment): View
+    {
+        Gate::authorize('view', $payment);
+
+        $payment->loadMissing(['receipt.member', 'journalEntry', 'member']);
+        $receipt = $payment->receipt;
+        abort_if($receipt === null, 404, 'Receipt not found.');
+
+        return view('portal.payments.receipt', [
+            'payment' => $payment,
+            'receipt' => $receipt,
+            'branding' => $this->settingService->branding(),
+            'verificationDigest' => $this->receiptService->verificationDigest($receipt),
+        ]);
+    }
+
+    public function downloadReceiptPdf(Request $request, Payment $payment): Response
     {
         Gate::authorize('view', $payment);
 
         $receipt = $payment->receipt;
         abort_if($receipt === null, 404, 'Receipt not found.');
 
-        return $this->receiptService->downloadPdf($receipt);
+        return $this->receiptService->downloadPdf($receipt, $request->boolean('inline'));
+    }
+
+    public function verifyOnline(Request $request, Payment $payment): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        Gate::authorize('viewAny', Payment::class);
+
+        try {
+            $verified = $this->paymentService->verifyOnlinePayment($payment->reference, $actor);
+
+            return redirect()
+                ->route('payments.receipt.show', $verified)
+                ->with('status', "Paystack reference {$verified->reference} verified — Receipt {$verified->receipt?->receipt_number} issued.");
+        } catch (\Throwable) {
+            return redirect()
+                ->route('payments.index')
+                ->withErrors(['payment' => "Paystack verification did not confirm payment for {$payment->reference}."]);
+        }
     }
 
     public function storeSettlement(Request $request): RedirectResponse

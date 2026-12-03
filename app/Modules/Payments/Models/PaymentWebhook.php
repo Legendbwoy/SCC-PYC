@@ -20,6 +20,11 @@ class PaymentWebhook extends Model
         'error_message',
     ];
 
+    protected $hidden = [
+        'payload',
+        'payload_hash',
+    ];
+
     protected function casts(): array
     {
         return [

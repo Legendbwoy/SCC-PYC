@@ -136,9 +136,21 @@
                             </td>
                             <td class="px-5 py-3.5 text-right text-xs">
                                 @if($pay->receipt)
-                                    <a href="{{ route('payments.receipt.pdf', $pay) }}" class="font-mono font-bold text-[#1E549F] hover:underline">
-                                        {{ $pay->receipt->receipt_number }} (PDF)
-                                    </a>
+                                    <div class="inline-flex items-center justify-end gap-2">
+                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-[#0F2D59] hover:bg-sky-100">
+                                            Preview {{ $pay->receipt->receipt_number }}
+                                        </a>
+                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
+                                            PDF
+                                        </a>
+                                    </div>
+                                @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
+                                    <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">
+                                        @csrf
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                            Verify Paystack
+                                        </button>
+                                    </form>
                                 @else
                                     <span class="text-slate-400">—</span>
                                 @endif

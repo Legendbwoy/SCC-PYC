@@ -8,6 +8,12 @@
             <h2 class="text-lg font-extrabold text-slate-900">API access tokens</h2>
             <p class="mt-1 text-sm text-slate-600">Tokens inherit your account permissions, expire after 90 days, and are shown only once when created.</p>
         </div>
+        @if(session('new_api_token'))
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 space-y-1.5">
+                <p class="text-xs font-extrabold text-amber-950">Copy your new API token now — for security, only its SHA-256 hash is stored and it cannot be viewed again:</p>
+                <code class="block p-2.5 rounded-xl bg-white border border-amber-200 font-mono text-xs text-slate-900 break-all select-all">{{ session('new_api_token') }}</code>
+            </div>
+        @endif
         <form method="POST" action="{{ route('profile.api-tokens.store') }}" class="flex flex-wrap items-end gap-3">
             @csrf
             <label class="min-w-64 flex-1 text-xs font-semibold text-slate-700">Token name
@@ -104,18 +110,24 @@
                         <form method="POST" action="{{ url('/user/two-factor-recovery-codes') }}">
                             @csrf
                             <button type="submit" class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
-                                Regenerate Recovery Codes
+                                Regenerate &amp; Reveal Fresh Codes
                             </button>
                         </form>
                     </div>
-                    <p class="text-xs text-slate-500">Store these single-use recovery codes in a safe password manager in case you lose access to your authenticator device.</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                        @foreach ((array) json_decode(decrypt($user->two_factor_recovery_codes), true) as $recoveryCode)
-                            <code class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800 text-center">
-                                {{ $recoveryCode }}
-                            </code>
-                        @endforeach
-                    </div>
+                    @if(in_array(session('status'), ['recovery-codes-generated', 'two-factor-authentication-confirmed'], true))
+                        <p class="text-xs text-amber-800 font-semibold">Save these single-use recovery codes in a password manager now. They are hidden on subsequent visits to protect your account:</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                            @foreach ((array) json_decode(decrypt($user->two_factor_recovery_codes), true) as $recoveryCode)
+                                <code class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800 text-center">
+                                    {{ $recoveryCode }}
+                                </code>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-xs text-slate-500">
+                            Encrypted single-use recovery codes are active and hidden for your protection. Click <strong>Regenerate &amp; Reveal Fresh Codes</strong> above if you need a new set.
+                        </p>
+                    @endif
                 </div>
             @endif
 

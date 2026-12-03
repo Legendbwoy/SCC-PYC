@@ -9,6 +9,7 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Shared\Models\SystemSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class SystemSettingService
 {
@@ -98,22 +99,25 @@ class SystemSettingService
         $loginBgPath = (string) $this->get('branding.login_bg_path', '');
         $defaultEventBannerPath = (string) $this->get('branding.default_event_banner_path', '');
 
+        $defaultLogoUrl = asset('images/st-cecilia-pyc-logo.png');
+
         return [
             'organization_name' => (string) $this->get('organization.name', config('pyc.organization.name')),
             'short_name' => (string) $this->get('organization.short_name', config('pyc.organization.short_name')),
             'parish_name' => (string) $this->get('organization.parish_name', config('pyc.organization.parish_name')),
             'tagline' => (string) $this->get('branding.tagline', config('pyc.branding.tagline')),
-            'primary_color' => (string) $this->get('branding.primary_color', config('pyc.branding.primary_color')),
-            'accent_color' => (string) $this->get('branding.accent_color', config('pyc.branding.accent_color')),
+            'primary_color' => $this->sanitizeHexColor((string) $this->get('branding.primary_color', config('pyc.branding.primary_color')), '#0F2D59'),
+            'accent_color' => $this->sanitizeHexColor((string) $this->get('branding.accent_color', config('pyc.branding.accent_color')), '#F5C542'),
             'contact_email' => (string) $this->get('branding.contact_email', config('pyc.branding.contact_email')),
             'contact_phone' => (string) $this->get('branding.contact_phone', config('pyc.branding.contact_phone')),
             'address' => (string) $this->get('branding.address', config('pyc.branding.address')),
             'currency' => (string) $this->get('organization.currency', config('pyc.organization.currency', 'GHS')),
             'timezone' => (string) $this->get('organization.timezone', config('pyc.organization.timezone', 'Africa/Accra')),
             'logo_path' => $logoPath,
-            'logo_url' => $logoPath !== '' ? asset('storage/'.ltrim($logoPath, '/')) : null,
+            'logo_url' => $logoPath !== '' ? asset('storage/'.ltrim($logoPath, '/')) : $defaultLogoUrl,
+            'logo_data_uri' => $this->resolveLogoDataUri($logoPath),
             'favicon_path' => $faviconPath,
-            'favicon_url' => $faviconPath !== '' ? asset('storage/'.ltrim($faviconPath, '/')) : null,
+            'favicon_url' => $faviconPath !== '' ? asset('storage/'.ltrim($faviconPath, '/')) : $defaultLogoUrl,
             'hero_image_path' => $heroPath,
             'hero_image_url' => $heroPath !== '' ? asset('storage/'.ltrim($heroPath, '/')) : null,
             'login_bg_path' => $loginBgPath,
@@ -121,6 +125,60 @@ class SystemSettingService
             'default_event_banner_path' => $defaultEventBannerPath,
             'default_event_banner_url' => $defaultEventBannerPath !== '' ? asset('storage/'.ltrim($defaultEventBannerPath, '/')) : null,
         ];
+    }
+
+    private function sanitizeHexColor(string $color, string $fallback): string
+    {
+        return preg_match('/^#[0-9A-Fa-f]{6}$/', trim($color)) === 1
+            ? strtoupper(trim($color))
+            : $fallback;
+    }
+
+    private function resolveLogoDataUri(string $logoPath): string
+    {
+        $cleanPath = ltrim($logoPath, '/\\');
+        $allowedMimes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+        if ($cleanPath !== '' && ! str_contains($cleanPath, '..')) {
+            try {
+                if (Storage::disk('public')->exists($cleanPath)) {
+                    $fullPath = Storage::disk('public')->path($cleanPath);
+                    $imageInfo = @getimagesize($fullPath);
+
+                    if (is_array($imageInfo) && in_array($imageInfo['mime'] ?? '', $allowedMimes, true)) {
+                        $bytes = @file_get_contents($fullPath);
+                        if (is_string($bytes) && $bytes !== '') {
+                            return 'data:'.$imageInfo['mime'].';base64,'.base64_encode($bytes);
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Fall back to official built-in St. Cecilia PYC logo
+            }
+        }
+
+        $builtinChurchLogo = public_path('images/st-cecilia-pyc-logo.png');
+        if (is_file($builtinChurchLogo)) {
+            $bytes = @file_get_contents($builtinChurchLogo);
+            if (is_string($bytes) && $bytes !== '') {
+                return 'data:image/png;base64,'.base64_encode($bytes);
+            }
+        }
+
+        $svg = <<<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 72" width="80" height="72">
+  <rect width="80" height="72" rx="14" fill="#0F2D59"/>
+  <path d="M12 60C28 54 52 54 68 60" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+  <rect x="37" y="8" width="6" height="44" rx="3" fill="#FBBF24"/>
+  <rect x="25" y="19" width="30" height="6" rx="3" fill="#FDE047"/>
+  <circle cx="23" cy="33" r="4.8" fill="#38BDF8"/>
+  <path d="M13 28C18 33 23 38 33 36L29 53L21 61M26 50L16 59" stroke="#38BDF8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="57" cy="33" r="4.8" fill="#4ADE80"/>
+  <path d="M67 28C62 33 57 38 47 36L51 53L59 61M54 50L64 59" stroke="#4ADE80" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+SVG;
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
     private function tableReady(): bool

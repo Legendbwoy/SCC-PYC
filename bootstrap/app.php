@@ -7,10 +7,12 @@ use App\Http\Middleware\ApplySecurityHeaders;
 use App\Http\Middleware\AuthenticatePycApiToken;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureAdministratorTwoFactor;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -39,5 +41,19 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Prevent raw SQL queries, schema names, or database details from ever leaking in HTTP responses (OWASP A02/A05)
+        $exceptions->render(static function (QueryException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'A database processing error occurred.',
+                ], 500);
+            }
+
+            if (app()->isProduction()) {
+                abort(500, 'An unexpected error occurred while processing your request.');
+            }
+
+            return null;
+        });
     })->create();

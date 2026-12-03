@@ -108,9 +108,19 @@
                     <dt class="text-slate-500">Cash Approval Required</dt>
                     <dd class="font-semibold text-emerald-700">{{ config('pyc.finance.cash_payment_requires_approval') ? 'Mandatory' : 'No' }}</dd>
                 </div>
-                <div class="flex justify-between py-1.5">
+                <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Financial Deletion</dt>
                     <dd class="font-semibold text-rose-700">Prohibited (Reversals Only)</dd>
+                </div>
+                <div class="flex justify-between py-1.5 border-b border-slate-100">
+                    <dt class="text-slate-500">Paystack Gateway</dt>
+                    <dd class="font-semibold {{ trim((string) config('pyc.payments.paystack.secret_key')) !== '' ? 'text-emerald-700' : 'text-amber-700' }}">
+                        {{ trim((string) config('pyc.payments.paystack.secret_key')) !== '' ? 'API Keys Configured' : 'Sandbox / Pending Key' }}
+                    </dd>
+                </div>
+                <div class="flex justify-between py-1.5">
+                    <dt class="text-slate-500">Paystack Webhook Path</dt>
+                    <dd class="font-mono text-[11px] font-semibold text-[#0F2D59]">/api/v1/webhooks/paystack</dd>
                 </div>
             </dl>
             </div>

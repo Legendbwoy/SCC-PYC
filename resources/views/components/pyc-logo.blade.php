@@ -16,7 +16,7 @@
 @if($variant === 'light')
     <div {{ $attributes->merge(['class' => 'inline-flex flex-col items-center text-center select-none']) }}>
         @if($customLogoUrl)
-            <img src="{{ $customLogoUrl }}" alt="PYC Logo" class="{{ $size === 'lg' ? 'h-16' : 'h-14' }} w-auto object-contain">
+            <img src="{{ $customLogoUrl }}" alt="St. Cecilia Catholic Church Youth Council Logo" class="{{ $size === 'lg' ? 'h-20 w-20' : 'h-16 w-16' }} rounded-full bg-white p-0.5 shadow-sm object-contain">
         @else
             <svg viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg" class="{{ $size === 'lg' ? 'h-16 w-18' : 'h-14 w-16' }} drop-shadow-xs" aria-hidden="true">
                 <path d="M12 61C27 55 53 55 68 61" stroke="#1E549F" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
@@ -34,7 +34,7 @@
 @else
     <div {{ $attributes->merge(['class' => 'inline-flex items-center gap-3 select-none']) }}>
         @if($customLogoUrl)
-            <img src="{{ $customLogoUrl }}" alt="PYC Logo" class="{{ $iconDimensions }} rounded-lg object-contain bg-white/10 p-0.5 shrink-0">
+            <img src="{{ $customLogoUrl }}" alt="St. Cecilia Catholic Church Youth Council Logo" class="{{ $iconDimensions }} rounded-full object-contain bg-white p-0.5 ring-1 ring-white/25 shadow-xs shrink-0">
         @else
             <svg viewBox="0 0 76 68" fill="none" xmlns="http://www.w3.org/2000/svg" class="{{ $iconDimensions }} shrink-0" aria-hidden="true">
                 <path d="M10 58C26 52 50 52 66 58" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" opacity="0.85"/>

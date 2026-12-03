@@ -23,20 +23,21 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['throttle:api'])->group(function (): void {
     Route::get('/status', static fn () => response()->json([
         'success' => true,
-        'message' => 'PYC API v1 operational.',
+        'message' => 'PYC API operational.',
         'data' => [
             'organization' => config('pyc.organization.name'),
             'currency' => config('pyc.organization.currency'),
             'timezone' => config('pyc.organization.timezone'),
-            'version' => '1.2.0',
         ],
     ]))->name('api.v1.status');
 
     Route::post('/webhooks/paystack', PaystackWebhookController::class)
+        ->middleware('throttle:webhooks')
         ->name('api.v1.webhooks.paystack');
 
     Route::post('/webhooks/notifications/{provider}', NotificationWebhookController::class)
         ->whereAlphaNumeric('provider')
+        ->middleware('throttle:webhooks')
         ->name('api.v1.webhooks.notifications');
 
     Route::middleware(['web', 'pyc.api-auth', 'pyc.active', 'pyc.2fa'])->group(function (): void {

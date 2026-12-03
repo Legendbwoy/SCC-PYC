@@ -23,6 +23,11 @@ class MemberSubmission extends Model
         'processed_at',
     ];
 
+    protected $hidden = [
+        'raw_payload',
+        'normalized_payload',
+    ];
+
     protected function casts(): array
     {
         return [

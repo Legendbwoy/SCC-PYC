@@ -178,9 +178,14 @@
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-sm font-bold text-slate-900">Payment Receipt</p>
                                 @if($pay->receipt)
-                                    <a href="{{ route('payments.receipt.pdf', $pay) }}" class="text-[11px] font-mono font-bold text-[#1E549F] hover:underline">
-                                        PDF
-                                    </a>
+                                    <div class="inline-flex items-center gap-2">
+                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="text-[11px] font-bold text-[#0F2D59] hover:underline">
+                                            Preview
+                                        </a>
+                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="text-[11px] font-mono font-bold text-[#1E549F] hover:underline">
+                                            PDF
+                                        </a>
+                                    </div>
                                 @endif
                             </div>
                             <p class="text-xs text-slate-500">

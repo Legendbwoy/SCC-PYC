@@ -55,16 +55,17 @@ class MembershipController extends Controller
         }
 
         if ($search !== '') {
-            $query->where(static function ($q) use ($search): void {
-                $q->where('member_number', 'like', "%{$search}%")
-                    ->orWhere('legacy_youth_id', 'like', "%{$search}%")
-                    ->orWhere('first_name', 'like', "%{$search}%")
-                    ->orWhere('middle_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('preferred_name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('whatsapp_phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(static function ($q) use ($escaped): void {
+                $q->where('member_number', 'like', "%{$escaped}%")
+                    ->orWhere('legacy_youth_id', 'like', "%{$escaped}%")
+                    ->orWhere('first_name', 'like', "%{$escaped}%")
+                    ->orWhere('middle_name', 'like', "%{$escaped}%")
+                    ->orWhere('last_name', 'like', "%{$escaped}%")
+                    ->orWhere('preferred_name', 'like', "%{$escaped}%")
+                    ->orWhere('phone', 'like', "%{$escaped}%")
+                    ->orWhere('whatsapp_phone', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
             });
         }
 

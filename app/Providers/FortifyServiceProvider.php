@@ -77,5 +77,13 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('notifications-bulk', static function (Request $request): Limit {
             return Limit::perMinute(5)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
         });
+
+        RateLimiter::for('payments-checkout', static function (Request $request): Limit {
+            return Limit::perMinute(15)->by((string) ($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        });
+
+        RateLimiter::for('webhooks', static function (Request $request): Limit {
+            return Limit::perMinute(120)->by((string) $request->ip());
+        });
     }
 }

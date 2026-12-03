@@ -27,11 +27,11 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
         $config = config('notifications.sms.generic_http', []);
         $endpoint = trim((string) ($config['endpoint'] ?? ''));
 
-        if ($endpoint === '') {
+        if ($endpoint === '' || ! $this->isAllowedGatewayUrl($endpoint)) {
             return new SmsResult(
                 accepted: false,
                 status: DeliveryStatus::Failed->value,
-                errorMessage: 'SMS gateway endpoint is not configured.',
+                errorMessage: 'SMS gateway endpoint is not configured or uses an untrusted URL.',
                 retryable: false,
                 isAuthFailure: true,
             );
@@ -97,7 +97,7 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
         $config = config('notifications.sms.generic_http', []);
         $statusEndpoint = trim((string) ($config['status_endpoint'] ?? ''));
 
-        if ($statusEndpoint === '' || $providerReference === '') {
+        if ($statusEndpoint === '' || $providerReference === '' || ! $this->isAllowedGatewayUrl($statusEndpoint)) {
             return null;
         }
 
@@ -137,7 +137,7 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
     private function buildAuthenticatedClient(array $config, ?string $idempotencyKey = null): PendingRequest
     {
         $timeout = max(3, (int) ($config['timeout'] ?? 20));
-        $request = Http::timeout($timeout)->acceptJson();
+        $request = Http::timeout($timeout)->withoutRedirecting()->acceptJson();
 
         /** @var array<string, string> $customHeaders */
         $customHeaders = (array) ($config['custom_headers'] ?? []);
@@ -163,5 +163,38 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
             ),
             default => $request,
         };
+    }
+
+    /**
+     * Prevents SSRF against local loopback, link-local metadata endpoints, and non-HTTP(S) schemes (OWASP A10).
+     */
+    private function isAllowedGatewayUrl(string $url): bool
+    {
+        $checkUrl = str_replace('{reference}', 'ref', $url);
+        if (filter_var($checkUrl, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $parts = parse_url($checkUrl);
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if (! in_array($scheme, app()->isProduction() ? ['https'] : ['https', 'http'], true)) {
+            return false;
+        }
+
+        if ($host === '' || in_array($host, ['169.254.169.254', 'metadata.google.internal'], true)) {
+            return false;
+        }
+
+        if (app()->isProduction() && in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)) {
+            return false;
+        }
+
+        return true;
     }
 }

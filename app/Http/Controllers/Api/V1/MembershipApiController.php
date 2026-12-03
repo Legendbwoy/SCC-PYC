@@ -49,9 +49,10 @@ class MembershipApiController extends Controller
         }
 
         if ($request->filled('q')) {
-            $term = $request->string('q')->trim()->toString();
+            $term = addcslashes($request->string('q')->trim()->toString(), '%_\\');
             $query->where(static function ($q) use ($term): void {
                 $q->where('member_number', 'like', "%{$term}%")
+                    ->orWhere('legacy_youth_id', 'like', "%{$term}%")
                     ->orWhere('first_name', 'like', "%{$term}%")
                     ->orWhere('last_name', 'like', "%{$term}%")
                     ->orWhere('phone', 'like', "%{$term}%")

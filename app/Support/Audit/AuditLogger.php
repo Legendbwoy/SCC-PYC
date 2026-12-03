@@ -56,7 +56,21 @@ class AuditLogger
             return null;
         }
 
-        $sensitiveFragments = ['password', 'secret', 'token', 'recovery_code', 'api_key'];
+        $sensitiveFragments = [
+            'password',
+            'secret',
+            'token',
+            'recovery_code',
+            'api_key',
+            'authorization',
+            'signature',
+            'private_key',
+            'passphrase',
+            'credential',
+            'cipher',
+            'app_key',
+            'cookie',
+        ];
         $sanitized = [];
 
         foreach ($payload as $key => $value) {

@@ -76,7 +76,6 @@ class OperationalHealthService
         return [
             'healthy' => $overallHealthy,
             'checked_at' => now('Africa/Accra')->toIso8601String(),
-            'environment' => app()->environment(),
             'database' => [
                 'connected' => $dbHealthy,
                 'latency_ms' => $dbLatencyMs,
@@ -99,7 +98,6 @@ class OperationalHealthService
                 'healthy' => $integrationsHealthy,
             ],
             'storage' => [
-                'free_mb' => $freeMb,
                 'healthy' => $storageHealthy,
             ],
             'security' => [

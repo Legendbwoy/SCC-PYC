@@ -98,8 +98,22 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::patch('/profile', [MemberSelfServiceController::class, 'updateProfile'])->name('profile.update');
             Route::get('/dues', [MemberSelfServiceController::class, 'dues'])->name('dues');
             Route::get('/payments', [MemberSelfServiceController::class, 'payments'])->name('payments');
-            Route::post('/payments/initialize', [MemberSelfServiceController::class, 'initializePayment'])->name('payments.initialize');
-            Route::get('/payments/callback', [MemberSelfServiceController::class, 'paymentCallback'])->name('payments.callback');
+            Route::post('/payments/initialize', [MemberSelfServiceController::class, 'initializePayment'])
+                ->middleware('throttle:payments-checkout')
+                ->name('payments.initialize');
+            Route::get('/payments/sandbox/{reference}', [MemberSelfServiceController::class, 'sandboxCheckout'])
+                ->where('reference', '[A-Za-z0-9\-_]+')
+                ->name('payments.sandbox');
+            Route::post('/payments/sandbox/{reference}', [MemberSelfServiceController::class, 'completeSandboxCheckout'])
+                ->where('reference', '[A-Za-z0-9\-_]+')
+                ->middleware('throttle:payments-checkout')
+                ->name('payments.sandbox.complete');
+            Route::get('/payments/callback', [MemberSelfServiceController::class, 'paymentCallback'])
+                ->middleware('throttle:payments-checkout')
+                ->name('payments.callback');
+            Route::post('/payments/{payment}/verify', [MemberSelfServiceController::class, 'verifyPendingPayment'])
+                ->middleware('throttle:payments-checkout')
+                ->name('payments.verify');
             Route::get('/events', [MemberSelfServiceController::class, 'events'])->name('events');
             Route::post('/events/{event}/register', [MemberSelfServiceController::class, 'registerEvent'])->name('events.register');
             Route::post('/events/{event}/cancel', [MemberSelfServiceController::class, 'cancelEventRegistration'])->name('events.cancel');
@@ -146,6 +160,10 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/settlements', [PaymentsPortalController::class, 'storeSettlement'])->name('settlements.store');
             Route::post('/{payment}/approve', [PaymentsPortalController::class, 'approveCash'])->name('approve');
             Route::post('/{payment}/reject', [PaymentsPortalController::class, 'rejectCash'])->name('reject');
+            Route::post('/{payment}/verify', [PaymentsPortalController::class, 'verifyOnline'])
+                ->middleware('throttle:payments-checkout')
+                ->name('verify');
+            Route::get('/{payment}/receipt', [PaymentsPortalController::class, 'showReceipt'])->name('receipt.show');
             Route::get('/{payment}/receipt/pdf', [PaymentsPortalController::class, 'downloadReceiptPdf'])->name('receipt.pdf');
         });
 

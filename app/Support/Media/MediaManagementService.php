@@ -13,6 +13,7 @@ use App\Support\Media\Models\MediaAsset;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class MediaManagementService
@@ -70,8 +71,8 @@ class MediaManagementService
         $created = [];
 
         foreach ($files as $file) {
-            $storedPath = $file->store($directory, 'public');
-            if ($storedPath === false) {
+            $storedPath = $this->storeVerifiedImage($file, $directory);
+            if ($storedPath === null) {
                 continue;
             }
 
@@ -160,9 +161,9 @@ class MediaManagementService
     public function updateEventBanner(PycEvent $event, UploadedFile $file, User $actor): PycEvent
     {
         $oldPath = $event->banner_image_path;
-        $newPath = $file->store('events/banners', 'public');
+        $newPath = $this->storeVerifiedImage($file, 'events/banners');
 
-        if ($newPath === false) {
+        if ($newPath === null) {
             throw new InvalidArgumentException('Unable to store event banner image.');
         }
 
@@ -213,9 +214,9 @@ class MediaManagementService
 
         $meta = self::BRANDING_SLOTS[$slot];
         $oldPath = (string) $this->settingService->get($meta['setting_key'], '');
-        $newPath = $file->store($meta['directory'], 'public');
+        $newPath = $this->storeVerifiedImage($file, $meta['directory']);
 
-        if ($newPath === false) {
+        if ($newPath === null) {
             throw new InvalidArgumentException('Unable to store branding image.');
         }
 
@@ -263,9 +264,9 @@ class MediaManagementService
     public function updateUserAvatar(User $targetUser, UploadedFile $file, User $actor): User
     {
         $oldPath = $targetUser->avatar_path;
-        $newPath = $file->store('avatars/users', 'public');
+        $newPath = $this->storeVerifiedImage($file, 'avatars/users');
 
-        if ($newPath === false) {
+        if ($newPath === null) {
             throw new InvalidArgumentException('Unable to store profile photo.');
         }
 
@@ -300,9 +301,9 @@ class MediaManagementService
     public function updateMemberPhoto(Member $member, UploadedFile $file, User $actor): Member
     {
         $oldPath = $member->photo_path;
-        $newPath = $file->store('avatars/members', 'public');
+        $newPath = $this->storeVerifiedImage($file, 'avatars/members');
 
-        if ($newPath === false) {
+        if ($newPath === null) {
             throw new InvalidArgumentException('Unable to store member photo.');
         }
 
@@ -339,8 +340,8 @@ class MediaManagementService
         $newPhotoPath = $oldPhotoPath;
 
         if ($photo !== null) {
-            $stored = $photo->store('executives', 'public');
-            if ($stored === false) {
+            $stored = $this->storeVerifiedImage($photo, 'executives');
+            if ($stored === null) {
                 throw new InvalidArgumentException('Unable to store executive portrait photo.');
             }
             $newPhotoPath = $stored;
@@ -421,6 +422,35 @@ class MediaManagementService
             oldValues: ['id' => $id, 'summary' => $summary, 'photo_path' => $oldPath],
             actor: $actor,
         );
+    }
+
+    /**
+     * Verifies binary image headers via getimagesize() and stores under a random UUID filename
+     * with a server-enforced safe extension (OWASP A08 — blocks polyglot/SVG/script uploads).
+     */
+    private function storeVerifiedImage(UploadedFile $file, string $directory): ?string
+    {
+        $realPath = $file->getRealPath();
+        if ($realPath === false || ! is_file($realPath)) {
+            return null;
+        }
+
+        $info = @getimagesize($realPath);
+        if (! is_array($info)) {
+            throw new InvalidArgumentException('Uploaded file is not a valid raster image.');
+        }
+
+        $ext = match ($info[2] ?? 0) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            default => throw new InvalidArgumentException('Unsupported image binary format.'),
+        };
+
+        $filename = Str::uuid()->toString().'.'.$ext;
+        $stored = $file->storeAs(trim($directory, '/'), $filename, 'public');
+
+        return $stored !== false ? $stored : null;
     }
 
     private function deleteStoredFile(string $path, string $disk = 'public'): void

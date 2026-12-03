@@ -9,6 +9,7 @@ use App\Modules\Payments\Services\PaymentService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Signed Paystack webhook endpoint (Spec Section 13.7: POST /api/v1/webhooks/paystack).
@@ -36,9 +37,11 @@ class PaystackWebhookController extends Controller
                 'message' => 'Invalid Paystack webhook signature.',
             ], 401);
         } catch (\Throwable $e) {
+            Log::warning('Paystack webhook payload rejected', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => 'Unable to process webhook payload.',
             ], 422);
         }
     }

@@ -34,6 +34,10 @@ class NotificationDelivery extends Model
         'provider_payload',
     ];
 
+    protected $hidden = [
+        'provider_payload',
+    ];
+
     protected function casts(): array
     {
         return [

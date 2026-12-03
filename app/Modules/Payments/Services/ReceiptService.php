@@ -61,15 +61,41 @@ class ReceiptService
         ]);
     }
 
-    public function downloadPdf(Receipt $receipt): Response
+    public function verificationDigest(Receipt $receipt): string
+    {
+        $raw = implode('|', [
+            $receipt->receipt_number,
+            (string) $receipt->payment_id,
+            (string) $receipt->member_id,
+            (string) $receipt->amount_pesewas,
+            $receipt->currency,
+        ]);
+
+        $hex = strtoupper(substr(hash('sha256', $raw), 0, 12));
+
+        return implode('-', str_split($hex, 4));
+    }
+
+    public function downloadPdf(Receipt $receipt, bool $inline = false): Response
     {
         $receipt->loadMissing(['payment.journalEntry', 'member']);
 
         $pdf = Pdf::loadView('pdf.receipt', [
             'receipt' => $receipt,
             'branding' => $this->settingService->branding(),
-        ]);
+            'verificationDigest' => $this->verificationDigest($receipt),
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOption([
+                'isRemoteEnabled' => false,
+                'isPhpEnabled' => false,
+                'chroot' => [public_path(), storage_path('app/public')],
+            ]);
 
-        return $pdf->download("{$receipt->receipt_number}.pdf");
+        $filename = "{$receipt->receipt_number}.pdf";
+
+        return $inline
+            ? $pdf->stream($filename)
+            : $pdf->download($filename);
     }
 }

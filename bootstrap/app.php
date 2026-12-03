@@ -7,6 +7,7 @@ use App\Http\Middleware\ApplySecurityHeaders;
 use App\Http\Middleware\AuthenticatePycApiToken;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureAdministratorTwoFactor;
+use App\Http\Middleware\EnsurePasswordChanged;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'pyc.active' => EnsureActiveUser::class,
+            'pyc.password-changed' => EnsurePasswordChanged::class,
             'pyc.2fa' => EnsureAdministratorTwoFactor::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,

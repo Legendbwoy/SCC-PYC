@@ -9,12 +9,16 @@ use App\Models\User;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Modules\Membership\Models\MemberGroupAssignment;
+use App\Modules\Membership\Models\MemberProfileChangeRequest;
 use App\Modules\Membership\Services\MemberApprovalService;
 use App\Modules\Membership\Services\MemberInvitationService;
+use App\Modules\Membership\Services\MemberOnboardingAccountService;
+use App\Modules\Membership\Services\MemberProfileChangeService;
 use App\Modules\Membership\Services\MemberRegistrationService;
 use App\Modules\Membership\Services\MemberValidationService;
 use App\Support\Audit\AuditLogger;
 use App\Support\Media\MediaManagementService;
+use App\Support\Security\PycPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +31,8 @@ class MembershipController extends Controller
         private readonly MemberValidationService $validationService,
         private readonly MemberRegistrationService $registrationService,
         private readonly MemberApprovalService $approvalService,
+        private readonly MemberOnboardingAccountService $onboardingAccountService,
+        private readonly MemberProfileChangeService $profileChangeService,
         private readonly MemberInvitationService $invitationService,
         private readonly AuditLogger $auditLogger,
     ) {}
@@ -40,7 +46,7 @@ class MembershipController extends Controller
         $groupId = $request->integer('group_id');
         $duplicatesOnly = $request->boolean('duplicates_only');
 
-        $query = Member::query()->with(['groups', 'account'])->latest('id');
+        $query = Member::query()->with(['groups', 'account.user'])->latest('id');
 
         if ($status !== '') {
             $query->where('status', $status);
@@ -100,6 +106,7 @@ class MembershipController extends Controller
             'groups',
             'account.user',
             'invitations.inviter',
+            'profileChangeRequests.reviewer',
         ]);
 
         $duplicateCandidates = ! empty($member->duplicate_candidate_ids)
@@ -110,6 +117,8 @@ class MembershipController extends Controller
             'member' => $member,
             'duplicateCandidates' => $duplicateCandidates,
             'availableGroups' => MemberGroup::query()->where('is_active', true)->orderBy('name')->get(),
+            'fieldLabels' => MemberProfileChangeService::FIELD_LABELS,
+            'groupNameMap' => MemberGroup::query()->pluck('name', 'id')->all(),
         ]);
     }
 
@@ -120,7 +129,28 @@ class MembershipController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $validated = $this->validationService->validate($request->all());
-        $member = $this->registrationService->createPending($validated, null, $actor);
+        $onboardImmediately = $request->boolean('onboard_immediately') && $actor->can(PycPermission::MembersApprove->value);
+
+        $member = $this->registrationService->createPending(
+            validatedData: $validated,
+            submission: null,
+            actor: $actor,
+            approveLegacyYouthRecord: false,
+            suppressNotification: $onboardImmediately,
+        );
+
+        if ($onboardImmediately && ! $member->is_duplicate_flagged) {
+            $member = $this->approvalService->approve(
+                member: $member,
+                reviewer: $actor,
+                reason: 'Directly onboarded by officer with automatic portal account provisioning',
+                sendInvitation: true,
+            );
+
+            return redirect()
+                ->route('membership.show', $member)
+                ->with('status', "Onboarded {$member->fullName()} ({$member->member_number}), created portal user account, and sent temporary login credentials via available SMS/Email.");
+        }
 
         return redirect()
             ->route('membership.show', $member)
@@ -219,7 +249,7 @@ class MembershipController extends Controller
 
         return redirect()
             ->route('membership.show', $approved)
-            ->with('status', "Approved {$approved->fullName()} with Member Number {$approved->member_number} and queued portal invitation.");
+            ->with('status', "Approved {$approved->fullName()} ({$approved->member_number}), provisioned portal user account, and sent temporary login credentials via available SMS/Email.");
     }
 
     public function reject(Request $request, Member $member): RedirectResponse
@@ -269,6 +299,28 @@ class MembershipController extends Controller
             ->with('status', 'New single-use portal invitation sent.');
     }
 
+    public function resendCredentials(Request $request, Member $member): RedirectResponse
+    {
+        Gate::authorize('approve', $member);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $result = $this->onboardingAccountService->provisionForMember(
+            member: $member,
+            actor: $actor,
+            sendCredentials: true,
+            forceResetPassword: true,
+        );
+
+        $channelsLabel = $result['channels_dispatched'] !== []
+            ? strtoupper(implode(' & ', $result['channels_dispatched']))
+            : 'portal record';
+
+        return redirect()
+            ->route('membership.show', $member)
+            ->with('status', "Generated fresh temporary password (mandatory change on login) and dispatched login details via {$channelsLabel}.");
+    }
+
     public function updatePhoto(Request $request, Member $member, MediaManagementService $mediaService): RedirectResponse
     {
         Gate::authorize('update', $member);
@@ -287,5 +339,55 @@ class MembershipController extends Controller
         return redirect()
             ->route('membership.show', $member)
             ->with('status', "Updated member portrait photo for {$member->fullName()}.");
+    }
+
+    public function changeRequests(Request $request): View
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->profileChangeService->canReview($actor), 403);
+
+        return view('portal.membership.change-requests', [
+            'pendingRequests' => MemberProfileChangeRequest::query()
+                ->with(['member', 'submitter'])
+                ->where('status', 'pending')
+                ->latest('id')
+                ->get(),
+            'reviewedRequests' => MemberProfileChangeRequest::query()
+                ->with(['member', 'reviewer'])
+                ->where('status', '!=', 'pending')
+                ->latest('id')
+                ->limit(20)
+                ->get(),
+            'fieldLabels' => MemberProfileChangeService::FIELD_LABELS,
+            'groupNameMap' => MemberGroup::query()->pluck('name', 'id')->all(),
+        ]);
+    }
+
+    public function approveChangeRequest(Request $request, MemberProfileChangeRequest $changeRequest): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->profileChangeService->canReview($actor), 403);
+
+        $notes = $request->string('notes')->trim()->toString() ?: null;
+        $member = $this->profileChangeService->approve($changeRequest, $actor, $notes);
+
+        return back()->with('status', "Approved and applied profile updates for {$member->fullName()} ({$member->member_number}).");
+    }
+
+    public function rejectChangeRequest(Request $request, MemberProfileChangeRequest $changeRequest): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->profileChangeService->canReview($actor), 403);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $this->profileChangeService->reject($changeRequest, $actor, $validated['reason']);
+
+        return back()->with('status', 'Profile update request rejected; live member record left unchanged.');
     }
 }

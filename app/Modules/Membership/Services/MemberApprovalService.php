@@ -23,6 +23,7 @@ class MemberApprovalService
 {
     public function __construct(
         private readonly MemberNumberService $memberNumberService,
+        private readonly MemberOnboardingAccountService $onboardingAccountService,
         private readonly MemberInvitationService $invitationService,
         private readonly NotificationOrchestrator $notificationOrchestrator,
         private readonly AuditLogger $auditLogger,
@@ -101,11 +102,19 @@ class MemberApprovalService
             failSafely: true,
         ));
 
+        // Automatically create linked User + MemberAccount with temporary password (mandatory first-login change)
+        // and send login credentials via SMS and/or Email if available
+        $this->onboardingAccountService->provisionForMember(
+            member: $approvedMember,
+            actor: $reviewer,
+            sendCredentials: $sendInvitation,
+        );
+
         if ($sendInvitation && (! empty($approvedMember->email) || ! empty($approvedMember->phone))) {
-            $this->invitationService->invite($approvedMember, $reviewer);
+            $this->invitationService->invite($approvedMember, $reviewer, dispatchNotification: false);
         }
 
-        return $approvedMember->fresh(['approvals', 'invitations']) ?? $approvedMember;
+        return $approvedMember->fresh(['approvals', 'invitations', 'account.user']) ?? $approvedMember;
     }
 
     public function reject(Member $member, User $reviewer, string $reason): Member

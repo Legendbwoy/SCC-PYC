@@ -191,4 +191,12 @@ class Member extends Model
     {
         return $this->hasMany(Receipt::class)->latest('id');
     }
+
+    /**
+     * @return HasMany<MemberProfileChangeRequest, $this>
+     */
+    public function profileChangeRequests(): HasMany
+    {
+        return $this->hasMany(MemberProfileChangeRequest::class)->latest('id');
+    }
 }

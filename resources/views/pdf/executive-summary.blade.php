@@ -392,7 +392,7 @@
         <li><strong>Complete 28-Field Parish Profile Alignment:</strong> Captures Full Name, Preferred Name to Be Called, Gender, Birthday (safely preserving birth month and day for birthday wishes even when birth year is omitted), Marital Status, Standardized Ghana/International Phone &amp; WhatsApp Numbers, Email Address, Residential Area, Current Educational/Employment Status, School/Institution/Workplace, Course/Programme/Occupation, Length of Parish Membership, Sacraments Received (<em>Baptism, First Holy Communion, Confirmation</em>), Skills &amp; Talents, Participation Frequency &amp; Challenges, Preferred Youth Activities, Announcement Channel Preferences, Official WhatsApp Group Status, and Direct Feedback to Youth Leadership.</li>
         <li><strong>Live Spreadsheet Synchronization &amp; Direct CSV Import:</strong> Supports both scheduled/on-demand Google Sheet synchronization and direct CSV file uploads from the St. Cecilia registration sheet—preserving existing Youth IDs alongside official sequential Council Member Numbers while automatically preventing duplicate imports on repeat runs.</li>
         <li><strong>Intelligent Duplicate Flagging &amp; Secretary Review:</strong> Automatically detects potential duplicate submissions across phone, email, or full name and flags them for human verification by the General Secretary before approval or rejection.</li>
-        <li><strong>Controlled Single-Use Portal Invitation:</strong> Upon approval, the General Secretary issues a single-use, time-limited invitation link enabling the youth member to set a strong personal password and activate their Member Portal account.</li>
+        <li><strong>Automatic Portal Account &amp; Temporary Password Provisioning:</strong> Upon onboarding or Secretary approval, the system automatically creates the member's Portal Account with a secure generated temporary password, sends their sign-in details (Email, Phone Number, or Member Number) via available <strong>SMS and/or Email</strong>, and enforces a <strong>mandatory password change upon first sign-in</strong>.</li>
     </ul>
 
     <div class="callout-box" style="margin-top: 6px; margin-bottom: 10px;">
@@ -422,7 +422,7 @@
                 <ul>
                     <li><strong>Digital Membership Card:</strong> Displays active membership status, official Council Member Number, Form Youth ID, joined date, portrait photo, and assigned parish youth ministries.</li>
                     <li><strong>At-a-Glance Standing:</strong> Summarizes next upcoming youth event, current monthly dues standing, unread notifications, and recent payment/registration activity.</li>
-                    <li><strong>Self-Service Profile Care:</strong> Members can update their preferred name, phone, WhatsApp number, residential area, school/workplace, occupation, talents, emergency contact, and photo.</li>
+                    <li><strong>Governed Full-Profile Updates:</strong> Members can submit updates across all onboarding fields (identity, sacraments, school/workplace, ministries, talents, contact &amp; portrait photo), which take effect on the official register only after Admin / Secretary review and approval.</li>
                 </ul>
             </td>
             <td class="panel panel-gold">
@@ -591,7 +591,7 @@
             Operational Readiness &amp; Stewardship Assurance
         </p>
         <p style="font-size: 8.6px; color: #f1f5f9; margin: 0; text-align: left;">
-            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Parish Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-PYC' }}) platform is complete, verified across 60 automated functional, accounting, and cybersecurity assurance suites, and ready for full parish deployment.
+            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Parish Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-PYC' }}) platform is complete, verified across automated functional, accounting, and cybersecurity assurance suites, and ready for full parish deployment.
         </p>
     </div>
 

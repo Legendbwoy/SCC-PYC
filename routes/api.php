@@ -40,7 +40,7 @@ Route::middleware(['throttle:api'])->group(function (): void {
         ->middleware('throttle:webhooks')
         ->name('api.v1.webhooks.notifications');
 
-    Route::middleware(['web', 'pyc.api-auth', 'pyc.active', 'pyc.2fa'])->group(function (): void {
+    Route::middleware(['web', 'pyc.api-auth', 'pyc.active', 'pyc.password-changed', 'pyc.2fa'])->group(function (): void {
         Route::get('/system/health', static function (Request $request, OperationalHealthService $healthService) {
             abort_unless(
                 $request->user()?->can(PycPermission::SettingsManage->value)

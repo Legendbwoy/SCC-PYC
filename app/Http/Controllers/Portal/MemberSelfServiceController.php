@@ -10,6 +10,9 @@ use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Contributions\Services\OutstandingBalanceService;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Events\Services\EventService;
+use App\Modules\Membership\Models\MemberGroup;
+use App\Modules\Membership\Models\MemberProfileChangeRequest;
+use App\Modules\Membership\Services\MemberProfileChangeService;
 use App\Modules\Notifications\Services\RecipientResolver;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Services\PaymentService;
@@ -31,6 +34,7 @@ class MemberSelfServiceController extends Controller
         private readonly PaymentService $paymentService,
         private readonly PaystackService $paystackService,
         private readonly EventService $eventService,
+        private readonly MemberProfileChangeService $profileChangeService,
         private readonly RecipientResolver $recipientResolver,
         private readonly MediaManagementService $mediaService,
         private readonly AuditLogger $auditLogger,
@@ -42,9 +46,30 @@ class MemberSelfServiceController extends Controller
         $user = $request->user();
         $member = $user->memberAccount?->member()->with(['groups', 'statusHistories'])->first();
 
+        $pendingChangeRequest = $member !== null
+            ? MemberProfileChangeRequest::query()
+                ->where('member_id', $member->id)
+                ->where('status', 'pending')
+                ->latest('id')
+                ->first()
+            : null;
+
+        $recentChangeRequests = $member !== null
+            ? MemberProfileChangeRequest::query()
+                ->with('reviewer')
+                ->where('member_id', $member->id)
+                ->latest('id')
+                ->limit(5)
+                ->get()
+            : collect();
+
         return view('portal.member.profile', [
             'user' => $user,
             'member' => $member,
+            'availableGroups' => MemberGroup::query()->where('is_active', true)->orderBy('name')->get(),
+            'pendingChangeRequest' => $pendingChangeRequest,
+            'recentChangeRequests' => $recentChangeRequests,
+            'fieldLabels' => MemberProfileChangeService::FIELD_LABELS,
         ]);
     }
 
@@ -52,95 +77,44 @@ class MemberSelfServiceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $member = $user->memberAccount?->member;
+        $member = $user->memberAccount?->member()->with('groups')->first();
 
         abort_if($member === null, 403, 'No linked PYC membership record is attached to this account.');
 
-        $validated = $request->validate([
-            'preferred_name' => ['nullable', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'whatsapp_phone' => ['nullable', 'string', 'max:32'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'employment_status' => ['nullable', 'string', 'max:190'],
-            'institution_or_workplace' => ['nullable', 'string', 'max:190'],
-            'occupation' => ['nullable', 'string', 'max:220'],
-            'skills_talents' => ['nullable', 'string', 'max:500'],
-            'emergency_contact_name' => ['nullable', 'string', 'max:150'],
-            'emergency_contact_phone' => ['nullable', 'string', 'max:32'],
+        $request->validate([
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $normalizedPhone = ! empty($validated['phone'])
-            ? $this->recipientResolver->normalizePhone($validated['phone'])
-            : null;
+        /** @var UploadedFile|null $photo */
+        $photo = $request->file('photo');
 
-        if (! empty($validated['phone']) && $normalizedPhone === null) {
-            return back()->withErrors(['phone' => 'Please enter a valid Ghana or international phone number.'])->withInput();
+        try {
+            $changeReq = $this->profileChangeService->submitRequest(
+                member: $member,
+                input: $request->except(['_token', '_method', 'photo']),
+                photo: $photo,
+                actor: $user,
+            );
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['profile' => $e->getMessage()])->withInput();
         }
 
-        $normalizedWhatsapp = ! empty($validated['whatsapp_phone'])
-            ? $this->recipientResolver->normalizePhone($validated['whatsapp_phone'])
-            : null;
-
-        if (! empty($validated['whatsapp_phone']) && $normalizedWhatsapp === null) {
-            return back()->withErrors(['whatsapp_phone' => 'Please enter a valid WhatsApp phone number.'])->withInput();
-        }
-
-        $oldValues = $member->only([
-            'preferred_name',
-            'phone',
-            'whatsapp_phone',
-            'address',
-            'employment_status',
-            'institution_or_workplace',
-            'occupation',
-            'skills_talents',
-            'emergency_contact_name',
-            'emergency_contact_phone',
-        ]);
-
-        $updates = [
-            'preferred_name' => $request->exists('preferred_name') ? ($validated['preferred_name'] ?? null) : $member->preferred_name,
-            'phone' => $normalizedPhone ?? $member->phone,
-            'whatsapp_phone' => $request->exists('whatsapp_phone')
-                ? ($normalizedWhatsapp ?? null)
-                : ($member->whatsapp_phone ?? $normalizedPhone),
-            'address' => $validated['address'] ?? null,
-            'employment_status' => $request->exists('employment_status') ? ($validated['employment_status'] ?? null) : $member->employment_status,
-            'institution_or_workplace' => $request->exists('institution_or_workplace') ? ($validated['institution_or_workplace'] ?? null) : $member->institution_or_workplace,
-            'occupation' => $validated['occupation'] ?? null,
-            'skills_talents' => $request->exists('skills_talents') ? ($validated['skills_talents'] ?? null) : $member->skills_talents,
-            'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
-            'emergency_contact_phone' => ! empty($validated['emergency_contact_phone'])
-                ? ($this->recipientResolver->normalizePhone($validated['emergency_contact_phone']) ?? $validated['emergency_contact_phone'])
-                : null,
-        ];
-
-        $member->update($updates);
-
-        if ($normalizedPhone !== null) {
-            $user->update(['phone' => $normalizedPhone]);
-        }
-
-        if ($request->hasFile('photo')) {
-            /** @var UploadedFile $photoFile */
-            $photoFile = $request->file('photo');
-            $this->mediaService->updateMemberPhoto($member, $photoFile, $user);
-        }
-
-        $this->auditLogger->log(
-            event: 'members.self_profile_updated',
-            category: 'membership',
-            description: "Member [{$member->member_number}] updated their personal contact details.",
-            auditable: $member,
-            oldValues: $oldValues,
-            newValues: $updates,
-            actor: $user,
-        );
+        $changedCount = count((array) $changeReq->changed_fields);
 
         return redirect()
             ->route('member.profile')
-            ->with('status', 'Your membership contact profile has been updated.');
+            ->with('status', "Your profile update request ({$changedCount} field(s)) has been submitted and will take effect after Admin / Secretary approval.");
+    }
+
+    public function cancelProfileChange(Request $request, MemberProfileChangeRequest $changeRequest): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $this->profileChangeService->cancelByMember($changeRequest, $user);
+
+        return redirect()
+            ->route('member.profile')
+            ->with('status', 'Your pending profile update request has been withdrawn.');
     }
 
     public function dues(Request $request): View

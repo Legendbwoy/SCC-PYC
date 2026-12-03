@@ -255,6 +255,7 @@ class ContributionsAndMemberPortalTest extends TestCase
             ->assertOk()
             ->assertSee('PYC-2026-0021');
 
+        // Member submits profile update -> staged as pending until Admin / Secretary approval!
         $this->actingAs($userOne)
             ->patch(route('member.profile.update'), [
                 'phone' => '055 987 6543',
@@ -264,6 +265,18 @@ class ContributionsAndMemberPortalTest extends TestCase
                 'emergency_contact_phone' => '0244445555',
             ])
             ->assertRedirect(route('member.profile'));
+
+        // Live record remains unchanged while awaiting approval
+        $this->assertSame('+233241110000', $memberOne->fresh()?->phone);
+
+        // General Secretary / Admin approves the pending change request -> changes take effect!
+        $secretary = User::factory()->withConfirmedTwoFactor()->create();
+        $secretary->assignRole(PycRole::GeneralSecretary->value);
+
+        $changeReq = $memberOne->profileChangeRequests()->where('status', 'pending')->firstOrFail();
+        $this->actingAs($secretary)
+            ->post(route('membership.change-requests.approve', $changeReq))
+            ->assertRedirect();
 
         $this->assertSame('+233559876543', $memberOne->fresh()?->phone);
 

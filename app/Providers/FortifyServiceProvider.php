@@ -8,6 +8,8 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
+use App\Modules\Membership\Models\Member;
+use App\Modules\Notifications\Services\RecipientResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -39,9 +41,32 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::confirmPasswordView(static fn () => view('auth.confirm-password'));
 
         Fortify::authenticateUsing(static function (Request $request): ?User {
-            $email = Str::lower((string) $request->input('email'));
+            $identifier = trim((string) $request->input('email'));
+            if ($identifier === '') {
+                return null;
+            }
+
+            $lowerIdentifier = Str::lower($identifier);
+
             /** @var User|null $user */
-            $user = User::query()->where('email', $email)->first();
+            $user = User::query()->where('email', $lowerIdentifier)->first();
+
+            if ($user === null) {
+                $normalizedPhone = app(RecipientResolver::class)->normalizePhone($identifier);
+                if ($normalizedPhone !== null) {
+                    $user = User::query()->where('phone', $normalizedPhone)->first();
+                }
+            }
+
+            if ($user === null) {
+                $upperId = Str::upper($identifier);
+                $member = Member::query()
+                    ->with('account.user')
+                    ->where('member_number', $upperId)
+                    ->orWhere('legacy_youth_id', $upperId)
+                    ->first();
+                $user = $member?->account?->user;
+            }
 
             if ($user === null || ! Hash::check((string) $request->input('password'), $user->password)) {
                 return null;

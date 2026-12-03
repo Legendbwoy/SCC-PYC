@@ -85,7 +85,30 @@ class MembershipApiController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $validated = $this->validationService->validate($request->all());
-        $member = $this->registrationService->createPending($validated, null, $actor);
+        $onboardImmediately = $request->boolean('onboard_immediately') && $actor->can(PycPermission::MembersApprove->value);
+
+        $member = $this->registrationService->createPending(
+            validatedData: $validated,
+            submission: null,
+            actor: $actor,
+            approveLegacyYouthRecord: false,
+            suppressNotification: $onboardImmediately,
+        );
+
+        if ($onboardImmediately && ! $member->is_duplicate_flagged) {
+            $member = $this->approvalService->approve(
+                member: $member,
+                reviewer: $actor,
+                reason: 'Directly onboarded via API with automatic portal account provisioning',
+                sendInvitation: true,
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Member onboarded, portal user account created, and temporary login credentials dispatched.',
+                'data' => $member,
+            ], 201);
+        }
 
         return response()->json([
             'success' => true,

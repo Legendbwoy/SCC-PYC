@@ -84,7 +84,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
     Route::delete('/profile/avatar', [SecurityProfileController::class, 'removeAvatar'])
         ->name('profile.avatar.destroy');
 
-    Route::middleware(['pyc.2fa'])->group(function (): void {
+    Route::middleware(['pyc.password-changed', 'pyc.2fa'])->group(function (): void {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
         Route::get('/profile/notifications', [NotificationPreferenceController::class, 'show'])
@@ -96,6 +96,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::prefix('my')->name('member.')->group(function (): void {
             Route::get('/profile', [MemberSelfServiceController::class, 'profile'])->name('profile');
             Route::patch('/profile', [MemberSelfServiceController::class, 'updateProfile'])->name('profile.update');
+            Route::delete('/profile/change-requests/{changeRequest}', [MemberSelfServiceController::class, 'cancelProfileChange'])
+                ->name('profile.change-requests.cancel');
             Route::get('/dues', [MemberSelfServiceController::class, 'dues'])->name('dues');
             Route::get('/payments', [MemberSelfServiceController::class, 'payments'])->name('payments');
             Route::post('/payments/initialize', [MemberSelfServiceController::class, 'initializePayment'])
@@ -123,6 +125,12 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::prefix('membership')->name('membership.')->group(function (): void {
             Route::get('/', [MembershipController::class, 'index'])->name('index');
             Route::post('/', [MembershipController::class, 'store'])->name('store');
+            Route::get('/change-requests', [MembershipController::class, 'changeRequests'])
+                ->name('change-requests');
+            Route::post('/change-requests/{changeRequest}/approve', [MembershipController::class, 'approveChangeRequest'])
+                ->name('change-requests.approve');
+            Route::post('/change-requests/{changeRequest}/reject', [MembershipController::class, 'rejectChangeRequest'])
+                ->name('change-requests.reject');
 
             Route::get('/google-sync', [GoogleSyncController::class, 'index'])->name('google-sync');
             Route::put('/google-sync/connection', [GoogleSyncController::class, 'updateConnection'])
@@ -140,6 +148,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/{member}/reject', [MembershipController::class, 'reject'])->name('reject');
             Route::post('/{member}/archive', [MembershipController::class, 'archive'])->name('archive');
             Route::post('/{member}/invite', [MembershipController::class, 'invite'])->name('invite');
+            Route::post('/{member}/resend-credentials', [MembershipController::class, 'resendCredentials'])
+                ->name('resend-credentials');
             Route::post('/{member}/photo', [MembershipController::class, 'updatePhoto'])->name('photo');
         });
 

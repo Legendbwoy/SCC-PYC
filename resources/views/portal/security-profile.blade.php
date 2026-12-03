@@ -3,6 +3,42 @@
     'heading' => 'Account Settings & Two-Factor Authentication',
     'subheading' => 'Manage your profile information, strong password, and TOTP authenticator security.',
 ])
+    @if($user->must_change_password)
+        <div class="rounded-2xl bg-amber-50 border-2 border-amber-400 p-6 sm:p-7 shadow-sm space-y-4">
+            <div class="flex items-start gap-3.5">
+                <div class="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 font-extrabold">!</div>
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-amber-950">Mandatory First-Login Password Change</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-amber-900">
+                        Welcome to the St. Cecilia PYC Portal! You signed in using a temporary onboarding password. Please set your own personal password below (minimum 10 characters with uppercase, lowercase, and numbers) to unlock your portal dashboard.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('user-password.update') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label for="temp_current_password" class="block text-xs font-bold text-slate-800 mb-1">Temporary Password</label>
+                    <input id="temp_current_password" name="current_password" type="password" required autocomplete="current-password" class="pyc-input bg-white">
+                </div>
+                <div>
+                    <label for="temp_new_password" class="block text-xs font-bold text-slate-800 mb-1">New Personal Password</label>
+                    <input id="temp_new_password" name="password" type="password" required autocomplete="new-password" class="pyc-input bg-white">
+                </div>
+                <div>
+                    <label for="temp_password_confirmation" class="block text-xs font-bold text-slate-800 mb-1">Confirm New Password</label>
+                    <input id="temp_password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="pyc-input bg-white">
+                </div>
+                <div class="sm:col-span-3">
+                    <button type="submit" class="btn-pyc-primary px-6">
+                        Save Personal Password &amp; Continue
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
+
     <div class="pyc-card p-6 sm:p-7 space-y-4">
         <div>
             <h2 class="text-lg font-extrabold text-slate-900">API access tokens</h2>

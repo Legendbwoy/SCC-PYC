@@ -65,7 +65,7 @@
 
         @can('members.create')
             <details class="pt-3 border-t border-slate-100">
-                <summary class="cursor-pointer text-xs font-bold text-[#1E549F]">+ Record Manual Pending Membership Application</summary>
+                <summary class="cursor-pointer text-xs font-bold text-[#1E549F]">+ Onboard New PYC Member / Record Application</summary>
                 <form method="POST" action="{{ route('membership.store') }}" class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                     @csrf
                     <div>
@@ -113,9 +113,17 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Residential Address</label>
                         <input type="text" name="address" class="pyc-input py-2">
                     </div>
-                    <div class="sm:col-span-3 flex justify-end">
+                    <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+                        @can('members.approve')
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="onboard_immediately" value="1" checked class="rounded border-slate-300 text-[#0F2D59]">
+                                <span>Approve immediately, auto-create portal User account &amp; send temporary login details via SMS / Email</span>
+                            </label>
+                        @else
+                            <span></span>
+                        @endcan
                         <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
-                            Save Pending Application
+                            Onboard / Save Member
                         </button>
                     </div>
                 </form>
@@ -197,9 +205,13 @@
                                     {{ $item->status === 'active' ? 'Approved' : $item->status }}
                                 </span>
                                 @if($item->account)
-                                    <p class="mt-1 text-[11px] text-emerald-700 font-semibold">Portal Activated</p>
+                                    @if($item->account->user?->must_change_password)
+                                        <p class="mt-1 text-[11px] text-amber-700 font-semibold">Account Created (Temp Password)</p>
+                                    @else
+                                        <p class="mt-1 text-[11px] text-emerald-700 font-semibold">Portal Active</p>
+                                    @endif
                                 @elseif($item->status === 'active')
-                                    <p class="mt-1 text-[11px] text-slate-400">Invitation Sent</p>
+                                    <p class="mt-1 text-[11px] text-slate-400">Awaiting Account</p>
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap text-right text-xs">

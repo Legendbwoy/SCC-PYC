@@ -7,6 +7,39 @@
         @include('portal.membership.partials.nav')
     @endif
 
+    @php
+        $pendingMemberChanges = $member->profileChangeRequests->where('status', 'pending');
+    @endphp
+    @if($pendingMemberChanges->isNotEmpty() && (auth()->user()?->can('members.approve') || auth()->user()?->can('users.manage')))
+        @foreach($pendingMemberChanges as $pReq)
+            <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-amber-950">Pending Member-Submitted Profile Update (#{{ $pReq->id }})</h2>
+                        <p class="text-xs text-amber-900">
+                            Changed fields: <strong>{{ implode(', ', array_map(fn ($k) => $fieldLabels[$k] ?? $k, (array) $pReq->changed_fields)) }}</strong>
+                            @if($pReq->member_note) &bull; Note: &ldquo;{{ $pReq->member_note }}&rdquo; @endif
+                        </p>
+                    </div>
+                    <a href="{{ route('membership.change-requests') }}" class="text-xs font-bold text-[#0F2D59] underline">
+                        Inspect Full Diff &rarr;
+                    </a>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <form method="POST" action="{{ route('membership.change-requests.approve', $pReq) }}">
+                        @csrf
+                        <button type="submit" class="btn-pyc-green py-1.5 px-4 text-xs">Approve &amp; Apply Changes</button>
+                    </form>
+                    <form method="POST" action="{{ route('membership.change-requests.reject', $pReq) }}" class="flex items-center gap-2">
+                        @csrf
+                        <input type="text" name="reason" required placeholder="Rejection reason..." class="pyc-input py-1.5 text-xs w-48 bg-white">
+                        <button type="submit" class="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">Reject</button>
+                    </form>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
     @if($member->is_duplicate_flagged && $duplicateCandidates->isNotEmpty())
         <div class="rounded-2xl bg-rose-50 border border-rose-200 p-5 space-y-3">
             <h2 class="text-sm font-bold text-rose-900">Possible Duplicate Candidate(s) Detected — Human Review Required</h2>
@@ -277,7 +310,7 @@
                             <input type="text" name="reason" placeholder="Optional approval note..."
                                    class="block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                             <button type="submit" class="btn-pyc-primary w-full text-xs">
-                                Approve, Issue PYC Number &amp; Invite
+                                Approve, Create Portal Account &amp; Send Login Details
                             </button>
                         </form>
 
@@ -295,14 +328,29 @@
                     </div>
                 @endif
 
-                @if($member->status === 'active' && !$member->account)
+                @if($member->status === 'active')
                     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-3">
-                        <h2 class="text-base font-bold text-slate-900">Portal Invitation</h2>
-                        <p class="text-xs text-slate-600">Member has not yet activated their portal account. Issuing a new invitation revokes any previous unused token.</p>
-                        <form method="POST" action="{{ route('membership.invite', $member) }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-base font-bold text-slate-900">Portal User Account</h2>
+                            @if($member->account?->user)
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $member->account->user->must_change_password ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700' }}">
+                                    {{ $member->account->user->must_change_password ? 'Temp Password (First Login Pending)' : 'Personalized & Active' }}
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="text-xs text-slate-600">
+                            @if($member->account?->user)
+                                Linked account (<span class="font-mono font-semibold">{{ $member->account->user->email }}</span>). You can issue a fresh temporary password (mandatory change on first login) and send login details via available SMS and/or Email.
+                            @else
+                                Provision a linked portal account with a generated temporary password and dispatch login credentials via SMS and/or Email.
+                            @endif
+                        </p>
+
+                        <form method="POST" action="{{ route('membership.resend-credentials', $member) }}">
                             @csrf
-                            <button type="submit" class="w-full rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
-                                Issue New Single-Use Invitation
+                            <button type="submit" class="w-full rounded-xl bg-[#0F2D59] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1E549F] cursor-pointer">
+                                {{ $member->account ? 'Reset & Send Temporary Login Details (SMS / Email)' : 'Provision Account & Send Login Details' }}
                             </button>
                         </form>
                     </div>

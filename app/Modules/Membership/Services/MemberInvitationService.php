@@ -33,14 +33,15 @@ class MemberInvitationService
     /**
      * @return array{invitation: MemberInvitation, plain_token: string, url: string}
      */
-    public function invite(Member $member, ?User $actor = null): array
+    public function invite(Member $member, ?User $actor = null, bool $dispatchNotification = true): array
     {
         if ($member->status !== MemberStatus::Active->value || empty($member->member_number)) {
             throw new InvalidArgumentException('Portal invitations can only be issued to approved active members.');
         }
 
-        if ($member->account()->exists()) {
-            throw new InvalidArgumentException('This member already has an activated portal account.');
+        $existingAccount = $member->account()->with('user')->first();
+        if ($existingAccount !== null && $existingAccount->user !== null && ! $existingAccount->user->must_change_password) {
+            throw new InvalidArgumentException('This member already has a personally activated portal account.');
         }
 
         if (empty($member->email) && empty($member->phone)) {
@@ -85,27 +86,29 @@ class MemberInvitationService
 
         $invitationUrl = route('invitations.show', ['token' => $plainToken]);
 
-        $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
-            idempotencyKey: "account_invitation:{$invitation->id}",
-            templateCode: 'account_invitation',
-            recipient: new NotificationRecipient(
-                memberId: (int) $member->id,
-                name: $member->fullName(),
-                email: $member->email,
-                phone: $member->phone,
-            ),
-            variables: [
-                'member_name' => $member->first_name,
-                'invitation_url' => $invitationUrl,
-                'expires_in' => "{$ttlHours} hours",
-            ],
-            channels: ['sms', 'email'],
-            eventName: 'membership.invitation_sent',
-            relatedType: $member->getMorphClass(),
-            relatedId: (int) $member->id,
-            initiatedByUserId: $actor?->id,
-            failSafely: true,
-        ));
+        if ($dispatchNotification) {
+            $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
+                idempotencyKey: "account_invitation:{$invitation->id}",
+                templateCode: 'account_invitation',
+                recipient: new NotificationRecipient(
+                    memberId: (int) $member->id,
+                    name: $member->fullName(),
+                    email: $member->email,
+                    phone: $member->phone,
+                ),
+                variables: [
+                    'member_name' => $member->first_name,
+                    'invitation_url' => $invitationUrl,
+                    'expires_in' => "{$ttlHours} hours",
+                ],
+                channels: ['sms', 'email'],
+                eventName: 'membership.invitation_sent',
+                relatedType: $member->getMorphClass(),
+                relatedId: (int) $member->id,
+                initiatedByUserId: $actor?->id,
+                failSafely: true,
+            ));
+        }
 
         return [
             'invitation' => $invitation,
@@ -160,37 +163,68 @@ class MemberInvitationService
                 throw new InvalidArgumentException('Only approved active members can activate a portal account.');
             }
 
-            if ($member->account()->exists()) {
-                throw new InvalidArgumentException('A portal account is already active for this member.');
+            $existingAccount = $member->account()->with('user')->first();
+            if ($existingAccount !== null && $existingAccount->user !== null) {
+                if (! $existingAccount->user->must_change_password) {
+                    throw new InvalidArgumentException('A portal account is already active for this member.');
+                }
+
+                $conflictingEmailUser = User::query()
+                    ->where('email', $normalizedEmail)
+                    ->where('id', '!=', $existingAccount->user_id)
+                    ->exists();
+                if ($conflictingEmailUser) {
+                    throw new InvalidArgumentException('This email address is already registered to an existing portal account.');
+                }
+
+                if (empty($member->email)) {
+                    $member->update(['email' => $normalizedEmail]);
+                }
+
+                $user = $existingAccount->user;
+                $user->forceFill([
+                    'name' => $member->fullName(),
+                    'email' => $normalizedEmail,
+                    'phone' => $member->phone,
+                    'password' => $password,
+                    'status' => 'active',
+                    'must_change_password' => false,
+                    'email_verified_at' => $user->email_verified_at ?? now(),
+                ])->save();
+
+                $existingAccount->update([
+                    'status' => 'active',
+                    'activated_at' => now(),
+                ]);
+            } else {
+                if (User::query()->where('email', $normalizedEmail)->exists()) {
+                    throw new InvalidArgumentException('This email address is already registered to an existing portal account.');
+                }
+
+                if (empty($member->email)) {
+                    $member->update(['email' => $normalizedEmail]);
+                }
+
+                $user = new User([
+                    'name' => $member->fullName(),
+                    'email' => $normalizedEmail,
+                    'phone' => $member->phone,
+                    'password' => $password,
+                    'status' => 'active',
+                    'must_change_password' => false,
+                ]);
+                $user->email_verified_at = now();
+                $user->save();
+
+                $user->assignRole(PycRole::Member->value);
+
+                MemberAccount::query()->create([
+                    'member_id' => $member->id,
+                    'user_id' => $user->id,
+                    'status' => 'active',
+                    'activated_at' => now(),
+                ]);
             }
-
-            if (User::query()->where('email', $normalizedEmail)->exists()) {
-                throw new InvalidArgumentException('This email address is already registered to an existing portal account.');
-            }
-
-            if (empty($member->email)) {
-                $member->update(['email' => $normalizedEmail]);
-            }
-
-            $user = new User([
-                'name' => $member->fullName(),
-                'email' => $normalizedEmail,
-                'phone' => $member->phone,
-                'password' => $password,
-                'status' => 'active',
-                'must_change_password' => false,
-            ]);
-            $user->email_verified_at = now();
-            $user->save();
-
-            $user->assignRole(PycRole::Member->value);
-
-            MemberAccount::query()->create([
-                'member_id' => $member->id,
-                'user_id' => $user->id,
-                'status' => 'active',
-                'activated_at' => now(),
-            ]);
 
             $invitation->update(['used_at' => now()]);
 

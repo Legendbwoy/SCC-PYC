@@ -3,6 +3,19 @@
     'heading' => 'User & Officer Role Administration',
     'subheading' => 'Provision council officers and manage role assignments. Financial maker-checker rules remain strictly enforced.',
 ])
+    @php
+        $pendingMemberUpdatesCount = \App\Modules\Membership\Models\MemberProfileChangeRequest::query()->where('status', 'pending')->count();
+    @endphp
+    <div class="pyc-card p-4 flex flex-wrap items-center justify-between gap-3 bg-sky-50/70 border-sky-200">
+        <div class="text-xs text-slate-700">
+            <strong class="text-[#0F2D59]">Member Onboarding Profile Update Requests:</strong>
+            {{ $pendingMemberUpdatesCount }} member-submitted update(s) awaiting Admin / Secretary approval.
+        </div>
+        <a href="{{ route('membership.change-requests') }}" class="btn-pyc-primary py-1.5 px-4 text-xs">
+            Review Profile Update Requests ({{ $pendingMemberUpdatesCount }}) &rarr;
+        </a>
+    </div>
+
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <!-- Create Officer / User Form -->
         <div class="pyc-card p-6 h-fit">

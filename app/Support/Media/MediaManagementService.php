@@ -324,6 +324,23 @@ class MediaManagementService
         return $member;
     }
 
+    public function storeStagedMemberPhoto(UploadedFile $file): string
+    {
+        $stored = $this->storeVerifiedImage($file, 'avatars/members/staged');
+        if ($stored === null) {
+            throw new InvalidArgumentException('Unable to store staged member portrait photo.');
+        }
+
+        return $stored;
+    }
+
+    public function deletePublicPath(?string $path): void
+    {
+        if (! empty($path)) {
+            $this->deleteStoredFile($path, 'public');
+        }
+    }
+
     /**
      * Create or update a Know Your Executives (KYE) profile and optional portrait photo.
      *

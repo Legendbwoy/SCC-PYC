@@ -29,6 +29,7 @@ class MemberRegistrationService
     public function __construct(
         private readonly MemberDuplicateService $duplicateService,
         private readonly MemberNumberService $memberNumberService,
+        private readonly MemberOnboardingAccountService $onboardingAccountService,
         private readonly NotificationOrchestrator $notificationOrchestrator,
         private readonly AuditLogger $auditLogger,
     ) {}
@@ -182,7 +183,13 @@ class MemberRegistrationService
             return $member;
         });
 
-        if (! $suppressNotification && ! $shouldAutoApprove) {
+        if ($shouldAutoApprove) {
+            $this->onboardingAccountService->provisionForMember(
+                member: $member,
+                actor: $actor,
+                sendCredentials: ! $suppressNotification,
+            );
+        } elseif (! $suppressNotification) {
             $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
                 idempotencyKey: "membership_received:member:{$member->id}",
                 templateCode: 'membership_received',
@@ -204,6 +211,6 @@ class MemberRegistrationService
             ));
         }
 
-        return $member;
+        return $member->fresh(['account.user', 'groups']) ?? $member;
     }
 }

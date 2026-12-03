@@ -10,6 +10,7 @@ use App\Support\Security\PycRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -146,5 +147,11 @@ class User extends Authenticatable
     public function memberAccount(): HasOne
     {
         return $this->hasOne(MemberAccount::class, 'user_id');
+    }
+
+    /** @return HasMany<PycApiToken, $this> */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(PycApiToken::class);
     }
 }

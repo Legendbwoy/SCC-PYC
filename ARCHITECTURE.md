@@ -36,3 +36,4 @@ app/
 9. **Integer Pesewas:** All monetary values are stored and calculated in integer pesewas (`1000` = `GHS 10.00`), never floating-point numbers (`App\Support\Shared\Money`).
 10. **Transactional Sequences:** Official references (`PYC-2026-0001`, `PYC-PAY-2026-00001`, etc.) are generated inside row-locked database transactions (`App\Support\Shared\ReferenceGenerator`).
 11. **Idempotent Webhooks & Notifications:** Provider webhooks and notification dispatches deduplicate on unique event/idempotency keys, and notification failures never roll back posted financial transactions.
+12. **API Token Safety:** API credentials are stored as one-way hashes, expire, can be revoked, and authenticate as their issuing account so every endpoint continues to enforce that account's role permissions and 2FA requirement.

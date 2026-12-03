@@ -25,8 +25,20 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \
 
 tar -xzf "${WORK_DIR}/bundle.tar.gz" -C "${WORK_DIR}"
 
+if [[ ! -s "${WORK_DIR}/db.sql" || ! -s "${WORK_DIR}/storage.tar.gz" ]]; then
+    echo "ERROR: Backup bundle is missing database or storage data." >&2
+    exit 1
+fi
+
 mysql -u "${DB_USERNAME:-root}" -e "DROP DATABASE IF EXISTS \`${DRILL_DB}\`; CREATE DATABASE \`${DRILL_DB}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u "${DB_USERNAME:-root}" "${DRILL_DB}" < "${WORK_DIR}/db.sql"
 
 TABLE_COUNT="$(mysql -N -u "${DB_USERNAME:-root}" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DRILL_DB}';")"
-echo "Restore drill succeeded: ${TABLE_COUNT} tables restored into ${DRILL_DB}."
+mkdir -p "${WORK_DIR}/restored-storage"
+tar -xzf "${WORK_DIR}/storage.tar.gz" -C "${WORK_DIR}/restored-storage"
+STORAGE_FILE_COUNT="$(find "${WORK_DIR}/restored-storage" -type f | wc -l | tr -d '[:space:]')"
+if [[ "${TABLE_COUNT}" -eq 0 ]]; then
+    echo "ERROR: Database restore produced no tables." >&2
+    exit 1
+fi
+echo "Restore drill succeeded: ${TABLE_COUNT} tables restored into ${DRILL_DB}; ${STORAGE_FILE_COUNT} storage files extracted and checked."

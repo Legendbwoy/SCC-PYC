@@ -94,6 +94,59 @@
         </div>
     </div>
 
+    <div class="pyc-card p-6 space-y-5">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">Bank account reconciliation</h2>
+            <p class="mt-1 text-xs text-slate-600">Compare a statement closing balance with posted ledger activity through that date. A variance stays open until corrected ledger entries make the balances agree.</p>
+        </div>
+        <form method="POST" action="{{ route('accounting.reconciliations.store') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            @csrf
+            <label class="text-xs font-semibold text-slate-700">Ledger account
+                <select name="financial_account_id" required class="pyc-input mt-1">
+                    @foreach($bankAccounts as $account)
+                        <option value="{{ $account->id }}">{{ $account->code }} — {{ $account->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-xs font-semibold text-slate-700">Statement date
+                <input type="date" name="statement_date" required max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" class="pyc-input mt-1">
+            </label>
+            <label class="text-xs font-semibold text-slate-700">Statement balance (GHS)
+                <input name="statement_balance_ghs" inputmode="decimal" pattern="\d+(\.\d{1,2})?" required class="pyc-input mt-1" placeholder="0.00">
+            </label>
+            <label class="text-xs font-semibold text-slate-700">Notes
+                <input name="notes" maxlength="2000" class="pyc-input mt-1" placeholder="Statement reference">
+            </label>
+            <button class="btn-pyc-primary">Reconcile</button>
+        </form>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead><tr class="text-left text-slate-500"><th class="py-2 pr-4">Date / account</th><th class="py-2 pr-4">Statement</th><th class="py-2 pr-4">Ledger</th><th class="py-2 pr-4">Variance</th><th class="py-2 pr-4">Status</th><th class="py-2">Action</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($reconciliations as $reconciliation)
+                        <tr>
+                            <td class="py-2 pr-4">{{ $reconciliation->statement_date->toDateString() }} · {{ $reconciliation->account->code }} {{ $reconciliation->account->name }}</td>
+                            <td class="py-2 pr-4">{{ \App\Support\Shared\Money::fromPesewas($reconciliation->statement_balance_pesewas)->format() }}</td>
+                            <td class="py-2 pr-4">{{ \App\Support\Shared\Money::fromPesewas($reconciliation->ledger_balance_pesewas)->format() }}</td>
+                            <td class="py-2 pr-4">{{ \App\Support\Shared\Money::fromPesewas($reconciliation->statement_balance_pesewas - $reconciliation->ledger_balance_pesewas)->format() }}</td>
+                            <td class="py-2 pr-4 font-bold {{ $reconciliation->status === 'reconciled' ? 'text-emerald-700' : 'text-amber-700' }}">{{ ucfirst($reconciliation->status) }}</td>
+                            <td class="py-2">
+                                @if($reconciliation->status !== 'reconciled' && auth()->user()->can('accounting.post'))
+                                    <form method="POST" action="{{ route('accounting.reconciliations.refresh', $reconciliation) }}">@csrf<button class="font-bold text-[#1E549F] hover:underline">Recheck</button></form>
+                                @else
+                                    <span class="text-slate-400">Locked</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-5 text-center text-slate-400">No reconciliation records yet.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+            <div class="mt-3">{{ $reconciliations->links() }}</div>
+        </div>
+    </div>
+
     <!-- Immutable Posted Journals -->
     <div class="pyc-card overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">

@@ -9,6 +9,7 @@ use App\Modules\Accounting\Contracts\AccountingPostingServiceInterface;
 use App\Modules\Accounting\DTOs\JournalLineData;
 use App\Modules\Accounting\Models\FinancialApproval;
 use App\Modules\Contributions\Contracts\ObligationAllocationServiceInterface;
+use App\Modules\Contributions\Enums\ObligationStatus;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Notifications\DTOs\DispatchNotificationData;
 use App\Modules\Notifications\DTOs\NotificationRecipient;
@@ -474,63 +475,185 @@ class PaymentService
             throw new InvalidArgumentException('Valid positive refund amount and reason are required.');
         }
 
-        $refund = DB::transaction(function () use ($payment, $refundPesewas, $reason, $refundChannel, $actor): Refund {
-            $locked = Payment::query()->with(['member.account', 'allocations.obligation.campaign.type'])->lockForUpdate()->findOrFail($payment->id);
+        if (! in_array($refundChannel, ['cash', 'bank'], true)) {
+            throw new InvalidArgumentException('Refunds can currently be requested for cash or bank payout only.');
+        }
 
-            if ($locked->payment_status !== 'posted') {
+        return DB::transaction(function () use ($payment, $refundPesewas, $reason, $refundChannel, $actor): Refund {
+            $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            if (! in_array($locked->payment_status, ['posted', 'refunded'], true)) {
                 throw new InvalidArgumentException('Only posted payments can be refunded.');
             }
 
-            if ($refundPesewas > $locked->amount_pesewas) {
-                throw new InvalidArgumentException('Refund amount cannot exceed original payment amount.');
+            $alreadyReserved = (int) Refund::query()
+                ->where('payment_id', $locked->id)
+                ->whereIn('status', ['pending', 'processed'])
+                ->sum('amount_pesewas');
+            if ($refundPesewas > $locked->amount_pesewas - $alreadyReserved) {
+                throw new InvalidArgumentException('Refund requests cannot exceed the unrefunded payment balance.');
             }
 
-            $reference = $this->referenceGenerator->next(ReferenceType::Refund);
-            $creditAssetCode = $refundChannel === 'cash' ? '1010' : '1020';
-            $firstIncomeCode = $locked->allocations->first()?->obligation?->campaign?->type?->default_income_account_code ?? '4000';
+            $refund = Refund::query()->create([
+                'reference' => $this->referenceGenerator->next(ReferenceType::Refund),
+                'payment_id' => $locked->id,
+                'amount_pesewas' => $refundPesewas,
+                'currency' => $locked->currency,
+                'reason' => $reason,
+                'refund_channel' => $refundChannel,
+                'status' => 'pending',
+                'requested_by' => $actor->id,
+            ]);
+
+            $this->auditLogger->log(
+                event: 'payments.refund_requested',
+                category: 'finance',
+                description: "Requested refund [{$refund->reference}] ({$refundPesewas}p) for payment [{$locked->reference}].",
+                auditable: $refund,
+                actor: $actor,
+            );
+
+            return $refund;
+        });
+    }
+
+    public function approveRefund(Refund $refund, User $approver): Refund
+    {
+        $refund = DB::transaction(function () use ($refund, $approver): Refund {
+            $lockedRefund = Refund::query()->lockForUpdate()->findOrFail($refund->id);
+            if ($lockedRefund->status !== 'pending') {
+                throw new InvalidArgumentException('Only pending refunds can be approved.');
+            }
+
+            $payment = Payment::query()
+                ->with(['member.account', 'allocations.obligation.campaign.type'])
+                ->lockForUpdate()
+                ->findOrFail($lockedRefund->payment_id);
+            $this->makerCheckerGuard->assertCanApprove(
+                approver: $approver,
+                initiatorUserId: (int) $lockedRefund->requested_by,
+                requiredPermission: PycPermission::PaymentsRefund,
+                contextLabel: "refund [{$lockedRefund->reference}]",
+                auditable: $lockedRefund,
+            );
+
+            $processed = (int) Refund::query()->where('payment_id', $payment->id)->where('status', 'processed')->sum('amount_pesewas');
+            if ($lockedRefund->amount_pesewas > $payment->amount_pesewas - $processed) {
+                throw new InvalidArgumentException('Approved refunds cannot exceed the remaining payment balance.');
+            }
+
+            $refundedByObligation = DB::table('refund_allocations')
+                ->join('refunds', 'refunds.id', '=', 'refund_allocations.refund_id')
+                ->where('refunds.payment_id', $payment->id)
+                ->where('refunds.status', 'processed')
+                ->groupBy('refund_allocations.member_obligation_id')
+                ->selectRaw('refund_allocations.member_obligation_id, SUM(refund_allocations.amount_pesewas) as total')
+                ->pluck('total', 'member_obligation_id');
+            $recordedRefundAllocations = (int) DB::table('refund_allocations')
+                ->join('refunds', 'refunds.id', '=', 'refund_allocations.refund_id')
+                ->where('refunds.payment_id', $payment->id)
+                ->where('refunds.status', 'processed')
+                ->sum('refund_allocations.amount_pesewas');
+            if ($recordedRefundAllocations !== $processed) {
+                throw new InvalidArgumentException('This payment has legacy refunds without allocation details; review its ledger before processing another refund.');
+            }
+
+            $remaining = (int) $lockedRefund->amount_pesewas;
+            $slices = [];
+            $allocationsByObligation = $payment->allocations
+                ->sortByDesc('id')
+                ->groupBy('member_obligation_id');
+            foreach ($allocationsByObligation as $obligationId => $obligationAllocations) {
+                if ($remaining === 0) {
+                    break;
+                }
+                $allocation = $obligationAllocations->first();
+                $originallyAllocated = (int) $obligationAllocations->sum('amount_pesewas');
+                $available = $originallyAllocated - (int) $refundedByObligation->get($obligationId, 0);
+                $slice = min($remaining, max(0, $available));
+                if ($slice === 0) {
+                    continue;
+                }
+                $slices[] = [$allocation, $slice];
+                $remaining -= $slice;
+            }
+            if ($remaining !== 0) {
+                throw new InvalidArgumentException('Refund amount exceeds the payment allocations that remain refundable.');
+            }
+
+            $debitsByAccount = [];
+            foreach ($slices as [$allocation, $slice]) {
+                $obligation = $allocation->obligation;
+                $obligation->amount_allocated_pesewas -= $slice;
+                $required = $obligation->effectiveRequiredPesewas();
+                $obligation->status = $obligation->amount_allocated_pesewas <= 0
+                    ? ($required === 0 ? ObligationStatus::Waived->value : ObligationStatus::Unpaid->value)
+                    : ($obligation->amount_allocated_pesewas >= $required ? ObligationStatus::Paid->value : ObligationStatus::PartiallyPaid->value);
+                $obligation->save();
+
+                $accountCode = (string) ($obligation->campaign?->type?->default_income_account_code ?? '4000');
+                $debitsByAccount[$accountCode] = ($debitsByAccount[$accountCode] ?? 0) + $slice;
+            }
+
+            $lines = [];
+            foreach ($debitsByAccount as $accountCode => $amount) {
+                $lines[] = new JournalLineData(accountCode: $accountCode, debitPesewas: $amount, description: "Refund against {$payment->reference}");
+            }
+            $assetCode = $lockedRefund->refund_channel === 'cash' ? '1010' : '1020';
+            $lines[] = new JournalLineData(accountCode: $assetCode, creditPesewas: $lockedRefund->amount_pesewas, description: "Refund payout {$lockedRefund->reference}");
 
             $journal = $this->postingService->post(
                 sourceType: 'refund',
-                sourceId: (int) $locked->id,
+                sourceId: (int) $lockedRefund->id,
                 entryDate: now(),
-                narration: "Refund {$reference} for payment {$locked->reference}: {$reason}",
-                lines: [
-                    new JournalLineData(accountCode: (string) $firstIncomeCode, debitPesewas: $refundPesewas, description: "Refund against {$locked->reference}"),
-                    new JournalLineData(accountCode: $creditAssetCode, creditPesewas: $refundPesewas, description: "Refund payout {$reference}"),
-                ],
-                actor: $actor,
-                idempotencyKey: "refund:{$reference}",
+                narration: "Refund {$lockedRefund->reference} for payment {$payment->reference}: {$lockedRefund->reason}",
+                lines: $lines,
+                actor: $approver,
+                idempotencyKey: "refund:{$lockedRefund->reference}",
             );
 
-            $createdRefund = Refund::query()->create([
-                'reference' => $reference,
-                'payment_id' => $locked->id,
-                'amount_pesewas' => $refundPesewas,
-                'currency' => 'GHS',
-                'reason' => $reason,
-                'refund_channel' => $refundChannel,
+            foreach ($slices as [$allocation, $slice]) {
+                DB::table('refund_allocations')->insert([
+                    'refund_id' => $lockedRefund->id,
+                    'member_obligation_id' => $allocation->member_obligation_id,
+                    'amount_pesewas' => $slice,
+                    'created_at' => now(),
+                ]);
+            }
+
+            $lockedRefund->update([
                 'status' => 'processed',
-                'requested_by' => $actor->id,
-                'approved_by' => $actor->id,
+                'approved_by' => $approver->id,
                 'approved_at' => now(),
                 'processed_at' => now(),
                 'journal_entry_id' => $journal->id,
             ]);
+            FinancialApproval::query()->create([
+                'approvable_type' => $lockedRefund->getMorphClass(),
+                'approvable_id' => $lockedRefund->id,
+                'action_type' => 'refund',
+                'decision' => 'approved',
+                'reason' => $lockedRefund->reason,
+                'initiator_id' => (int) $lockedRefund->requested_by,
+                'approver_id' => $approver->id,
+            ]);
 
-            $locked->update(['payment_status' => 'refunded']);
-
+            $totalRefunded = $processed + $lockedRefund->amount_pesewas;
+            if ($totalRefunded === $payment->amount_pesewas) {
+                $payment->update(['payment_status' => 'refunded']);
+            }
             $this->auditLogger->log(
                 event: 'payments.refunded',
                 category: 'finance',
-                description: "Processed refund [{$createdRefund->reference}] ({$refundPesewas}p) for payment [{$locked->reference}].",
-                auditable: $createdRefund,
-                actor: $actor,
+                description: "Approved and processed refund [{$lockedRefund->reference}] ({$lockedRefund->amount_pesewas}p) for payment [{$payment->reference}].",
+                auditable: $lockedRefund,
+                actor: $approver,
             );
 
-            return $createdRefund;
+            return $lockedRefund->fresh();
         });
 
-        $member = $payment->member;
+        $payment = $refund->payment()->with('member.account')->first();
+        $member = $payment?->member;
         if ($member !== null) {
             $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
                 idempotencyKey: "refund_processed:{$refund->id}",
@@ -553,6 +676,47 @@ class PaymentService
         }
 
         return $refund;
+    }
+
+    public function rejectRefund(Refund $refund, User $approver, string $reason): Refund
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A rejection reason is required.');
+        }
+
+        return DB::transaction(function () use ($refund, $approver, $reason): Refund {
+            $locked = Refund::query()->lockForUpdate()->findOrFail($refund->id);
+            if ($locked->status !== 'pending') {
+                throw new InvalidArgumentException('Only pending refunds can be rejected.');
+            }
+            $this->makerCheckerGuard->assertCanApprove(
+                approver: $approver,
+                initiatorUserId: (int) $locked->requested_by,
+                requiredPermission: PycPermission::PaymentsRefund,
+                contextLabel: "refund [{$locked->reference}]",
+                auditable: $locked,
+            );
+
+            $locked->update(['status' => 'rejected', 'approved_by' => $approver->id, 'approved_at' => now()]);
+            FinancialApproval::query()->create([
+                'approvable_type' => $locked->getMorphClass(),
+                'approvable_id' => $locked->id,
+                'action_type' => 'refund',
+                'decision' => 'rejected',
+                'reason' => $reason,
+                'initiator_id' => (int) $locked->requested_by,
+                'approver_id' => $approver->id,
+            ]);
+            $this->auditLogger->log(
+                event: 'payments.refund_rejected',
+                category: 'finance',
+                description: "Rejected refund [{$locked->reference}]: {$reason}",
+                auditable: $locked,
+                actor: $approver,
+            );
+
+            return $locked->fresh();
+        });
     }
 
     /**

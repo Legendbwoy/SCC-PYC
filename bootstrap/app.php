@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(ApplySecurityHeaders::class);
+        $middleware->web(replace: [
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\ApiBearerCsrfToken::class,
+        ]);
 
         $middleware->alias([
             'pyc.active' => EnsureActiveUser::class,
@@ -29,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
+            'pyc.api-auth' => \App\Http\Middleware\AuthenticatePycApiToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

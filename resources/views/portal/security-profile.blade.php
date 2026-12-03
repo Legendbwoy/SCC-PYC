@@ -3,6 +3,34 @@
     'heading' => 'Account Settings & Two-Factor Authentication',
     'subheading' => 'Manage your profile information, strong password, and TOTP authenticator security.',
 ])
+    <div class="pyc-card p-6 sm:p-7 space-y-4">
+        <div>
+            <h2 class="text-lg font-extrabold text-slate-900">API access tokens</h2>
+            <p class="mt-1 text-sm text-slate-600">Tokens inherit your account permissions, expire after 90 days, and are shown only once when created.</p>
+        </div>
+        <form method="POST" action="{{ route('profile.api-tokens.store') }}" class="flex flex-wrap items-end gap-3">
+            @csrf
+            <label class="min-w-64 flex-1 text-xs font-semibold text-slate-700">Token name
+                <input name="name" required maxlength="100" class="pyc-input mt-1" placeholder="Reporting integration">
+            </label>
+            <button type="submit" class="btn-pyc-primary">Create API token</button>
+        </form>
+        <div class="divide-y divide-slate-100">
+            @forelse($apiTokens as $token)
+                <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                    <div><span class="font-semibold text-slate-900">{{ $token->name }}</span><span class="ml-3 text-slate-500">Expires {{ $token->expires_at->toDateString() }}</span></div>
+                    <form method="POST" action="{{ route('profile.api-tokens.destroy', $token) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button class="text-xs font-bold text-rose-700 hover:underline">Revoke</button>
+                    </form>
+                </div>
+            @empty
+                <p class="py-3 text-sm text-slate-500">No active API tokens.</p>
+            @endforelse
+        </div>
+    </div>
+
     <!-- Two-Factor Authentication Card -->
     <div class="pyc-card p-6 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4">

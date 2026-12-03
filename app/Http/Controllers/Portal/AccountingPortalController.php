@@ -11,8 +11,11 @@ use App\Modules\Accounting\Models\FinancialAccount;
 use App\Modules\Accounting\Models\FinancialPeriod;
 use App\Modules\Accounting\Models\JournalEntry;
 use App\Modules\Accounting\Services\FinancialReportingService;
+use App\Modules\Accounting\Services\BankReconciliationService;
+use App\Modules\Accounting\Models\BankReconciliation;
 use App\Modules\Accounting\Services\PeriodClosingService;
 use App\Support\Security\PycPermission;
+use App\Support\Shared\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +26,7 @@ class AccountingPortalController extends Controller
         private readonly AccountingPostingServiceInterface $postingService,
         private readonly PeriodClosingService $periodService,
         private readonly FinancialReportingService $reportingService,
+        private readonly BankReconciliationService $reconciliationService,
     ) {}
 
     public function index(Request $request): View
@@ -40,7 +44,42 @@ class AccountingPortalController extends Controller
                 ->paginate(15),
             'trialBalance' => $this->reportingService->trialBalance(now()),
             'incomeStatement' => $this->reportingService->incomeAndExpenditure("{$year}-01-01", "{$year}-12-31"),
+            'bankAccounts' => FinancialAccount::query()->where('type', 'asset')->where('is_active', true)->where('is_postable', true)
+                ->where(static fn ($query) => $query->where('code', 'like', '102%')->orWhere('name', 'like', '%bank%'))
+                ->orderBy('code')->get(),
+            'reconciliations' => BankReconciliation::query()->with('account')->latest('statement_date')->latest('id')->paginate(10, ['*'], 'reconciliations_page'),
         ]);
+    }
+
+    public function reconcile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'financial_account_id' => ['required', 'integer', 'exists:financial_accounts,id'],
+            'statement_date' => ['required', 'date', 'before_or_equal:today'],
+            'statement_balance_ghs' => ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $pesewas = Money::fromMajorString($validated['statement_balance_ghs'])->pesewas;
+        $record = $this->reconciliationService->create(
+            FinancialAccount::query()->findOrFail($validated['financial_account_id']),
+            $validated['statement_date'],
+            $pesewas,
+            $validated['notes'] ?? null,
+            $request->user(),
+        );
+
+        return back()->with('status', $record->status === 'reconciled'
+            ? 'Bank account reconciled successfully.'
+            : 'Statement saved with a variance. Post any missing ledger items, then recheck this reconciliation.');
+    }
+
+    public function refreshReconciliation(Request $request, BankReconciliation $reconciliation): RedirectResponse
+    {
+        $record = $this->reconciliationService->refresh($reconciliation, $request->user());
+
+        return back()->with('status', $record->status === 'reconciled'
+            ? 'Bank reconciliation now balances and is locked.'
+            : 'Variance remains; reconciliation is still open.');
     }
 
     public function reverseJournal(Request $request, JournalEntry $journal): RedirectResponse

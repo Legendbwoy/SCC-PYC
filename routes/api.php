@@ -39,7 +39,7 @@ Route::middleware(['throttle:api'])->group(function (): void {
         ->whereAlphaNumeric('provider')
         ->name('api.v1.webhooks.notifications');
 
-    Route::middleware(['web', 'auth', 'pyc.active', 'pyc.2fa'])->group(function (): void {
+    Route::middleware(['web', 'pyc.api-auth', 'pyc.active', 'pyc.2fa'])->group(function (): void {
         Route::get('/system/health', static function (Request $request, OperationalHealthService $healthService) {
             abort_unless(
                 $request->user()?->can(PycPermission::SettingsManage->value)
@@ -87,6 +87,8 @@ Route::middleware(['throttle:api'])->group(function (): void {
         Route::post('/payments/{payment}/reject', [PaymentsApiController::class, 'reject']);
         Route::get('/payments/{payment}/receipt', [PaymentsApiController::class, 'receipt']);
         Route::post('/payments/{payment}/refunds', [PaymentsApiController::class, 'refund']);
+        Route::post('/refunds/{refund}/approve', [PaymentsApiController::class, 'approveRefund']);
+        Route::post('/refunds/{refund}/reject', [PaymentsApiController::class, 'rejectRefund']);
         Route::get('/payments/{reference}', [PaymentsApiController::class, 'showByReference']);
 
         // Section 13.5 Accounting & Expense endpoints

@@ -224,7 +224,7 @@ class PaymentsApiController extends Controller
         $validated = $request->validate([
             'amount_pesewas' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:500'],
-            'refund_channel' => ['required', 'string', Rule::in(['cash', 'bank', 'paystack'])],
+            'refund_channel' => ['required', 'string', Rule::in(['cash', 'bank'])],
         ]);
 
         $refund = $this->paymentService->refundPayment(
@@ -237,9 +237,32 @@ class PaymentsApiController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Refund processed and posted.',
+            'message' => 'Refund request submitted for independent approval.',
             'data' => $refund,
-        ], 201);
+        ], 202);
+    }
+
+    public function approveRefund(Request $request, \App\Modules\Payments\Models\Refund $refund): JsonResponse
+    {
+        $approved = $this->paymentService->approveRefund($refund, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Refund independently approved and posted.',
+            'data' => $approved,
+        ]);
+    }
+
+    public function rejectRefund(Request $request, \App\Modules\Payments\Models\Refund $refund): JsonResponse
+    {
+        $validated = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $rejected = $this->paymentService->rejectRefund($refund, $request->user(), $validated['reason']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Refund request rejected.',
+            'data' => $rejected,
+        ]);
     }
 
     /**

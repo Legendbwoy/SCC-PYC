@@ -14,7 +14,7 @@ Secure, auditable online management platform for **St. Cecilia Catholic Church P
 - **Member Portal & Contributions / Monthly Dues (Sprint 3 & 4)**:
   - Confirmed **GHS 10.00 (`1,000` pesewas)** Monthly Youth Dues (`pyc:generate-monthly-dues`), effective-dated campaigns, FIFO partial & automatic future-month advance payment allocations, audited waivers/exemptions, operational arrears tracking, and strict member portal isolation (`/my/profile`, `/my/dues`, `/my/payments`, `/my/events`).
 - **Payments, Receipts, Double-Entry Accounting & Expenses (Sprint 5 & 6)**:
-  - Paystack online checkout, server-side amount/currency verification, HMAC-SHA512 webhook deduplication, manual cash recording with strict `MakerCheckerGuard` dual authorization, Paystack bank settlement & refund postings, sole-authority `JournalPostingService` (`1000`–`5400` Chart of Accounts, immutable journals, traceable reversals, period closures), dual-authorized Expenses, and single-issuance DomPDF `PYC-RCT-*` official receipts.
+  - Paystack online checkout, server-side amount/currency verification, HMAC-SHA512 webhook deduplication, manual cash recording with strict `MakerCheckerGuard` dual authorization, independent refund approval with obligation and ledger reversal, Paystack bank settlement posting, sole-authority `JournalPostingService` (`1000`–`5400` Chart of Accounts, immutable journals, traceable reversals, period closures), dual-authorized Expenses, and single-issuance DomPDF `PYC-RCT-*` official receipts.
 - **Events, Registrations & Executive/Auditor Reports (Sprint 7)**:
   - Parish youth event publishing, capacity & attendance tracking, shared event contribution obligations (`4100`), interactive Chart.js analytics, Cash/Bank books, Trial Balance, Income & Expenditure, and user-attributed PDF & Excel-compatible CSV exports.
 
@@ -50,3 +50,7 @@ All local seeded accounts use default password: **`password123`**
 *(Note: `DefaultUsersSeeder` skips automatically when `APP_ENV=production`; in production use `php artisan pyc:provision-admin`.)*
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and architectural invariants.
+
+## API Authentication
+
+Authenticated `/api/v1` endpoints accept bearer tokens; first-party browser sessions continue to use CSRF protection. Create and revoke tokens from **Profile → Security** after signing in and completing any required 2FA. Tokens are stored as SHA-256 hashes, shown only once, expire after 90 days, and inherit the issuing account's role permissions. Send them as `Authorization: Bearer <token>` and revoke them immediately if exposed.

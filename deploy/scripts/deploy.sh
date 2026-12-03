@@ -6,6 +6,7 @@ APP_DIR="${APP_DIR:-/var/www/scc-pyc}"
 cd "${APP_DIR}"
 
 php artisan down --retry=60
+trap 'php artisan up >/dev/null 2>&1 || true' EXIT
 
 git pull --ff-only origin main
 
@@ -27,4 +28,5 @@ if command -v supervisorctl >/dev/null 2>&1; then
 fi
 
 php artisan up
+trap - EXIT
 php artisan pyc:health-check

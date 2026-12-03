@@ -23,6 +23,7 @@ class SecurityProfileController extends Controller
             'user' => $user,
             'twoFactorEnabled' => ! empty($user->two_factor_secret),
             'twoFactorConfirmed' => $user->hasConfirmedTwoFactorAuthentication(),
+            'apiTokens' => $user->apiTokens()->whereNull('revoked_at')->where('expires_at', '>', now())->latest('id')->get(),
         ]);
     }
 

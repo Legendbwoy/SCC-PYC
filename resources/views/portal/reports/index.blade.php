@@ -21,6 +21,10 @@
 
         @can('reports.export')
             <div class="flex flex-wrap gap-2 text-xs">
+                <a href="{{ route('reports.executive-summary') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3 py-1.5 font-bold text-[#F5C542] hover:bg-[#1E549F] shadow-2xs">
+                    <span>Executive Summary (PDF)</span>
+                </a>
                 @foreach([
                     'trial_balance' => 'Trial Balance',
                     'income_expenditure' => 'Income & Expenditure',

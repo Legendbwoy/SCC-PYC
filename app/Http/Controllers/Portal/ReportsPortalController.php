@@ -65,4 +65,17 @@ class ReportsPortalController extends Controller
 
         abort(404);
     }
+
+    public function executiveSummary(Request $request): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::ReportsExport->value)
+            || $actor->can(PycPermission::SettingsManage->value),
+            403
+        );
+
+        return $this->reportingService->exportExecutiveSummaryPdf($actor, $request->boolean('inline'));
+    }
 }

@@ -205,6 +205,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         // Executive & Auditor Reports & PDF/CSV Exports (Sprint 7)
         Route::prefix('reports')->name('reports.')->group(function (): void {
             Route::get('/', [ReportsPortalController::class, 'index'])->name('index');
+            Route::get('/executive-summary', [ReportsPortalController::class, 'executiveSummary'])
+                ->name('executive-summary');
             Route::get('/export/{format}', [ReportsPortalController::class, 'export'])
                 ->whereIn('format', ['pdf', 'csv'])
                 ->name('export');

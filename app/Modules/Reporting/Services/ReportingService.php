@@ -301,6 +301,36 @@ class ReportingService
         return $pdf->download($filename);
     }
 
+    public function exportExecutiveSummaryPdf(?User $actor = null, bool $inline = false): Response
+    {
+        $branding = $this->settingService->branding();
+        $preparedDate = now('Africa/Accra')->format('F Y');
+
+        if ($actor !== null) {
+            $this->auditLogger->log(
+                event: 'reports.exported_executive_summary_pdf',
+                category: 'governance',
+                description: 'Exported branded SCC-PYC Executive Summary & Governance Overview PDF.',
+                actor: $actor,
+            );
+        }
+
+        $pdf = Pdf::loadView('pdf.executive-summary', [
+            'branding' => $branding,
+            'preparedDate' => $preparedDate,
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOption([
+                'isRemoteEnabled' => false,
+                'isPhpEnabled' => false,
+                'chroot' => [public_path(), storage_path('app/public')],
+            ]);
+
+        $filename = 'SCC-PYC_Executive_Summary_and_Governance_Overview.pdf';
+
+        return $inline ? $pdf->stream($filename) : $pdf->download($filename);
+    }
+
     /**
      * Neutralizes CSV Formula Injection (OWASP A03) so spreadsheet apps never execute
      * cells starting with =, +, -, @, tab, or carriage return as formulas.

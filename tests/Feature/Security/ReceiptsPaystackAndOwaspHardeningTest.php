@@ -191,6 +191,17 @@ class ReceiptsPaystackAndOwaspHardeningTest extends TestCase
             ->assertSee('Encrypted single-use recovery codes are active and hidden');
         $this->assertStringContainsString('no-store', (string) $secResp->headers->get('Cache-Control'));
 
+        // Executive Summary PDF downloads cleanly for authorized officer and blocks ordinary member (403)
+        $this->actingAs($admin)
+            ->get(route('reports.executive-summary'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        [$ordinaryUser] = $this->createPortalMember('PYC-2026-0199', 'Mark', 'Asare', 'mark@example.org', '+233597281551');
+        $this->actingAs($ordinaryUser)
+            ->get(route('reports.executive-summary'))
+            ->assertForbidden();
+
         // 3) CSV Formula Injection neutralization
         $sanitized = ReportingService::sanitizeCsvRow([
             "=CMD|' /C calc'!A0",

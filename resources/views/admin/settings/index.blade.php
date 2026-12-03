@@ -84,6 +84,9 @@
                 <a href="{{ route('admin.media.index') }}" class="btn-pyc-primary w-full text-xs">
                     Manage Images &amp; Event Gallery &rarr;
                 </a>
+                <a href="{{ route('reports.executive-summary') }}" class="btn-pyc-outline w-full text-xs">
+                    Download Project Executive Summary (PDF)
+                </a>
             </div>
 
             <div class="pyc-card p-6 space-y-4 h-fit">

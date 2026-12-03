@@ -5,9 +5,11 @@
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('admin.media.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
-                Media &amp; Event Gallery
-            </a>
+            @if(auth()->user()->canAccessMediaLibrary())
+                <a href="{{ route('admin.media.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                    Media &amp; Event Gallery
+                </a>
+            @endif
             <a href="{{ route('home') }}#executives" target="_blank" rel="noopener" class="btn-pyc-primary py-2 px-4 text-xs">
                 Preview on Landing Page &nearr;
             </a>

@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Media\MediaManagementService;
 use App\Support\Media\Models\ExecutiveProfile;
-use App\Support\Security\PycPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +23,7 @@ class ExecutiveProfileController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($user->isExecutiveOfficer(), 403);
+        abort_unless($user->canAccessExecutivesKye(), 403);
 
         $executives = ExecutiveProfile::query()
             ->with('editor')
@@ -150,10 +149,6 @@ class ExecutiveProfileController extends Controller
 
     private function canManageExecutives(User $user): bool
     {
-        return $user->isExecutiveOfficer() && (
-            $user->can(PycPermission::SettingsManage->value)
-            || $user->can(PycPermission::UsersManage->value)
-            || $user->can(PycPermission::NotificationsSend->value)
-        );
+        return $user->canAccessExecutivesKye();
     }
 }

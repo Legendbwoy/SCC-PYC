@@ -9,9 +9,11 @@
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('admin.media.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
-                Event Gallery &amp; Media
-            </a>
+            @if(auth()->user()->canAccessMediaLibrary())
+                <a href="{{ route('admin.media.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                    Event Gallery &amp; Media
+                </a>
+            @endif
             @can('notifications.send')
                 <button type="button"
                         onclick="document.getElementById('pycCreateEventPanel').classList.toggle('hidden');"

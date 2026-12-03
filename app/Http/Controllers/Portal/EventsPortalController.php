@@ -26,7 +26,7 @@ class EventsPortalController extends Controller
 
     public function index(Request $request): View
     {
-        abort_unless($request->user()?->isExecutiveOfficer(), 403);
+        abort_unless($request->user()?->canAccessEventsAdmin(), 403);
 
         return view('portal.events.index', [
             'events' => PycEvent::query()
@@ -43,7 +43,7 @@ class EventsPortalController extends Controller
 
     public function show(Request $request, PycEvent $event): View
     {
-        abort_unless($request->user()?->isExecutiveOfficer(), 403);
+        abort_unless($request->user()?->canAccessEventsAdmin(), 403);
 
         $event->load(['contributionCampaign', 'registrations.member', 'registrations.obligation', 'galleryPhotos.uploader']);
 
@@ -56,7 +56,7 @@ class EventsPortalController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->isExecutiveOfficer() && $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($actor->canAccessEventsAdmin() && $actor->can(PycPermission::NotificationsSend->value), 403);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -90,10 +90,7 @@ class EventsPortalController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless(
-            $actor->isExecutiveOfficer() && ($actor->can(PycPermission::NotificationsSend->value) || $actor->can(PycPermission::SettingsManage->value)),
-            403
-        );
+        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::SettingsManage->value), 403);
 
         $request->validate([
             'banner_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -110,10 +107,7 @@ class EventsPortalController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless(
-            $actor->isExecutiveOfficer() && ($actor->can(PycPermission::NotificationsSend->value) || $actor->can(PycPermission::SettingsManage->value)),
-            403
-        );
+        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::SettingsManage->value), 403);
 
         $this->mediaService->removeEventBanner($event, $actor);
 

@@ -63,8 +63,14 @@ enum PycRole: string
     }
 
     /**
-     * Default permission mapping aligned with Spec Sections 4.1, 4.2, 4.3, and 19.1.
-     * Note: Super Administrator receives technical/config permissions, NOT implicit self-approval.
+     * Strictly demarcated permission matrix aligned with Spec Sections 4.1, 4.2, 4.3, and 19.1:
+     * - Super Administrator: Technical config, user/role management, branding, gateways & audit logs only (no membership/finance access).
+     * - PYC President: Executive oversight, co-approvals (members, cash, expenses, waivers/exemptions, period close) & broadcasts.
+     * - Treasurer: Cash custody, accounting ledger, settlements, disbursements, dues & financial reports (no membership/events/comms).
+     * - Financial Secretary: Dues generation, campaigns, cash recording/verification, expense submission & reports (no ledger/period close).
+     * - General Secretary: Membership register, Google Sync, events, gallery/KYE, communications & expense submission (no finance/dues/payments).
+     * - Auditor: Strictly read-only access to financial records, membership register, reports & audit logs (zero mutations).
+     * - Member: Strictly isolated self-service portal (/my/*).
      *
      * @return list<PycPermission>
      */
@@ -73,13 +79,11 @@ enum PycRole: string
         return match ($this) {
             self::SuperAdministrator => [
                 PycPermission::DashboardView,
-                PycPermission::MembersView,
                 PycPermission::GoogleSyncView,
                 PycPermission::GoogleSyncRun,
                 PycPermission::UsersManage,
                 PycPermission::SettingsManage,
                 PycPermission::AuditLogsView,
-                PycPermission::ReportsView,
                 PycPermission::NotificationsView,
                 PycPermission::NotificationsManageTemplates,
                 PycPermission::NotificationsManagePreferences,
@@ -93,7 +97,6 @@ enum PycRole: string
                 PycPermission::DashboardView,
                 PycPermission::MembersView,
                 PycPermission::MembersApprove,
-                PycPermission::GoogleSyncView,
                 PycPermission::DuesView,
                 PycPermission::DuesAdjust,
                 PycPermission::DuesExempt,
@@ -110,19 +113,15 @@ enum PycRole: string
                 PycPermission::AccountingClosePeriod,
                 PycPermission::ReportsView,
                 PycPermission::ReportsExport,
-                PycPermission::AuditLogsView,
                 PycPermission::NotificationsView,
                 PycPermission::NotificationsSend,
                 PycPermission::NotificationsSendBulk,
                 PycPermission::NotificationsSchedule,
                 PycPermission::NotificationsCancel,
-                PycPermission::NotificationsViewDeliveryLogs,
-                PycPermission::NotificationsViewCosts,
             ],
 
             self::Treasurer => [
                 PycPermission::DashboardView,
-                PycPermission::MembersView,
                 PycPermission::DuesView,
                 PycPermission::DuesGenerate,
                 PycPermission::DuesAdjust,
@@ -143,14 +142,10 @@ enum PycRole: string
                 PycPermission::AccountingClosePeriod,
                 PycPermission::ReportsView,
                 PycPermission::ReportsExport,
-                PycPermission::AuditLogsView,
-                PycPermission::NotificationsView,
-                PycPermission::NotificationsSend,
             ],
 
             self::FinancialSecretary => [
                 PycPermission::DashboardView,
-                PycPermission::MembersView,
                 PycPermission::DuesView,
                 PycPermission::DuesGenerate,
                 PycPermission::PaymentsView,
@@ -161,12 +156,8 @@ enum PycRole: string
                 PycPermission::ExpensesView,
                 PycPermission::ExpensesCreate,
                 PycPermission::ExpensesSubmit,
-                PycPermission::AccountingView,
-                PycPermission::AccountingPost,
                 PycPermission::ReportsView,
                 PycPermission::ReportsExport,
-                PycPermission::NotificationsView,
-                PycPermission::NotificationsSend,
             ],
 
             self::GeneralSecretary => [
@@ -203,7 +194,6 @@ enum PycRole: string
                 PycPermission::ReportsView,
                 PycPermission::ReportsExport,
                 PycPermission::AuditLogsView,
-                PycPermission::NotificationsView,
                 PycPermission::NotificationsViewDeliveryLogs,
                 PycPermission::NotificationsViewCosts,
             ],

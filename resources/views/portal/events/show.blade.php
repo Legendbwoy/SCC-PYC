@@ -1,5 +1,6 @@
 @php
-    $canManageEventMedia = auth()->user()->can('notifications.send') || auth()->user()->can('settings.manage');
+    $canManageEventFlyer = auth()->user()->canAccessEventsAdmin() || auth()->user()->can('settings.manage');
+    $canManageEventGallery = auth()->user()->canAccessMediaLibrary();
 @endphp
 
 @component('layouts.app', [
@@ -71,12 +72,14 @@
                         <h2 class="text-base font-extrabold text-slate-900">Event Photo Gallery ({{ $event->galleryPhotos->count() }})</h2>
                         <p class="text-xs text-slate-500">Photos uploaded here appear in this event's album and (when marked public) in the Member Portal &amp; Homepage gallery.</p>
                     </div>
-                    <a href="{{ route('admin.media.index', ['event_id' => $event->id]) }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                        Open in Media Library &rarr;
-                    </a>
+                    @if($canManageEventGallery)
+                        <a href="{{ route('admin.media.index', ['event_id' => $event->id]) }}" class="text-xs font-bold text-[#1E549F] hover:underline">
+                            Open in Media Library &rarr;
+                        </a>
+                    @endif
                 </div>
 
-                @if($canManageEventMedia)
+                @if($canManageEventGallery)
                     <form method="POST" action="{{ route('admin.media.gallery.store') }}" enctype="multipart/form-data" class="p-4 rounded-2xl bg-slate-50/80 border border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3">
                         @csrf
                         <input type="hidden" name="event_id" value="{{ $event->id }}">
@@ -116,7 +119,7 @@
                                 </a>
                                 <div class="p-2.5 flex items-center justify-between gap-2 text-[11px]">
                                     <span class="text-slate-600 truncate">{{ $photo->caption ?: ($photo->title ?: 'Event Photo') }}</span>
-                                    @if($canManageEventMedia)
+                                    @if($canManageEventGallery)
                                         <form method="POST" action="{{ route('admin.media.gallery.destroy', $photo) }}">
                                             @csrf
                                             @method('DELETE')
@@ -145,7 +148,7 @@
                     {{ $event->contributionCampaign ? 'Contribution: ' . $event->contributionCampaign->amountMoney()->format() : 'Free Parish Event' }}
                 </p>
 
-                @if($canManageEventMedia)
+                @if($canManageEventFlyer)
                     <form method="POST" action="{{ route('events.banner.update', $event) }}" enctype="multipart/form-data" class="space-y-2 pt-2 border-t border-slate-100">
                         @csrf
                         <label class="block text-[11px] font-semibold text-slate-700">Upload / Replace Event Flyer</label>

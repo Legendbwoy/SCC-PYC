@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Modules\Events\Models\PycEvent;
 use App\Support\Media\MediaManagementService;
 use App\Support\Media\Models\MediaAsset;
-use App\Support\Security\PycPermission;
 use App\Support\Shared\Models\SystemSetting;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Contracts\View\View;
@@ -29,7 +28,7 @@ class MediaGalleryController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless($user->isExecutiveOfficer(), 403);
+        abort_unless($user->canAccessMediaLibrary(), 403);
 
         $eventFilter = $request->string('event_id')->trim()->toString();
         $visibility = $request->string('visibility')->trim()->toString();
@@ -195,9 +194,6 @@ class MediaGalleryController extends Controller
 
     private function canManageGallery(User $user): bool
     {
-        return $user->isExecutiveOfficer() && (
-            $user->can(PycPermission::NotificationsSend->value)
-            || $user->can(PycPermission::SettingsManage->value)
-        );
+        return $user->canAccessMediaLibrary();
     }
 }

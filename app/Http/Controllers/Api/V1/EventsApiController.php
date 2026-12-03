@@ -29,7 +29,7 @@ class EventsApiController extends Controller
             ->withCount(['registrations' => static fn ($q) => $q->whereIn('status', ['registered', 'attended'])])
             ->orderByDesc('starts_at');
 
-        if (! $user->isExecutiveOfficer()) {
+        if (! $user->canAccessEventsAdmin()) {
             $query->where('status', 'published');
         }
 
@@ -44,7 +44,7 @@ class EventsApiController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->isExecutiveOfficer() && $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($actor->canAccessEventsAdmin() && $actor->can(PycPermission::NotificationsSend->value), 403);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
@@ -73,12 +73,24 @@ class EventsApiController extends Controller
         ], 201);
     }
 
-    public function show(PycEvent $event): JsonResponse
+    public function show(Request $request, PycEvent $event): JsonResponse
     {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->canAccessEventsAdmin() && $event->status !== 'published') {
+            abort(404);
+        }
+
+        $relations = ['contributionCampaign'];
+        if ($user->can(PycPermission::MembersView->value)) {
+            $relations[] = 'registrations.member';
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Event details retrieved.',
-            'data' => $event->load(['contributionCampaign', 'registrations.member']),
+            'data' => $event->load($relations),
         ]);
     }
 

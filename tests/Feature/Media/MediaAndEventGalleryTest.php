@@ -114,10 +114,10 @@ class MediaAndEventGalleryTest extends TestCase
             ->assertOk()
             ->assertSee('storage/branding/hero/', false);
 
-        // Auditor can view media library read-only, but cannot upload gallery or branding images
+        // Auditor is strictly scoped to financial/audit records and blocked from media library
         $this->actingAs($auditor)
             ->get(route('admin.media.index'))
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($auditor)
             ->post(route('admin.media.gallery.store'), [
@@ -203,8 +203,8 @@ class MediaAndEventGalleryTest extends TestCase
             ->assertSee('Parish Youth Chaplain')
             ->assertSee($exec->photo_path, false);
 
-        // Auditor can view KYE admin page read-only, but cannot mutate; Member is forbidden
-        $this->actingAs($auditor)->get(route('admin.executives.index'))->assertOk();
+        // Auditor and Member are strictly forbidden from KYE management
+        $this->actingAs($auditor)->get(route('admin.executives.index'))->assertForbidden();
         $this->actingAs($auditor)->post(route('admin.executives.store'), [
             'full_name' => 'Blocked Officer',
             'position' => 'Vice President',

@@ -87,4 +87,91 @@ class RolesPermissionsAndMakerCheckerTest extends TestCase
 
         $this->assertTrue(true);
     }
+
+    public function test_each_role_is_strictly_demarcated_across_portal_routes(): void
+    {
+        $makeOfficer = function (PycRole $role): User {
+            $user = User::factory()->withConfirmedTwoFactor()->create();
+            $user->assignRole($role->value);
+
+            return $user;
+        };
+
+        $superAdmin = $makeOfficer(PycRole::SuperAdministrator);
+        $president = $makeOfficer(PycRole::President);
+        $treasurer = $makeOfficer(PycRole::Treasurer);
+        $finSec = $makeOfficer(PycRole::FinancialSecretary);
+        $secretary = $makeOfficer(PycRole::GeneralSecretary);
+        $auditor = $makeOfficer(PycRole::Auditor);
+
+        // Super Admin: Technical/Admin/Branding/Sync/Audit allowed; Membership & Finance blocked (403)
+        $this->actingAs($superAdmin)->get(route('admin.users.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('admin.settings.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('admin.media.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('admin.executives.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('membership.google-sync'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('admin.audit-logs.index'))->assertOk();
+        $this->actingAs($superAdmin)->get(route('membership.index'))->assertForbidden();
+        $this->actingAs($superAdmin)->get(route('events.index'))->assertForbidden();
+        $this->actingAs($superAdmin)->get(route('payments.index'))->assertForbidden();
+        $this->actingAs($superAdmin)->get(route('contributions.index'))->assertForbidden();
+        $this->actingAs($superAdmin)->get(route('accounting.index'))->assertForbidden();
+        $this->actingAs($superAdmin)->get(route('expenses.index'))->assertForbidden();
+
+        // Treasurer: Finance, Ledger, Dues, Expenses & Reports allowed; Membership, Events, Media, KYE, Comms & Audit Logs blocked
+        $this->actingAs($treasurer)->get(route('payments.index'))->assertOk();
+        $this->actingAs($treasurer)->get(route('contributions.index'))->assertOk();
+        $this->actingAs($treasurer)->get(route('accounting.index'))->assertOk();
+        $this->actingAs($treasurer)->get(route('expenses.index'))->assertOk();
+        $this->actingAs($treasurer)->get(route('reports.index'))->assertOk();
+        $this->actingAs($treasurer)->get(route('membership.index'))->assertForbidden();
+        $this->actingAs($treasurer)->get(route('events.index'))->assertForbidden();
+        $this->actingAs($treasurer)->get(route('admin.media.index'))->assertForbidden();
+        $this->actingAs($treasurer)->get(route('admin.executives.index'))->assertForbidden();
+        $this->actingAs($treasurer)->get(route('communications.index'))->assertForbidden();
+        $this->actingAs($treasurer)->get(route('admin.audit-logs.index'))->assertForbidden();
+
+        // Financial Secretary: Dues, Payments, Expenses & Reports allowed; Accounting Ledger, Membership, Events & Audit Logs blocked
+        $this->actingAs($finSec)->get(route('payments.index'))->assertOk();
+        $this->actingAs($finSec)->get(route('contributions.index'))->assertOk();
+        $this->actingAs($finSec)->get(route('expenses.index'))->assertOk();
+        $this->actingAs($finSec)->get(route('reports.index'))->assertOk();
+        $this->actingAs($finSec)->get(route('accounting.index'))->assertForbidden();
+        $this->actingAs($finSec)->get(route('membership.index'))->assertForbidden();
+        $this->actingAs($finSec)->get(route('events.index'))->assertForbidden();
+        $this->actingAs($finSec)->get(route('admin.audit-logs.index'))->assertForbidden();
+
+        // General Secretary: Membership, Sync, Events, Media, KYE, Comms, Expenses & Reports allowed; Payments, Dues & Ledger blocked
+        $this->actingAs($secretary)->get(route('membership.index'))->assertOk();
+        $this->actingAs($secretary)->get(route('membership.google-sync'))->assertOk();
+        $this->actingAs($secretary)->get(route('events.index'))->assertOk();
+        $this->actingAs($secretary)->get(route('admin.media.index'))->assertOk();
+        $this->actingAs($secretary)->get(route('admin.executives.index'))->assertOk();
+        $this->actingAs($secretary)->get(route('communications.index'))->assertOk();
+        $this->actingAs($secretary)->get(route('payments.index'))->assertForbidden();
+        $this->actingAs($secretary)->get(route('contributions.index'))->assertForbidden();
+        $this->actingAs($secretary)->get(route('accounting.index'))->assertForbidden();
+        $this->actingAs($secretary)->get(route('admin.audit-logs.index'))->assertForbidden();
+
+        // President: Oversight across Membership, Events, KYE, Finance & Broadcasts; blocked from Users, Branding, Media & Audit Logs
+        $this->actingAs($president)->get(route('membership.index'))->assertOk();
+        $this->actingAs($president)->get(route('events.index'))->assertOk();
+        $this->actingAs($president)->get(route('admin.executives.index'))->assertOk();
+        $this->actingAs($president)->get(route('payments.index'))->assertOk();
+        $this->actingAs($president)->get(route('accounting.index'))->assertOk();
+        $this->actingAs($president)->get(route('admin.users.index'))->assertForbidden();
+        $this->actingAs($president)->get(route('admin.settings.index'))->assertForbidden();
+        $this->actingAs($president)->get(route('admin.media.index'))->assertForbidden();
+        $this->actingAs($president)->get(route('admin.audit-logs.index'))->assertForbidden();
+
+        // Auditor: Read-only access to Finance, Membership, Reports & Audit Logs; blocked from Events, Media, KYE & Comms Hub
+        $this->actingAs($auditor)->get(route('accounting.index'))->assertOk();
+        $this->actingAs($auditor)->get(route('payments.index'))->assertOk();
+        $this->actingAs($auditor)->get(route('reports.index'))->assertOk();
+        $this->actingAs($auditor)->get(route('admin.audit-logs.index'))->assertOk();
+        $this->actingAs($auditor)->get(route('events.index'))->assertForbidden();
+        $this->actingAs($auditor)->get(route('admin.media.index'))->assertForbidden();
+        $this->actingAs($auditor)->get(route('admin.executives.index'))->assertForbidden();
+        $this->actingAs($auditor)->get(route('communications.index'))->assertForbidden();
+    }
 }

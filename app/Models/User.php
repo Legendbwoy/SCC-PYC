@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Modules\Membership\Models\MemberAccount;
+use App\Support\Security\PycPermission;
 use App\Support\Security\PycRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -70,6 +71,39 @@ class User extends Authenticatable
     public function isExecutiveOfficer(): bool
     {
         return $this->hasAnyRole(PycRole::executiveRoleNames());
+    }
+
+    /**
+     * Events administration is scoped to General Secretary and PYC President.
+     */
+    public function canAccessEventsAdmin(): bool
+    {
+        return $this->isExecutiveOfficer()
+            && $this->can(PycPermission::NotificationsSendBulk->value);
+    }
+
+    /**
+     * Media & Event Gallery management is scoped to Super Administrator (branding + media)
+     * and General Secretary (event & parish photo galleries).
+     */
+    public function canAccessMediaLibrary(): bool
+    {
+        return $this->isExecutiveOfficer() && (
+            $this->can(PycPermission::SettingsManage->value)
+            || $this->can(PycPermission::MembersUpdate->value)
+        );
+    }
+
+    /**
+     * Know Your Executives (KYE) management is scoped to Super Administrator,
+     * PYC President, and General Secretary.
+     */
+    public function canAccessExecutivesKye(): bool
+    {
+        return $this->isExecutiveOfficer() && (
+            $this->can(PycPermission::SettingsManage->value)
+            || $this->can(PycPermission::MembersApprove->value)
+        );
     }
 
     public function requiresTwoFactor(): bool

@@ -25,11 +25,11 @@
             <tr>
                 <td style="width: 54px;">
                     @if(!empty($branding['logo_data_uri']))
-                        <img src="{{ $branding['logo_data_uri'] }}" alt="PYC Crest" class="logo-img">
+                        <img src="{{ $branding['logo_data_uri'] }}" alt="CYC Crest" class="logo-img">
                     @endif
                 </td>
                 <td>
-                    <p class="org">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }}</p>
+                    <p class="org">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }}</p>
                     <p class="report-title">{{ $dataset['title'] }}</p>
                     <p class="meta">
                         Period: {{ $dataset['period_label'] }} &bull; Currency: GHS &bull; Generated: {{ $generatedAt }} &bull; By: {{ $generatedBy }}
@@ -63,7 +63,7 @@
     </table>
 
     <div class="footer">
-        Derived from authoritative St. Cecilia PYC records &bull; Double-entry ledger reconciled
+        Derived from authoritative St. Cecilia CYC records &bull; Double-entry ledger reconciled
     </div>
 </body>
 </html>

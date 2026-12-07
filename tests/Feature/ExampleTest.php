@@ -15,9 +15,9 @@ class ExampleTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Parish Youth Council')
-            ->assertSee('Join the PYC')
-            ->assertSee('Become a Member');
+            ->assertSee('Church Youth Council')
+            ->assertSee('Join CYC')
+            ->assertSee('Register for Membership');
 
         $this->get(route('login'))
             ->assertOk()

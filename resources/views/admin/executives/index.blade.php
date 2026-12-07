@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Know Your Executives (KYE)',
     'heading' => 'Know Your Executives (KYE)',
-    'subheading' => 'Manage the Parish Youth Council leadership roster, official positions, display order, and portrait photos shown on the public landing page.',
+    'subheading' => 'Manage the Church Youth Council leadership roster, official positions, display order, and portrait photos shown on the public landing page.',
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2.5">
@@ -130,7 +130,7 @@
                                         <div class="mx-auto h-20 w-20 rounded-full bg-white/15 ring-2 ring-[#F5C542]/70 flex items-center justify-center text-2xl font-extrabold text-white">
                                             {{ $exec->initials() }}
                                         </div>
-                                        <p class="text-[11px] font-semibold text-sky-200/80">PYC Leadership</p>
+                                        <p class="text-[11px] font-semibold text-sky-200/80">CYC Leadership</p>
                                     </div>
                                 @endif
 
@@ -203,19 +203,29 @@
 
                                 <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[11px]">
                                     @if($exec->photo_path)
-                                        <form method="POST" action="{{ route('admin.executives.photo.destroy', $exec) }}">
+                                        <form method="POST"
+                                              action="{{ route('admin.executives.photo.destroy', $exec) }}"
+                                              data-swal-confirm="Remove portrait photo for {{ $exec->full_name }}?"
+                                              data-swal-title="Remove Executive Photo"
+                                              data-swal-confirm-text="Yes, Remove"
+                                              data-swal-variant="warning">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="font-semibold text-amber-700 hover:underline cursor-pointer">Remove Photo</button>
+                                            <button type="submit" class="inline-flex items-center gap-1 font-semibold text-amber-700 hover:underline cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Remove Photo</span></button>
                                         </form>
                                     @else
                                         <span class="text-slate-400">Default avatar</span>
                                     @endif
 
-                                    <form method="POST" action="{{ route('admin.executives.destroy', $exec) }}">
+                                    <form method="POST"
+                                          action="{{ route('admin.executives.destroy', $exec) }}"
+                                          data-swal-confirm="Remove {{ $exec->full_name }} ({{ $exec->position }}) from Know Your Executives?"
+                                          data-swal-title="Delete Executive Profile"
+                                          data-swal-confirm-text="Yes, Delete"
+                                          data-swal-variant="danger">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 font-bold text-rose-600 hover:underline cursor-pointer"><x-pyc-icon name="trash" class="h-3 w-3" /><span>Delete</span></button>
                                     </form>
                                 </div>
                             </div>

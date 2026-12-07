@@ -18,6 +18,7 @@ class MediaAsset extends Model
         'caption',
         'disk',
         'file_path',
+        'external_url',
         'mime_type',
         'file_size',
         'is_public',
@@ -38,7 +39,49 @@ class MediaAsset extends Model
 
     public function url(): string
     {
-        return asset('storage/'.ltrim($this->file_path, '/'));
+        if ($this->isExternalVideo()) {
+            return (string) $this->external_url;
+        }
+
+        return asset('storage/'.ltrim((string) $this->file_path, '/'));
+    }
+
+    public function isExternalVideo(): bool
+    {
+        return ! empty($this->external_url);
+    }
+
+    public function isVideo(): bool
+    {
+        return $this->isExternalVideo() || str_starts_with((string) $this->mime_type, 'video/');
+    }
+
+    public function embedUrl(): ?string
+    {
+        $url = trim((string) $this->external_url);
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{6,})~i', $url, $m)) {
+            return 'https://www.youtube.com/embed/'.$m[1].'?rel=0';
+        }
+
+        if (preg_match('~vimeo\.com/(?:video/)?(\d+)~i', $url, $m)) {
+            return 'https://player.vimeo.com/video/'.$m[1];
+        }
+
+        return null;
+    }
+
+    public function thumbnailUrl(): ?string
+    {
+        $url = trim((string) $this->external_url);
+        if ($url !== '' && preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{6,})~i', $url, $m)) {
+            return 'https://img.youtube.com/vi/'.$m[1].'/hqdefault.jpg';
+        }
+
+        return $this->isExternalVideo() ? null : $this->url();
     }
 
     public function formattedSize(): string

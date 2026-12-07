@@ -16,6 +16,18 @@
         </a>
     </div>
 
+    <!-- Admin Governance Sub-Navigation Tabs -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <a href="{{ route('admin.users.index') }}"
+           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0F2D59] text-white shadow-xs">
+            Users &amp; Accounts
+        </a>
+        <a href="{{ route('admin.roles.index') }}"
+           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            Roles &amp; Permissions ({{ $roles->count() }})
+        </a>
+    </div>
+
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <!-- Create Officer / User Form -->
         <div class="pyc-card p-6 h-fit">
@@ -40,11 +52,11 @@
                            class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700">Assigned PYC Role</label>
+                    <label class="block text-xs font-semibold text-slate-700">Assigned CYC Role</label>
                     <select name="role" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                         @foreach($roles as $role)
-                            <option value="{{ $role->value }}" @selected(old('role') === $role->value)>
-                                {{ $role->value }}
+                            <option value="{{ $role->name }}" @selected(old('role') === $role->name)>
+                                {{ $role->name }}
                             </option>
                         @endforeach
                     </select>
@@ -102,8 +114,8 @@
                                         @method('PATCH')
                                         <select name="role" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
                                             @foreach($roles as $role)
-                                                <option value="{{ $role->value }}" @selected($managedUser->hasRole($role->value))>
-                                                    {{ $role->value }}
+                                                <option value="{{ $role->name }}" @selected($managedUser->hasRole($role->name))>
+                                                    {{ $role->name }}
                                                 </option>
                                             @endforeach
                                         </select>

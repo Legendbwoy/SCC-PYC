@@ -5,7 +5,7 @@
 ])
     @if($member === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">
-            No PYC membership account is linked to your profile yet.
+            No CYC membership account is linked to your profile yet.
         </div>
     @else
         @php
@@ -137,12 +137,47 @@
 
         <!-- Payment & Official Receipt History -->
         <div class="pyc-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100">
+            <div class="pyc-card-header">
                 <h2 class="text-base font-extrabold text-slate-900">My Payment &amp; Official Receipt History</h2>
             </div>
-            <div class="overflow-x-auto">
+
+            <!-- Mobile Card List -->
+            <div class="md:hidden divide-y divide-slate-100">
+                @forelse($payments as $pay)
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-mono font-bold text-[#0F2D59] truncate">{{ $pay->reference }}</p>
+                                <p class="text-[11px] text-slate-400">{{ $pay->created_at?->timezone('Africa/Accra')->format('d M Y, H:i') }} &bull; <span class="uppercase font-semibold">{{ $pay->method }}</span></p>
+                            </div>
+                            <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $pay->amountMoney()->format() }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span class="px-2.5 py-0.5 rounded-full font-bold capitalize {{ $pay->payment_status === 'posted' ? 'bg-emerald-50 text-emerald-700' : ($pay->payment_status === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800') }}">
+                                {{ $pay->payment_status }}
+                            </span>
+                            @if($pay->receipt)
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a href="{{ route('payments.receipt.show', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59]"><x-pyc-icon name="eye" /><span>Preview</span></a>
+                                    <a href="{{ route('payments.receipt.pdf', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white"><x-pyc-icon name="download" /><span>PDF</span></a>
+                                </div>
+                            @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
+                                <form method="POST" action="{{ route('member.payments.verify', $pay) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 cursor-pointer"><x-pyc-icon name="refresh" /><span>Verify</span></button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-sm text-slate-400">No payments recorded yet.</div>
+                @endforelse
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200/80 text-sm">
-                    <thead class="bg-slate-50/80 text-xs uppercase text-slate-500">
+                    <thead class="pyc-thead">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">Reference</th>
                             <th class="px-5 py-3 text-left font-semibold">Method</th>
@@ -169,12 +204,14 @@
                                     @if($pay->receipt)
                                         <div class="inline-flex items-center justify-end gap-2">
                                             <a href="{{ route('payments.receipt.show', $pay) }}"
-                                               class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
-                                                Preview {{ $pay->receipt->receipt_number }}
+                                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
+                                                <x-pyc-icon name="eye" />
+                                                <span>Preview {{ $pay->receipt->receipt_number }}</span>
                                             </a>
                                             <a href="{{ route('payments.receipt.pdf', $pay) }}"
-                                               class="px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
-                                                PDF
+                                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
+                                                <x-pyc-icon name="download" />
+                                                <span>PDF</span>
                                             </a>
                                         </div>
                                     @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
@@ -186,8 +223,9 @@
                                             @endif
                                             <form method="POST" action="{{ route('member.payments.verify', $pay) }}" class="inline">
                                                 @csrf
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                                                    Verify Status
+                                                <button type="submit" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                                    <x-pyc-icon name="refresh" />
+                                                    <span>Verify Status</span>
                                                 </button>
                                             </form>
                                         </div>

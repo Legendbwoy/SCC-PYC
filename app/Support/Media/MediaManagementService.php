@@ -71,7 +71,7 @@ class MediaManagementService
         $created = [];
 
         foreach ($files as $file) {
-            $storedPath = $this->storeVerifiedImage($file, $directory);
+            $storedPath = $this->storeVerifiedMedia($file, $directory);
             if ($storedPath === null) {
                 continue;
             }
@@ -106,6 +106,43 @@ class MediaManagementService
         }
 
         return $created;
+    }
+
+    /**
+     * Store an external YouTube or Vimeo video link in the gallery.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    public function storeExternalVideo(string $externalUrl, array $metadata, User $actor): MediaAsset
+    {
+        $eventId = ! empty($metadata['event_id']) ? (int) $metadata['event_id'] : null;
+        $collection = $eventId !== null ? 'event_gallery' : (string) ($metadata['collection'] ?? 'parish_gallery');
+
+        $asset = MediaAsset::query()->create([
+            'collection' => $collection,
+            'event_id' => $eventId,
+            'title' => ! empty($metadata['title']) ? trim((string) $metadata['title']) : 'CYC Video Highlight',
+            'caption' => ! empty($metadata['caption']) ? trim((string) $metadata['caption']) : null,
+            'disk' => 'external',
+            'file_path' => null,
+            'external_url' => trim($externalUrl),
+            'mime_type' => 'video/external',
+            'file_size' => 0,
+            'is_public' => (bool) ($metadata['is_public'] ?? true),
+            'is_featured' => (bool) ($metadata['is_featured'] ?? false),
+            'uploaded_by' => $actor->id,
+        ]);
+
+        $this->auditLogger->log(
+            event: 'media.external_video_added',
+            category: 'media',
+            description: "Added external video [{$asset->title}] to [{$collection}].",
+            auditable: $asset,
+            newValues: ['external_url' => $asset->external_url, 'collection' => $collection, 'event_id' => $eventId],
+            actor: $actor,
+        );
+
+        return $asset;
     }
 
     /**
@@ -439,6 +476,25 @@ class MediaManagementService
             oldValues: ['id' => $id, 'summary' => $summary, 'photo_path' => $oldPath],
             actor: $actor,
         );
+    }
+
+    private function storeVerifiedMedia(UploadedFile $file, string $directory): ?string
+    {
+        $mime = strtolower((string) ($file->getMimeType() ?: $file->getClientMimeType()));
+        $videoExtMap = [
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
+            'video/quicktime' => 'mov',
+        ];
+
+        if (isset($videoExtMap[$mime])) {
+            $filename = Str::uuid()->toString().'.'.$videoExtMap[$mime];
+            $stored = $file->storeAs(trim($directory, '/'), $filename, 'public');
+
+            return $stored !== false ? $stored : null;
+        }
+
+        return $this->storeVerifiedImage($file, $directory);
     }
 
     /**

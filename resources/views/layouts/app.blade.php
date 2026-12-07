@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Portal' }} — {{ $pycBranding['short_name'] ?? 'SCC-PYC' }}</title>
+    <title>{{ $title ?? 'Portal' }} — {{ $pycBranding['short_name'] ?? 'SCC-CYC' }}</title>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">
     @endif
@@ -17,7 +17,7 @@
         }
     </style>
 </head>
-<body class="min-h-full font-sans antialiased text-slate-900 bg-[#F3F6FB] pb-16 lg:pb-0">
+<body class="min-h-full font-sans antialiased text-slate-900 bg-[#F3F6FB] overflow-x-hidden pb-20 lg:pb-0">
 @php
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();
@@ -25,8 +25,9 @@
     $roleLabel = str_replace('PYC ', '', $authUser->primaryRoleName());
     $nameParts = preg_split('/\s+/', trim((string) $authUser->name)) ?: ['P'];
     $initials = strtoupper(substr($nameParts[0] ?? 'P', 0, 1) . substr($nameParts[1] ?? '', 0, 1));
-    $navActive = 'bg-[#1D56A6] text-white shadow-xs font-semibold';
-    $navIdle = 'text-sky-100/80 hover:bg-white/10 hover:text-white font-medium';
+    $navActive = 'pyc-nav-active';
+    $navIdle = 'pyc-nav-idle';
+    $portalLabel = $isExecutive ? "{$roleLabel} Portal" : 'Member Portal';
 @endphp
 
 <div class="min-h-screen flex">
@@ -39,10 +40,10 @@
     <aside id="pycSidebar"
            class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 lg:static lg:w-64 bg-gradient-to-b from-[#081F3F] via-[#0B2750] to-[#081B38] text-white flex flex-col shrink-0 transition-transform duration-200 ease-out shadow-xl lg:shadow-none">
 
-        <!-- PYC Crest Header -->
+        <!-- CYC Crest Header -->
         <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-2">
             <a href="{{ route('dashboard') }}" class="focus:outline-none">
-                <x-pyc-logo variant="dark" subtitle="Parish Youth Council" size="sm" />
+                <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
             </a>
             <button type="button"
                     onclick="document.getElementById('pycSidebar').classList.add('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.add('hidden');"
@@ -199,7 +200,7 @@
                     <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-sky-300/60">Governance</p>
                     @can('users.manage')
                         <a href="{{ route('admin.users.index') }}"
-                           class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.users.*') ? $navActive : $navIdle }}">
+                           class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.users.*', 'admin.roles.*') ? $navActive : $navIdle }}">
                             <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
                             <span>Users &amp; Roles</span>
                         </a>
@@ -222,94 +223,184 @@
             @endif
         </nav>
 
-        <!-- Bottom Coral-Red Logout Button (Matching Reference Mockup) -->
-        <div class="p-4 border-t border-white/10">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit"
-                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 transition cursor-pointer">
-                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
-                    </svg>
-                    <span>Logout</span>
-                </button>
-            </form>
+        <!-- Bottom Profile Card & Logout (Matching Reference Mockups) -->
+        <div class="mt-auto border-t border-white/10 bg-[#071933]/70">
+            <div class="px-4 pt-3.5 pb-2 flex items-center gap-3">
+                @if($authUser->avatarUrl())
+                    <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-[#F5C542]/50 shrink-0">
+                @else
+                    <div class="h-9 w-9 rounded-full bg-gradient-to-br from-[#F5C542] to-[#E2AF24] text-[#081F3F] font-extrabold text-xs flex items-center justify-center shrink-0">
+                        {{ $initials }}
+                    </div>
+                @endif
+                <div class="min-w-0 flex-1 leading-tight">
+                    <p class="text-xs font-bold text-white truncate">{{ $authUser->name }}</p>
+                    <p class="text-[11px] text-sky-200/80 truncate">{{ $roleLabel }}</p>
+                    @if($authUser->hasConfirmedTwoFactorAuthentication())
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 mt-0.5">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                            2FA Active
+                        </span>
+                    @endif
+                </div>
+            </div>
+            <div class="px-4 pb-3.5 pt-1">
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit"
+                            class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-semibold text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 transition cursor-pointer">
+                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
         </div>
     </aside>
 
     <!-- Main Right Workspace -->
     <div class="flex-1 flex flex-col min-w-0">
-        <!-- Clean White Top Bar with Profile Dropdown -->
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0">
-                <button type="button"
-                        onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
-                        class="lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        aria-label="Open menu">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
-                </button>
-                <a href="{{ route('home') }}" class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-[#0F2D59] transition">
-                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                    <span>{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</span>
-                </a>
-            </div>
-
-            <!-- Right User Profile & Quick Actions -->
-            <div class="flex items-center gap-3">
-                <a href="{{ route('profile.notifications') }}"
-                   class="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition"
-                   title="Notifications & Preferences">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
-                    </svg>
-                </a>
-
-                <details class="relative group">
-                    <summary class="list-none flex items-center gap-3 rounded-2xl px-2.5 py-1.5 hover:bg-slate-100/80 transition cursor-pointer select-none">
-                        @if($authUser->avatarUrl())
-                            <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-[#0F2D59]/15 shrink-0">
-                        @else
-                            <div class="h-9 w-9 rounded-full bg-gradient-to-br from-[#0F2D59] to-[#1E549F] text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
-                                {{ $initials }}
-                            </div>
+        <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
+        @if($isExecutive)
+            <header class="sticky top-0 z-30 bg-[#0B2545] text-white border-b-2 border-[#F5C542] px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button"
+                            onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
+                            class="lg:hidden rounded-xl border border-white/20 p-2 text-sky-100 hover:bg-white/10 cursor-pointer"
+                            aria-label="Open menu">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+                    </button>
+                    <div class="flex items-center gap-2 text-sm font-bold truncate">
+                        <span class="text-white">{{ $authUser->name }}</span>
+                        <span class="text-sky-300/70">&mdash;</span>
+                        <span class="text-[#F5C542]">{{ $roleLabel }}</span>
+                        @if($authUser->hasConfirmedTwoFactorAuthentication())
+                            <span class="hidden sm:inline-flex items-center gap-1 ml-1 text-xs font-semibold text-emerald-300">
+                                &bull; 2FA Active
+                            </span>
                         @endif
-                        <div class="hidden sm:block text-left leading-tight">
-                            <p class="text-sm font-bold text-slate-900">{{ $authUser->name }}</p>
-                            <p class="text-xs text-slate-500 flex items-center gap-1">
-                                <span>{{ $roleLabel }}</span>
-                                <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
-                            </p>
-                        </div>
-                    </summary>
-
-                    <div class="absolute right-0 mt-2 w-56 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs">
-                        <div class="px-4 py-2 border-b border-slate-100 sm:hidden">
-                            <p class="font-bold text-slate-900 truncate">{{ $authUser->name }}</p>
-                            <p class="text-slate-500">{{ $roleLabel }}</p>
-                        </div>
-                        @if(!$isExecutive)
-                            <a href="{{ route('member.profile') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">My Member Profile</a>
-                        @endif
-                        <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
-                        <a href="{{ route('profile.security') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Security &amp; 2FA</a>
-                        <a href="{{ route('home') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Public PYC Website</a>
-                        <div class="my-1 border-t border-slate-100"></div>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="w-full text-left px-4 py-2 font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
-                                Sign Out
-                            </button>
-                        </form>
                     </div>
-                </details>
-            </div>
-        </header>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    @can('members.view')
+                        <form method="GET" action="{{ route('membership.index') }}" class="hidden md:flex items-center">
+                            <div class="relative">
+                                <svg class="h-4 w-4 text-sky-200/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search members..."
+                                       class="w-48 lg:w-64 rounded-xl bg-white/10 border border-white/15 pl-9 pr-3 py-1.5 text-xs text-white placeholder:text-sky-200/60 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-[#F5C542]/50">
+                            </div>
+                        </form>
+                    @endcan
+                    <a href="{{ route('profile.notifications') }}"
+                       class="relative rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-white transition"
+                       title="Notifications & Preferences">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+                        </svg>
+                    </a>
+
+                    <details class="relative group">
+                        <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2.5 py-1 hover:bg-white/10 transition cursor-pointer select-none">
+                            @if($authUser->avatarUrl())
+                                <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-8 w-8 rounded-full object-cover ring-2 ring-[#F5C542]/60 shrink-0">
+                            @else
+                                <div class="h-8 w-8 rounded-full bg-[#F5C542] text-[#081F3F] font-extrabold text-xs flex items-center justify-center shrink-0">
+                                    {{ $initials }}
+                                </div>
+                            @endif
+                            <span class="hidden sm:inline text-xs font-bold text-white">{{ $authUser->name }}</span>
+                            <svg class="h-3.5 w-3.5 text-sky-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                        </summary>
+
+                        <div class="absolute right-0 mt-2 w-56 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                            <div class="px-4 py-2 border-b border-slate-100">
+                                <p class="font-bold text-slate-900 truncate">{{ $authUser->name }}</p>
+                                <p class="text-slate-500">{{ $roleLabel }}</p>
+                            </div>
+                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            <a href="{{ route('profile.security') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Security &amp; 2FA</a>
+                            <a href="{{ route('home') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Public CYC Website</a>
+                            <div class="my-1 border-t border-slate-100"></div>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full text-left px-4 py-2 font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                    Sign Out
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+        @else
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button"
+                            onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
+                            class="lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            aria-label="Open menu">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+                    </button>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500">
+                        <a href="{{ route('dashboard') }}" class="text-[#0F2D59] hover:underline">{{ $portalLabel }}</a>
+                        <span class="text-slate-300">&rsaquo;</span>
+                        <span class="text-slate-800 font-bold truncate max-w-[220px]">{{ $title ?? 'Dashboard' }}</span>
+                    </div>
+                </div>
+
+                <!-- Right User Profile & Quick Actions -->
+                <div class="flex items-center gap-3">
+                    <span class="hidden md:inline text-sm font-extrabold text-slate-900">
+                        Welcome back, {{ explode(' ', trim((string) $authUser->name))[0] ?? $authUser->name }}!
+                    </span>
+                    <a href="{{ route('profile.notifications') }}"
+                       class="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition"
+                       title="Notifications & Preferences">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+                        </svg>
+                    </a>
+
+                    <details class="relative group">
+                        <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2 py-1 hover:bg-slate-100/80 transition cursor-pointer select-none">
+                            @if($authUser->avatarUrl())
+                                <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-[#0F2D59]/15 shrink-0">
+                            @else
+                                <div class="h-9 w-9 rounded-full bg-gradient-to-br from-[#0F2D59] to-[#1E549F] text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+                                    {{ $initials }}
+                                </div>
+                            @endif
+                            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                        </summary>
+
+                        <div class="absolute right-0 mt-2 w-56 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs">
+                            <div class="px-4 py-2 border-b border-slate-100">
+                                <p class="font-bold text-slate-900 truncate">{{ $authUser->name }}</p>
+                                <p class="text-slate-500">{{ $roleLabel }}</p>
+                            </div>
+                            <a href="{{ route('member.profile') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">My Member Profile</a>
+                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            <a href="{{ route('profile.security') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Security &amp; 2FA</a>
+                            <a href="{{ route('home') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Public CYC Website</a>
+                            <div class="my-1 border-t border-slate-100"></div>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full text-left px-4 py-2 font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                    Sign Out
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+        @endif
 
         <!-- Page Workspace Canvas -->
-        <main class="flex-1 px-4 sm:px-8 py-6 sm:py-8 max-w-7xl w-full mx-auto space-y-6">
+        <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 sm:py-7 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
             <!-- Prominent Page Title & Subtitle (Matching Reference Mockups) -->
             <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
+                <div class="min-w-0">
                     <h1 class="text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-slate-900">
                         {{ $heading ?? ($title ?? 'Dashboard') }}
                     </h1>
@@ -366,9 +457,9 @@
     </div>
 </div>
 
-<!-- Mobile Bottom Navigation Bar (Role-Aware) -->
-<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center justify-around text-[11px] font-semibold text-slate-500">
-    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('dashboard') ? 'text-[#0F2D59]' : '' }}">
+<!-- Mobile Bottom Navigation Bar (Dark Navy Matching Reference Template) -->
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#081F3F] border-t border-white/10 px-3 py-2 flex items-center justify-around text-[11px] font-semibold text-sky-200/80">
+    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('dashboard') ? 'text-[#F5C542]' : '' }}">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
         <span>Home</span>
     </a>
@@ -387,35 +478,42 @@
         </a>
     @else
         @if($authUser->can('payments.view'))
-            <a href="{{ route('payments.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('payments.*') ? 'text-[#0F2D59]' : '' }}">
+            <a href="{{ route('payments.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('payments.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6"/></svg>
-                <span>Payments</span>
+                <span>Verifications</span>
             </a>
         @elseif($authUser->can('members.view'))
-            <a href="{{ route('membership.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('membership.*') ? 'text-[#0F2D59]' : '' }}">
+            <a href="{{ route('membership.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('membership.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372M12 6.375a3.375 3.375 0 1 1-6.75 0"/></svg>
                 <span>Members</span>
             </a>
         @elseif($authUser->can('users.manage'))
-            <a href="{{ route('admin.users.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('admin.users.*') ? 'text-[#0F2D59]' : '' }}">
+            <a href="{{ route('admin.users.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('admin.users.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 6.75a3 3 0 1 1-6 0"/></svg>
                 <span>Users</span>
             </a>
         @endif
 
+        @if($authUser->can('dues.view'))
+            <a href="{{ route('contributions.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('contributions.*') ? 'text-[#F5C542]' : '' }}">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375"/></svg>
+                <span>Dues</span>
+            </a>
+        @endif
+
         @if($authUser->can('reports.view'))
-            <a href="{{ route('reports.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('reports.*') ? 'text-[#0F2D59]' : '' }}">
+            <a href="{{ route('reports.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('reports.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25"/></svg>
                 <span>Reports</span>
             </a>
         @elseif($authUser->can('audit_logs.view'))
-            <a href="{{ route('admin.audit-logs.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('admin.audit-logs.*') ? 'text-[#0F2D59]' : '' }}">
+            <a href="{{ route('admin.audit-logs.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('admin.audit-logs.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75"/></svg>
                 <span>Audit</span>
             </a>
         @endif
 
-        <a href="{{ route('profile.security') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('profile.*') ? 'text-[#0F2D59]' : '' }}">
+        <a href="{{ route('profile.security') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('profile.*') ? 'text-[#F5C542]' : '' }}">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
             <span>Settings</span>
         </a>
@@ -423,5 +521,32 @@
 </nav>
 
 @livewireScripts
+@if (session('status'))
+    @php
+        $pycFlashMessage = match (session('status')) {
+            'two-factor-authentication-enabled' => 'Two-factor authentication secret generated.',
+            'two-factor-authentication-confirmed' => 'Two-factor authentication is now active.',
+            'two-factor-authentication-disabled' => 'Two-factor authentication has been disabled.',
+            'recovery-codes-generated' => 'New emergency recovery codes generated.',
+            'password-updated' => 'Your password has been updated.',
+            'profile-information-updated' => 'Your profile details have been updated.',
+            default => session('status'),
+        };
+    @endphp
+    <script>
+        window.__pycFlash = {
+            icon: 'success',
+            message: @json($pycFlashMessage)
+        };
+    </script>
+@elseif (session('warning'))
+    <script>
+        window.__pycFlash = { icon: 'warning', message: @json(session('warning')) };
+    </script>
+@elseif ($errors->any())
+    <script>
+        window.__pycFlash = { icon: 'error', message: @json($errors->first()) };
+    </script>
+@endif
 </body>
 </html>

@@ -46,7 +46,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700">Subject (Email / In-App)</label>
-                        <input type="text" name="subject" placeholder="Official PYC Notice"
+                        <input type="text" name="subject" placeholder="Official CYC Notice"
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                     </div>
                     <div>

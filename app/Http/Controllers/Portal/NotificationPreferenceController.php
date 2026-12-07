@@ -68,6 +68,12 @@ class NotificationPreferenceController extends Controller
             actor: $user,
         );
 
+        if ($request->boolean('redirect_back')) {
+            return redirect()
+                ->back()
+                ->with('status', 'Your communication preferences and consent record have been updated.');
+        }
+
         return redirect()
             ->route('profile.notifications')
             ->with('status', 'Your communication preferences and consent record have been updated.');

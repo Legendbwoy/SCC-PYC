@@ -1,6 +1,6 @@
 @props([
     'src' => null,
-    'alt' => 'PYC Event Banner',
+    'alt' => 'CYC Event Banner',
     'class' => 'h-32 w-32',
 ])
 

@@ -82,9 +82,14 @@
                                 {{ $period->status }}
                             </span>
                             @if($period->status === 'open' && auth()->user()->can('accounting.close_period'))
-                                <form method="POST" action="{{ route('accounting.periods.close', $period) }}">
+                                <form method="POST"
+                                      action="{{ route('accounting.periods.close', $period) }}"
+                                      data-swal-confirm="Close financial period {{ $period->period_key }}? No new journals can be posted to a closed period."
+                                      data-swal-title="Close Financial Period"
+                                      data-swal-confirm-text="Yes, Close Period"
+                                      data-swal-variant="danger">
                                     @csrf
-                                    <button type="submit" class="text-[11px] font-bold text-rose-700 hover:underline cursor-pointer">Close</button>
+                                    <button type="submit" class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:underline cursor-pointer"><x-pyc-icon name="lock" class="h-3 w-3" /><span>Close</span></button>
                                 </form>
                             @endif
                         </div>
@@ -132,7 +137,7 @@
                             <td class="py-2 pr-4 font-bold {{ $reconciliation->status === 'reconciled' ? 'text-emerald-700' : 'text-amber-700' }}">{{ ucfirst($reconciliation->status) }}</td>
                             <td class="py-2">
                                 @if($reconciliation->status !== 'reconciled' && auth()->user()->can('accounting.post'))
-                                    <form method="POST" action="{{ route('accounting.reconciliations.refresh', $reconciliation) }}">@csrf<button class="font-bold text-[#1E549F] hover:underline">Recheck</button></form>
+                                    <form method="POST" action="{{ route('accounting.reconciliations.refresh', $reconciliation) }}">@csrf<button class="inline-flex items-center gap-1 font-bold text-[#1E549F] hover:underline cursor-pointer"><x-pyc-icon name="refresh" class="h-3 w-3" /><span>Recheck</span></button></form>
                                 @else
                                     <span class="text-slate-400">Locked</span>
                                 @endif
@@ -167,10 +172,16 @@
                             @elseif($jrn->reversal_of_journal_id)
                                 <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold">Reversing Entry</span>
                             @elseif(auth()->user()->can('accounting.reverse'))
-                                <form method="POST" action="{{ route('accounting.journals.reverse', $jrn) }}" class="flex items-center gap-1.5">
+                                <form method="POST"
+                                      action="{{ route('accounting.journals.reverse', $jrn) }}"
+                                      class="flex items-center gap-1.5"
+                                      data-swal-reject="true"
+                                      data-swal-title="Reverse Journal {{ $jrn->journal_number }}"
+                                      data-swal-text="This will post an immutable contra-entry reversing {{ $jrn->journal_number }}. Please state the reason."
+                                      data-swal-confirm-text="Post Reversal Entry">
                                     @csrf
-                                    <input type="text" name="reason" required placeholder="Reversal reason..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
-                                    <button type="submit" class="rounded-lg bg-rose-600 px-3 py-1 font-bold text-white hover:bg-rose-700 cursor-pointer">Reverse</button>
+                                    <input type="text" name="reason" placeholder="Reversal reason..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="reverse" class="h-3 w-3" /><span>Reverse</span></button>
                                 </form>
                             @endif
                         </div>

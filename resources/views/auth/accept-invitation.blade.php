@@ -5,7 +5,7 @@
         </span>
         <h1 class="text-xl font-extrabold text-slate-900">Welcome, {{ $member->fullName() }}!</h1>
         <p class="mt-1 text-xs text-slate-500">
-            Set a strong password to activate your St. Cecilia PYC Member Portal account.
+            Set a strong password to activate your St. Cecilia CYC Member Portal account.
         </p>
     </div>
 
@@ -29,7 +29,7 @@
 
         <label class="flex items-start gap-2.5 pt-1 text-xs text-slate-600 cursor-pointer">
             <input type="checkbox" name="optional_consent" value="1" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
-            <span>I consent to receive optional Parish Youth Council event announcements and monthly dues reminders via SMS and email.</span>
+            <span>I consent to receive optional Church Youth Council event announcements and monthly dues reminders via SMS and email.</span>
         </label>
 
         <button type="submit" class="btn-pyc-primary w-full py-3">

@@ -23,6 +23,7 @@
             <div class="flex flex-wrap gap-2 text-xs">
                 <a href="{{ route('reports.executive-summary') }}"
                    class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3 py-1.5 font-bold text-[#F5C542] hover:bg-[#1E549F] shadow-2xs">
+                    <x-pyc-icon name="download" />
                     <span>Executive Summary (PDF)</span>
                 </a>
                 @foreach([
@@ -35,9 +36,9 @@
                     <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50/80">
                         <span class="px-2.5 py-1.5 font-semibold text-slate-700">{{ $label }}:</span>
                         <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => $key, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
-                           class="px-2.5 py-1.5 bg-white hover:bg-sky-50 font-bold text-[#0F2D59] border-l border-slate-200">PDF</a>
+                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-sky-50 font-bold text-[#0F2D59] border-l border-slate-200"><x-pyc-icon name="download" class="h-3 w-3" /><span>PDF</span></a>
                         <a href="{{ route('reports.export', ['format' => 'csv', 'report' => $key, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
-                           class="px-2.5 py-1.5 bg-white hover:bg-emerald-50 font-bold text-emerald-700 border-l border-slate-200">Excel CSV</a>
+                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-emerald-50 font-bold text-emerald-700 border-l border-slate-200"><x-pyc-icon name="download" class="h-3 w-3" /><span>Excel CSV</span></a>
                     </div>
                 @endforeach
             </div>
@@ -69,7 +70,7 @@
 
         <div class="pyc-kpi-green">
             <div class="flex justify-between items-center mb-2">
-                <h2 class="text-base font-extrabold text-slate-900">Bank Book (1020 — PYC Bank Account)</h2>
+                <h2 class="text-base font-extrabold text-slate-900">Bank Book (1020 — CYC Bank Account)</h2>
                 <span class="font-mono text-sm font-extrabold text-emerald-800">{{ $snapshot['finance']['bank_book']['net_formatted'] }}</span>
             </div>
             <p class="text-xs text-slate-600">{{ count($snapshot['finance']['bank_book']['lines']) }} posted journal line(s) in period.</p>

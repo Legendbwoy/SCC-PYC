@@ -28,9 +28,29 @@
     </div>
 
     <div class="pyc-card overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Mobile Card List -->
+        <div class="md:hidden divide-y divide-slate-100">
+            @forelse($logs as $log)
+                <div class="p-4 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono font-bold text-[#1E549F] truncate">{{ $log->event }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 shrink-0">{{ $log->category }}</span>
+                    </div>
+                    <p class="text-slate-700">{{ $log->description }}</p>
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>{{ $log->actor?->name ?? 'System' }}</span>
+                        <span>{{ $log->created_at?->timezone('Africa/Accra')->format('d M Y H:i') }}</span>
+                    </div>
+                </div>
+            @empty
+                <div class="p-8 text-center text-sm text-slate-400">No matching audit log entries found.</div>
+            @endforelse
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <thead class="pyc-thead">
                     <tr>
                         <th class="px-5 py-3 text-left font-semibold">ID</th>
                         <th class="px-5 py-3 text-left font-semibold">Timestamp (Africa/Accra)</th>

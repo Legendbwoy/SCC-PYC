@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Sign In' }} — {{ $pycBranding['short_name'] ?? 'SCC-PYC' }}</title>
+    <title>{{ $title ?? 'Sign In' }} — {{ $pycBranding['short_name'] ?? 'SCC-CYC' }}</title>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">
     @endif
@@ -48,10 +48,10 @@
     <!-- Centered Auth Card -->
     <div class="relative z-10 sm:mx-auto sm:w-full sm:max-w-[420px]">
         <div class="bg-white/95 backdrop-blur-md py-9 px-6 shadow-[0_20px_50px_-15px_rgba(15,45,89,0.18)] ring-1 ring-white/80 rounded-3xl sm:px-9">
-            <!-- PYC Crest Header -->
+            <!-- CYC Crest Header -->
             <div class="text-center mb-6">
                 <a href="{{ route('home') }}" class="inline-block focus:outline-none">
-                    <x-pyc-logo variant="light" subtitle="Parish Youth Council" />
+                    <x-pyc-logo variant="light" subtitle="Church Youth Council" />
                 </a>
             </div>
 
@@ -75,7 +75,7 @@
         </div>
 
         <p class="mt-5 text-center text-[11px] font-medium text-[#0F2D59]/75">
-            {{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }}
+            {{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }}
         </p>
     </div>
 </body>

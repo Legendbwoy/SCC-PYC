@@ -5,7 +5,7 @@
 ])
     @if($member === null || $statement === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">
-            No PYC membership account is linked to your profile yet.
+            No CYC membership account is linked to your profile yet.
         </div>
     @else
         <!-- 4 Pastel KPI Cards -->
@@ -42,15 +42,41 @@
 
         <!-- Itemized Ledger -->
         <div class="pyc-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="pyc-card-header">
                 <h2 class="text-base font-extrabold text-slate-900">Itemized Obligation Ledger ({{ $member->member_number }})</h2>
                 <a href="{{ route('member.payments') }}" class="btn-pyc-primary py-2 px-4 text-xs">
                     Pay Dues Online
                 </a>
             </div>
-            <div class="overflow-x-auto">
+
+            <!-- Mobile Card List -->
+            <div class="md:hidden divide-y divide-slate-100">
+                @forelse($statement['obligations'] as $ob)
+                    <div class="p-4 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-900 truncate">{{ $ob->campaign?->title }}</p>
+                                <p class="font-mono text-[11px] text-[#0F2D59]">Period: {{ $ob->period_key }}</p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full font-bold capitalize shrink-0 {{ $ob->status === 'paid' ? 'bg-emerald-50 text-emerald-700' : ($ob->status === 'unpaid' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700') }}">
+                                {{ str_replace('_', ' ', $ob->status) }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-1 text-[11px] bg-slate-50 rounded-xl p-2.5">
+                            <div><span class="text-slate-400 block">Due</span><strong class="font-mono text-slate-800">{{ $ob->dueMoney()->format() }}</strong></div>
+                            <div><span class="text-slate-400 block">Paid</span><strong class="font-mono text-emerald-700">{{ $ob->allocatedMoney()->format() }}</strong></div>
+                            <div><span class="text-slate-400 block">Balance</span><strong class="font-mono {{ $ob->outstandingPesewas() > 0 ? 'text-amber-700' : 'text-slate-700' }}">{{ $ob->outstandingMoney()->format() }}</strong></div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center text-sm text-slate-400">No dues or campaign obligations generated for your account yet.</div>
+                @endforelse
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200/80 text-sm">
-                    <thead class="bg-slate-50/80 text-xs uppercase text-slate-500">
+                    <thead class="pyc-thead">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">Period</th>
                             <th class="px-5 py-3 text-left font-semibold">Contribution</th>

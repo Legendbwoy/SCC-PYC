@@ -5,7 +5,7 @@
 @component('layouts.app', [
     'title' => 'Events Management',
     'heading' => 'Events Management',
-    'subheading' => 'Plan and manage PYC events, flyers, photo galleries, optional contributions, and attendance.',
+    'subheading' => 'Plan and manage CYC events, flyers, photo galleries, optional contributions, and attendance.',
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2.5">
@@ -16,8 +16,8 @@
             @endif
             @can('notifications.send')
                 <button type="button"
-                        onclick="document.getElementById('pycCreateEventPanel').classList.toggle('hidden');"
-                        class="btn-pyc-primary">
+                        onclick="document.getElementById('pycCreateEventDrawer').classList.remove('hidden');"
+                        class="btn-pyc-primary text-xs">
                     <span>+ Create Event</span>
                 </button>
             @endcan
@@ -25,46 +25,62 @@
     @endslot
 
     @can('notifications.send')
-        <!-- Collapsible Create Event Card -->
-        <div id="pycCreateEventPanel" class="{{ $errors->any() ? '' : 'hidden' }} pyc-card p-6 sm:p-7">
-            <h2 class="text-base font-extrabold text-slate-900 mb-4">Create New Parish Youth Event</h2>
-            <form method="POST" action="{{ route('events.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                @csrf
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Event Title</label>
-                    <input type="text" name="title" required placeholder="Youth Retreat 2026" class="pyc-input">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Venue</label>
-                    <input type="text" name="venue" required placeholder="St. Cecilia Parish Hall" class="pyc-input">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date &amp; Time</label>
-                    <input type="datetime-local" name="starts_at" required class="pyc-input">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Capacity (Optional)</label>
-                    <input type="number" name="capacity" min="1" placeholder="Unlimited" class="pyc-input">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Optional Event Contribution (GHS)</label>
-                    <input type="text" name="contribution_ghs" placeholder="0.00 (Free) or e.g. 25.00" class="pyc-input font-mono">
-                </div>
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
-                    <textarea name="description" rows="2" class="pyc-input"></textarea>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Event Cover Flyer (Optional)</label>
-                    <input type="file" name="banner_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                           class="pyc-input py-2 text-xs file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
-                </div>
-                <div class="sm:col-span-3 flex justify-end gap-2">
-                    <button type="submit" class="btn-pyc-primary px-6">
-                        Create &amp; Publish Event
+        <!-- Slide-Over Drawer: Create New Parish Youth Event -->
+        <div id="pycCreateEventDrawer"
+             onclick="if (event.target === this) this.classList.add('hidden');"
+             class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end">
+            <div class="w-full max-w-lg bg-white h-full shadow-2xl flex flex-col">
+                <div class="bg-[#0B2545] text-white px-6 py-4 flex items-center justify-between border-b-2 border-[#F5C542]">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#F5C542]">Events Calendar</p>
+                        <h2 class="text-base font-extrabold">Create New Parish Youth Event</h2>
+                    </div>
+                    <button type="button"
+                            onclick="document.getElementById('pycCreateEventDrawer').classList.add('hidden');"
+                            class="rounded-lg p-1.5 text-sky-200 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close drawer">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
-            </form>
+
+                <form method="POST" action="{{ route('events.store') }}" enctype="multipart/form-data" class="flex-1 overflow-y-auto p-6 space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Event Title *</label>
+                        <input type="text" name="title" required placeholder="Youth Retreat 2026" class="pyc-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Venue *</label>
+                        <input type="text" name="venue" required placeholder="St. Cecilia Parish Hall" class="pyc-input">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date &amp; Time *</label>
+                            <input type="datetime-local" name="starts_at" required class="pyc-input">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Capacity (Optional)</label>
+                            <input type="number" name="capacity" min="1" placeholder="Unlimited" class="pyc-input">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Optional Event Contribution (GHS)</label>
+                        <input type="text" name="contribution_ghs" placeholder="0.00 (Free) or e.g. 25.00" class="pyc-input font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                        <textarea name="description" rows="3" class="pyc-input"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Event Cover Flyer (Optional)</label>
+                        <input type="file" name="banner_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               class="pyc-input py-2 text-xs file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                    </div>
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                        <button type="button" onclick="document.getElementById('pycCreateEventDrawer').classList.add('hidden');" class="btn-pyc-outline py-2 px-4 text-xs">Cancel</button>
+                        <button type="submit" class="btn-pyc-primary px-6 py-2 text-xs">Create &amp; Publish Event</button>
+                    </div>
+                </form>
+            </div>
         </div>
     @endcan
 
@@ -123,7 +139,7 @@
     <!-- Full Events Register Table -->
     <div class="pyc-card overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100">
-            <h2 class="text-base font-extrabold text-slate-900">PYC Events Register</h2>
+            <h2 class="text-base font-extrabold text-slate-900">CYC Events Register</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200/80 text-sm">

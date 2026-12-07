@@ -1,11 +1,11 @@
 @component('layouts.app', [
     'title' => 'My Profile',
     'heading' => 'My Member Profile & Onboarding Data',
-    'subheading' => 'Review your official St. Cecilia PYC registration details and submit updates across any onboarding field (effected upon Admin / Secretary approval).',
+    'subheading' => 'Review your official St. Cecilia CYC registration details and submit updates across any onboarding field (effected upon Admin / Secretary approval).',
 ])
     @if($member === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">
-            No PYC membership record is currently linked to your portal account. Please contact the General Secretary.
+            No CYC membership record is currently linked to your portal account. Please contact the General Secretary.
         </div>
     @else
         @php
@@ -33,7 +33,12 @@
                     <p class="text-xs text-slate-600">Your current official record remains active until an authorized officer approves this request.</p>
                 </div>
 
-                <form method="POST" action="{{ route('member.profile.change-requests.cancel', $pendingChangeRequest) }}">
+                <form method="POST"
+                      action="{{ route('member.profile.change-requests.cancel', $pendingChangeRequest) }}"
+                      data-swal-confirm="Withdraw your pending profile update request?"
+                      data-swal-title="Withdraw Update Request"
+                      data-swal-confirm-text="Yes, Withdraw"
+                      data-swal-variant="warning">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-amber-400 bg-white px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
@@ -97,7 +102,7 @@
                             @forelse($member->groups as $group)
                                 <span class="px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-semibold">{{ $group->name }}</span>
                             @empty
-                                <span class="text-xs text-sky-200/70">General Parish Youth Council</span>
+                                <span class="text-xs text-sky-200/70">General Church Youth Council</span>
                             @endforelse
                         </div>
                     </div>
@@ -296,7 +301,7 @@
                                 <input type="text" name="participation_frequency" value="{{ $val('participation_frequency', $member->participation_frequency) }}" placeholder="e.g. Very often, regularly, occasionally" class="pyc-input">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred PYC Activities</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred CYC Activities</label>
                                 <input type="text" name="preferred_activities" value="{{ $val('preferred_activities', $member->preferred_activities) }}" placeholder="e.g. Bible study, retreats, sports, social events" class="pyc-input">
                             </div>
                             <div>
@@ -330,7 +335,7 @@
 
                     <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                         <p class="text-[11px] text-slate-500">
-                            Changes take effect on your official PYC membership card once approved by Admin / General Secretary.
+                            Changes take effect on your official CYC membership card once approved by Admin / General Secretary.
                         </p>
                         <button type="submit" class="btn-pyc-primary px-6">
                             Submit Profile Update for Approval

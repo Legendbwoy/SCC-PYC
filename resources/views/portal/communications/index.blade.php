@@ -86,11 +86,11 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Email Subject (optional for SMS)</label>
-                        <input type="text" name="subject" value="SCC-PYC Notification Channel Test" class="pyc-input py-2">
+                        <input type="text" name="subject" value="SCC-CYC Notification Channel Test" class="pyc-input py-2">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Test Message Body</label>
-                        <textarea name="message" rows="2" required class="pyc-input py-2">This is an authorized St. Cecilia PYC notification channel verification test.</textarea>
+                        <textarea name="message" rows="2" required class="pyc-input py-2">This is an authorized St. Cecilia CYC notification channel verification test.</textarea>
                     </div>
                     <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
                         Dispatch Test Notification

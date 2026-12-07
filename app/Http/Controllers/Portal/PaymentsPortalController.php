@@ -15,11 +15,13 @@ use App\Modules\Payments\Services\ReceiptService;
 use App\Support\Security\PycPermission;
 use App\Support\Shared\Money;
 use App\Support\Shared\SystemSettingService;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use InvalidArgumentException;
 
 class PaymentsPortalController extends Controller
 {
@@ -80,6 +82,16 @@ class PaymentsPortalController extends Controller
         $member = Member::query()->findOrFail((int) $validated['member_id']);
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
+        $maxSingleCashPesewas = (int) config('pyc.finance.max_single_cash_pesewas', 100000);
+        if ($maxSingleCashPesewas > 0 && $money->pesewas > $maxSingleCashPesewas) {
+            $maxMoney = Money::fromPesewas($maxSingleCashPesewas, 'GHS');
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the configured {$maxMoney->format()} limit."]);
+        }
+
         $payment = $this->paymentService->recordCashPayment(
             member: $member,
             amountPesewas: $money->pesewas,
@@ -97,11 +109,17 @@ class PaymentsPortalController extends Controller
         /** @var User $approver */
         $approver = $request->user();
 
-        $approved = $this->paymentService->approveCashPayment(
-            payment: $payment,
-            approver: $approver,
-            notes: $request->string('reason')->trim()->toString() ?: null,
-        );
+        try {
+            $approved = $this->paymentService->approveCashPayment(
+                payment: $payment,
+                approver: $approver,
+                notes: $request->string('reason')->trim()->toString() ?: null,
+            );
+        } catch (InvalidArgumentException|DomainException $e) {
+            return redirect()
+                ->back()
+                ->withErrors(['payment' => $e->getMessage().' You may reject this entry if the recorded amount is invalid.']);
+        }
 
         return redirect()
             ->route('payments.index')

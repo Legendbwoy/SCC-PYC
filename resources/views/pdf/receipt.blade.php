@@ -41,11 +41,11 @@
             <tr>
                 <td class="logo-box">
                     @if(!empty($branding['logo_data_uri']))
-                        <img src="{{ $branding['logo_data_uri'] }}" alt="PYC Crest" class="logo-img">
+                        <img src="{{ $branding['logo_data_uri'] }}" alt="CYC Crest" class="logo-img">
                     @endif
                 </td>
                 <td>
-                    <p class="org-title">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }}</p>
+                    <p class="org-title">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }}</p>
                     <p class="parish-sub">{{ $branding['parish_name'] ?? 'St. Cecilia Catholic Church' }} &bull; {{ $branding['tagline'] ?? 'Faith · Service · Leadership' }}</p>
                     <p class="contact-sub">
                         {{ $branding['address'] ?? 'St. Cecilia Catholic Church, Fafraha, Accra' }}
@@ -109,7 +109,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td style="font-weight: bold; color: #0f172a;">Parish Youth Council Contribution</td>
+                    <td style="font-weight: bold; color: #0f172a;">Church Youth Council Contribution</td>
                     <td style="color: #475569;">{{ $receipt->issued_at->format('Y-m') }}</td>
                     <td style="text-align: right; font-weight: bold;">{{ $receipt->amountMoney()->format() }}</td>
                 </tr>
@@ -129,11 +129,11 @@
     <table class="stamp-row">
         <tr>
             <td style="font-size: 10px; color: #475569; width: 65%;">
-                <strong>Stewardship Note:</strong> Thank you for your faithful contribution to the mission and ministry of {{ $branding['short_name'] ?? 'SCC-PYC' }}. This receipt was automatically issued upon server-side verification and double-entry ledger posting.
+                <strong>Stewardship Note:</strong> Thank you for your faithful contribution to the mission and ministry of {{ $branding['short_name'] ?? 'SCC-CYC' }}. This receipt was automatically issued upon server-side verification and double-entry ledger posting.
             </td>
             <td style="text-align: right; width: 35%;">
                 <div class="official-seal">
-                    {{ strtoupper($branding['short_name'] ?? 'SCC-PYC') }} FINANCE SEAL<br>
+                    {{ strtoupper($branding['short_name'] ?? 'SCC-CYC') }} FINANCE SEAL<br>
                     LEDGER POSTED &bull; {{ $receipt->issued_at->timezone('Africa/Accra')->format('Y-m-d') }}
                 </div>
             </td>
@@ -141,7 +141,7 @@
     </table>
 
     <div class="footer">
-        Official Electronic Receipt &bull; {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }} &bull; Verification Code: {{ $verificationDigest ?? 'VERIFIED' }}
+        Official Electronic Receipt &bull; {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} &bull; Verification Code: {{ $verificationDigest ?? 'VERIFIED' }}
     </div>
 </body>
 </html>

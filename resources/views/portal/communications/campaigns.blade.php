@@ -42,12 +42,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700">SMS Body (concise plain text)</label>
-                        <textarea name="sms_body" rows="3" placeholder="SCC-PYC Notice: General meeting this Sunday after 9am Mass..."
+                        <textarea name="sms_body" rows="3" placeholder="SCC-CYC Notice: General meeting this Sunday after 9am Mass..."
                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700">Email Body</label>
-                        <textarea name="email_body" rows="3" placeholder="Dear PYC Member, ..."
+                        <textarea name="email_body" rows="3" placeholder="Dear CYC Member, ..."
                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
                     </div>
                 </div>
@@ -96,9 +96,14 @@
                             <td class="px-5 py-3.5 text-xs">{{ number_format($camp->total_recipients) }}</td>
                             <td class="px-5 py-3.5 text-xs">
                                 @if(in_array($camp->status, ['draft', 'scheduled']) && auth()->user()->can('notifications.cancel'))
-                                    <form method="POST" action="{{ route('communications.campaigns.cancel', $camp) }}">
+                                    <form method="POST"
+                                          action="{{ route('communications.campaigns.cancel', $camp) }}"
+                                          data-swal-confirm="Cancel this scheduled broadcast campaign?"
+                                          data-swal-title="Cancel Campaign"
+                                          data-swal-confirm-text="Yes, Cancel Campaign"
+                                          data-swal-variant="danger">
                                         @csrf
-                                        <button type="submit" class="text-xs font-semibold text-rose-700 hover:text-rose-800 cursor-pointer">Cancel</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-800 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Cancel</span></button>
                                     </form>
                                 @endif
                             </td>

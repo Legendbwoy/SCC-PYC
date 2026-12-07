@@ -3,382 +3,770 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council (PYC)' }}</title>
+    <title>{{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (CYC)' }}</title>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F3F6FB] font-sans antialiased text-slate-900 pb-16 md:pb-0">
+<body class="min-h-screen bg-[#F3F6FB] font-sans antialiased text-slate-900 overflow-x-hidden pb-20 md:pb-0">
 
-    <!-- Hero & Top Navigation -->
-    <header id="home" class="relative overflow-hidden bg-gradient-to-br from-[#081E3F] via-[#0F3163] to-[#1A4E96] text-white">
-        <!-- Atmospheric Light & Parish Church Silhouette -->
-        <div class="pointer-events-none absolute inset-0 opacity-25">
-            <div class="absolute -top-24 right-12 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl"></div>
-            <div class="absolute bottom-0 right-0 h-80 w-[34rem] rounded-full bg-amber-300/20 blur-3xl"></div>
-        </div>
-
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <!-- Navbar -->
-            <nav class="flex items-center justify-between py-5">
-                <a href="{{ route('home') }}" class="focus:outline-none">
-                    <x-pyc-logo variant="dark" subtitle="Parish Youth Council" />
-                </a>
-
-                <div class="hidden md:flex items-center gap-7 text-sm font-medium text-sky-100">
-                    <a href="#home" class="text-white font-semibold hover:text-[#F5C542] transition">Home</a>
-                    <a href="#about" class="hover:text-[#F5C542] transition">About</a>
-                    <a href="#executives" class="hover:text-[#F5C542] transition">Executives</a>
-                    <a href="#events" class="hover:text-[#F5C542] transition">Events</a>
-                    <a href="#gallery" class="hover:text-[#F5C542] transition">Gallery</a>
-                    <a href="#membership" class="hover:text-[#F5C542] transition">Membership</a>
-                    <a href="#support" class="hover:text-[#F5C542] transition">Give</a>
+    <!-- Top Full-Bleed Split Hero & Liturgical Calendar Grid -->
+    <section id="home" class="grid grid-cols-1 lg:grid-cols-12 bg-[#EBF2FA] border-b border-slate-200/80">
+        <!-- Left 8 Columns: Royal Navy Hero with Admin-Configurable Banner -->
+        <div class="lg:col-span-8 relative overflow-hidden bg-gradient-to-br from-[#071B3A] via-[#0F3060] to-[#1A4B90] text-white flex flex-col justify-between min-h-[380px] lg:min-h-[420px]">
+            @if(!empty($pycBranding['hero_image_url']))
+                <img src="{{ $pycBranding['hero_image_url'] }}" alt="{{ $pycBranding['organization_name'] ?? 'CYC' }}"
+                     class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center">
+                <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071B3A]/95 via-[#0B254B]/80 to-[#0F3060]/30"></div>
+            @else
+                <div class="pointer-events-none absolute inset-0 opacity-35">
+                    <div class="absolute -top-20 right-16 h-80 w-80 rounded-full bg-sky-300/35 blur-3xl"></div>
+                    <div class="absolute bottom-0 right-10 h-64 w-96 rounded-full bg-amber-300/25 blur-3xl"></div>
                 </div>
+                <svg viewBox="0 0 640 360" fill="none" xmlns="http://www.w3.org/2000/svg"
+                     class="pointer-events-none absolute right-0 bottom-8 h-72 w-auto opacity-30 hidden sm:block" aria-hidden="true">
+                    <path d="M410 60L355 150H465L410 60Z" fill="#93C5FD"/>
+                    <rect x="406" y="24" width="8" height="40" fill="#F5C542"/>
+                    <rect x="394" y="36" width="32" height="8" fill="#F5C542"/>
+                    <rect x="345" y="150" width="130" height="175" fill="#60A5FA"/>
+                    <path d="M392 220C392 204 428 204 428 220V325H392V220Z" fill="#071B3A"/>
+                    <circle cx="290" cy="245" r="14" fill="#F5C542" fill-opacity="0.8"/>
+                    <circle cx="322" cy="242" r="14" fill="#38BDF8" fill-opacity="0.8"/>
+                    <circle cx="354" cy="246" r="14" fill="#4ADE80" fill-opacity="0.8"/>
+                </svg>
+            @endif
 
-                <div class="flex items-center gap-3">
-                    @auth
-                        <a href="{{ route('dashboard') }}" class="btn-pyc-gold">
-                            Portal Dashboard
-                        </a>
-                    @else
-                        <a href="{{ route('login') }}" class="btn-pyc-gold">
-                            Login
-                        </a>
-                    @endauth
-                </div>
-            </nav>
+            <div class="relative z-10 px-5 sm:px-8 lg:px-10 pt-5 pb-6 space-y-6 flex-1 flex flex-col justify-between">
+                <!-- Navbar -->
+                <nav class="flex flex-wrap items-center justify-between gap-4">
+                    <a href="{{ route('home') }}" class="focus:outline-none">
+                        <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                    </a>
 
-            <!-- Hero Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center pt-6 pb-16 lg:pt-12 lg:pb-24">
-                <div class="lg:col-span-7 space-y-5">
-                    <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-amber-200 ring-1 ring-white/15">
-                        <span>{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</span>
+                    <div class="hidden xl:flex items-center gap-6 text-xs font-semibold text-sky-100/90">
+                        <a href="#home" class="text-white border-b-2 border-[#F5C542] pb-0.5">Home</a>
+                        <a href="#about" class="hover:text-[#F5C542] transition">About</a>
+                        <a href="#ministries" class="hover:text-[#F5C542] transition">Ministries</a>
+                        <a href="#events" class="hover:text-[#F5C542] transition">Events</a>
+                        <a href="#gallery" class="hover:text-[#F5C542] transition">Gallery</a>
+                        <a href="#executives" class="hover:text-[#F5C542] transition">Executives</a>
                     </div>
 
-                    <h1 class="text-4xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight leading-[1.12] text-white">
-                        Parish Youth Council<br>
-                        <span class="text-sky-100">(PYC)</span>
-                    </h1>
+                    <div class="flex items-center gap-2.5">
+                        @auth
+                            <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">
+                                Portal Dashboard
+                            </a>
+                        @else
+                            <a href="{{ route('login') }}"
+                               class="inline-flex items-center justify-center rounded-full border border-white/50 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 transition">
+                                Member Portal Sign In
+                            </a>
+                            <a href="#about" class="btn-pyc-gold px-5 py-2 text-xs">
+                                Join CYC
+                            </a>
+                        @endauth
+                    </div>
+                </nav>
 
-                    <p class="font-serif italic text-xl sm:text-2xl text-amber-200/95 tracking-wide">
+                <!-- Hero Main Copy -->
+                <div class="max-w-2xl space-y-3.5 py-2">
+                    <h1 class="text-3xl sm:text-4xl lg:text-[2.95rem] font-extrabold tracking-tight leading-[1.12] text-white">
                         Faith &bull; Service &bull; Leadership
+                    </h1>
+                    <p class="text-sm sm:text-base text-sky-100/95 leading-relaxed max-w-xl">
+                        Empowering the Youth of {{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church, Fafraha' }} to grow in Christ, serve the liturgy, and lead our community.
                     </p>
-
-                    <p class="max-w-xl text-base sm:text-lg text-sky-100/90 leading-relaxed">
-                        Empowering our youth to grow in faith, serve our parish, and build a vibrant Christ-centered community.
-                    </p>
-
-                    <div class="flex flex-wrap items-center gap-4 pt-2">
-                        <a href="#membership" class="btn-pyc-gold px-7 py-3 text-sm">
-                            Join the PYC
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn-pyc-gold px-6 py-2.5 text-xs sm:text-sm">
+                            Register for Membership
                         </a>
-                        <a href="#about" class="inline-flex items-center justify-center rounded-full border-2 border-white/75 bg-white/5 px-7 py-2.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/15">
-                            Learn More
+                        <a href="#events"
+                           class="inline-flex items-center justify-center rounded-full border border-white/60 bg-white/10 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition">
+                            Explore Upcoming Events
                         </a>
                     </div>
                 </div>
 
-                <!-- Parish Church & PYC Youth Fellowship Visual Card -->
-                <div class="lg:col-span-5">
-                    <div class="relative rounded-3xl bg-gradient-to-b from-sky-200/20 via-white/10 to-[#081E3F]/80 p-3 ring-1 ring-white/20 shadow-2xl backdrop-blur-sm">
-                        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-b from-sky-200 via-amber-100 to-emerald-800 aspect-[4/3]">
-                            @if(!empty($pycBranding['hero_image_url']))
-                                <img src="{{ $pycBranding['hero_image_url'] }}" alt="{{ $pycBranding['organization_name'] ?? 'PYC' }}" class="h-full w-full object-cover">
-                            @else
-                            <svg viewBox="0 0 480 360" fill="none" xmlns="http://www.w3.org/2000/svg" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                                <defs>
-                                    <linearGradient id="heroSky" x1="240" y1="0" x2="240" y2="260" gradientUnits="userSpaceOnUse">
-                                        <stop offset="0%" stop-color="#60A5FA"/>
-                                        <stop offset="55%" stop-color="#DBEAFE"/>
-                                        <stop offset="100%" stop-color="#FEF3C7"/>
-                                    </linearGradient>
-                                </defs>
-                                <rect width="480" height="360" fill="url(#heroSky)"/>
-                                <!-- Soft Clouds -->
-                                <ellipse cx="95" cy="68" rx="52" ry="18" fill="white" fill-opacity="0.7"/>
-                                <ellipse cx="390" cy="58" rx="60" ry="20" fill="white" fill-opacity="0.65"/>
-                                <!-- Greenery -->
-                                <circle cx="72" cy="222" r="48" fill="#15803D"/>
-                                <circle cx="115" cy="232" r="38" fill="#16A34A"/>
-                                <circle cx="412" cy="220" r="50" fill="#15803D"/>
-                                <circle cx="372" cy="232" r="38" fill="#16A34A"/>
-                                <!-- St. Cecilia Parish Church Architecture -->
-                                <path d="M240 62L148 134H332L240 62Z" fill="#92400E"/>
-                                <rect x="160" y="134" width="160" height="110" fill="#FDE68A"/>
-                                <path d="M240 72L168 134H312L240 72Z" fill="#F5DEB3"/>
-                                <!-- Church Steeple Cross -->
-                                <rect x="237" y="28" width="6" height="38" rx="2" fill="#B45309"/>
-                                <rect x="225" y="38" width="30" height="6" rx="2" fill="#B45309"/>
-                                <!-- Rose Window & Arched Entrance -->
-                                <circle cx="240" cy="112" r="14" fill="#1E3A8A" stroke="#92400E" stroke-width="3"/>
-                                <path d="M222 244V194C222 184 258 184 258 194V244H222Z" fill="#78350F"/>
-                                <rect x="182" y="162" width="18" height="34" rx="9" fill="#1E40AF" opacity="0.75"/>
-                                <rect x="280" y="162" width="18" height="34" rx="9" fill="#1E40AF" opacity="0.75"/>
-                                <!-- Lawn -->
-                                <rect y="242" width="480" height="118" fill="#166534"/>
-                                <!-- United PYC Youth Silhouettes in Navy PYC Jerseys -->
-                                @foreach([96, 152, 210, 268, 326, 382] as $idx => $cx)
-                                    <circle cx="{{ $cx }}" cy="{{ 246 - ($idx % 2) * 4 }}" r="16" fill="#3B2314"/>
-                                    <path d="M{{ $cx - 28 }} 360L{{ $cx - 24 }} 274C{{ $cx - 14 }} 265 {{ $cx + 14 }} 265 {{ $cx + 24 }} 274L{{ $cx + 28 }} 360H{{ $cx - 28 }}Z" fill="#0B2545" stroke="#1E40AF" stroke-width="1.5"/>
-                                    <text x="{{ $cx }}" y="308" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800" font-family="sans-serif">PYC</text>
-                                @endforeach
-                                <!-- Arms Around Shoulders -->
-                                <path d="M96 278H382" stroke="#0F2D59" stroke-width="9" stroke-linecap="round"/>
-                            </svg>
-                            @endif
-                        </div>
-                    </div>
+                <!-- Bottom Glass Trust Strip -->
+                <div class="pt-3.5 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] font-semibold text-sky-100/95">
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg class="h-3.5 w-3.5 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                        Unified Youth Register
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg class="h-3.5 w-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                        Transparent Paystack Dues
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg class="h-3.5 w-3.5 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197"/></svg>
+                        10 Active Ministries
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <svg class="h-3.5 w-3.5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                        Mandatory Officer 2FA
+                    </span>
                 </div>
             </div>
         </div>
-    </header>
 
-    <!-- 3-Pillar Feature Strip (Matching Reference Mockup) -->
-    <section id="about" class="relative -mt-8 z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div class="bg-white rounded-2xl shadow-lg ring-1 ring-slate-200/80 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80">
-            <a href="#membership" class="group p-7 text-center hover:bg-sky-50/40 transition rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none">
-                <div class="mx-auto h-12 w-12 rounded-2xl bg-sky-50 text-[#0F2D59] flex items-center justify-center group-hover:scale-105 transition">
-                    <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/>
-                    </svg>
-                </div>
-                <h2 class="mt-3 text-lg font-bold text-[#0F2D59]">Become a Member</h2>
-                <p class="mt-1 text-sm text-slate-600">Join our vibrant parish youth community</p>
-            </a>
+        <!-- Right 4 Columns: Interactive Parish Events & Liturgical Calendar -->
+        <div class="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between bg-gradient-to-b from-[#F5F8FD] to-[#E4EDF8]">
+            @php
+                $calendarPayload = ($calendarEvents ?? collect())->map(function ($ev) {
+                    $local = $ev->starts_at->timezone('Africa/Accra');
+                    $url = auth()->check()
+                        ? (auth()->user()->canAccessEventsAdmin() ? route('events.show', $ev) : route('member.events'))
+                        : route('login');
 
-            <a href="#events" class="group p-7 text-center hover:bg-sky-50/40 transition">
-                <div class="mx-auto h-12 w-12 rounded-2xl bg-emerald-50 text-[#0F2D59] flex items-center justify-center group-hover:scale-105 transition">
-                    <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
-                    </svg>
-                </div>
-                <h2 class="mt-3 text-lg font-bold text-[#0F2D59]">Attend Events</h2>
-                <p class="mt-1 text-sm text-slate-600">Grow together in faith &amp; fellowship</p>
-            </a>
+                    return [
+                        'id' => $ev->id,
+                        'title' => $ev->title,
+                        'date' => $local->format('Y-m-d'),
+                        'dateLabel' => $local->format('D, M j'),
+                        'time' => $local->format('g:i A'),
+                        'venue' => $ev->venue,
+                        'url' => $url,
+                    ];
+                })->values();
+            @endphp
 
-            <a href="#support" class="group p-7 text-center hover:bg-sky-50/40 transition rounded-b-2xl md:rounded-r-2xl md:rounded-bl-none">
-                <div class="mx-auto h-12 w-12 rounded-2xl bg-amber-50 text-[#0F2D59] flex items-center justify-center group-hover:scale-105 transition">
-                    <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/>
-                    </svg>
+            <div class="rounded-2xl bg-white/95 border border-slate-200/80 shadow-xs p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#1E549F]">Parish &amp; Liturgical Calendar</p>
+                        <h2 id="pycCalMonthLabel" class="text-sm sm:text-base font-extrabold text-[#0B2545]">
+                            {{ now('Africa/Accra')->format('F Y') }}
+                        </h2>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="pycCalShift(-1)"
+                                class="h-7 w-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 text-[#0F2D59] flex items-center justify-center cursor-pointer"
+                                aria-label="Previous month">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                        </button>
+                        <button type="button" onclick="pycCalToday()"
+                                class="px-2 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 text-[10px] font-bold text-[#0F2D59] cursor-pointer">
+                            Today
+                        </button>
+                        <button type="button" onclick="pycCalShift(1)"
+                                class="h-7 w-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-sky-50 text-[#0F2D59] flex items-center justify-center cursor-pointer"
+                                aria-label="Next month">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                        </button>
+                    </div>
                 </div>
-                <h2 class="mt-3 text-lg font-bold text-[#0F2D59]">Support the Mission</h2>
-                <p class="mt-1 text-sm text-slate-600">Pay dues, give &amp; make an impact</p>
-            </a>
+
+                <!-- Weekday Header -->
+                <div class="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-400">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+                </div>
+
+                <!-- Calendar Days Grid -->
+                <div id="pycCalGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+                <!-- Selected Day Activities Strip -->
+                <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span id="pycCalSelectedLabel" class="font-extrabold text-[#0B2545]">Activities</span>
+                        @auth
+                            @if(auth()->user()->canAccessEventsAdmin())
+                                <a href="{{ route('events.index') }}" class="font-bold text-[#1E549F] hover:underline">Manage &rarr;</a>
+                            @endif
+                        @endauth
+                    </div>
+                    <div id="pycCalDayEvents" class="space-y-1.5 max-h-24 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <script>
+                (function () {
+                    const events = @json($calendarPayload);
+                    const todayStr = @json(now('Africa/Accra')->format('Y-m-d'));
+                    let viewDate = new Date({{ now('Africa/Accra')->year }}, {{ now('Africa/Accra')->month - 1 }}, 1);
+                    let selectedDate = todayStr;
+
+                    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+                    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+                    function renderDayPanel(dateStr) {
+                        const list = document.getElementById('pycCalDayEvents');
+                        const label = document.getElementById('pycCalSelectedLabel');
+                        const dayEvents = events.filter(e => e.date === dateStr);
+                        label.textContent = dateStr === todayStr ? 'Today (' + dateStr + ')' : 'Activities · ' + dateStr;
+
+                        if (dayEvents.length === 0) {
+                            const nextEv = events.find(e => e.date >= todayStr);
+                            if (nextEv && dateStr === todayStr) {
+                                list.innerHTML = `<a href="${nextEv.url}" class="block rounded-xl bg-sky-50/80 border border-sky-100 px-3 py-2 text-[11px] hover:bg-sky-100/70 transition"><span class="font-bold text-[#0F2D59]">Next: ${nextEv.title}</span><span class="block text-[10px] text-slate-500">${nextEv.dateLabel} • ${nextEv.time} • ${nextEv.venue}</span></a>`;
+                            } else {
+                                list.innerHTML = '<p class="text-[11px] text-slate-400 py-1">No parish youth activities scheduled on this date.</p>';
+                            }
+                            return;
+                        }
+
+                        list.innerHTML = dayEvents.map(ev =>
+                            `<a href="${ev.url}" class="block rounded-xl bg-[#0F2D59] text-white px-3 py-2 text-[11px] hover:bg-[#16407B] transition">
+                                <span class="font-bold text-[#F5C542] block truncate">${ev.title}</span>
+                                <span class="text-[10px] text-sky-100/90">${ev.time} &bull; ${ev.venue}</span>
+                            </a>`
+                        ).join('');
+                    }
+
+                    function renderCalendar() {
+                        const y = viewDate.getFullYear();
+                        const m = viewDate.getMonth();
+                        document.getElementById('pycCalMonthLabel').textContent = monthNames[m] + ' ' + y;
+
+                        const firstDay = new Date(y, m, 1).getDay();
+                        const daysInMonth = new Date(y, m + 1, 0).getDate();
+                        const grid = document.getElementById('pycCalGrid');
+                        grid.innerHTML = '';
+
+                        for (let i = 0; i < firstDay; i++) {
+                            grid.insertAdjacentHTML('beforeend', '<span></span>');
+                        }
+
+                        for (let d = 1; d <= daysInMonth; d++) {
+                            const dateStr = `${y}-${pad(m + 1)}-${pad(d)}`;
+                            const hasEvent = events.some(e => e.date === dateStr);
+                            const isToday = dateStr === todayStr;
+                            const isSelected = dateStr === selectedDate;
+
+                            let cls = 'relative h-8 rounded-lg text-[11px] font-semibold flex flex-col items-center justify-center transition cursor-pointer ';
+                            if (isSelected) {
+                                cls += 'bg-[#0F2D59] text-white font-bold shadow-xs';
+                            } else if (isToday) {
+                                cls += 'bg-[#F5C542]/25 text-[#0B2545] font-extrabold ring-1 ring-[#F5C542]';
+                            } else if (hasEvent) {
+                                cls += 'bg-sky-50 text-[#0F2D59] font-bold hover:bg-sky-100';
+                            } else {
+                                cls += 'text-slate-600 hover:bg-slate-100';
+                            }
+
+                            const dot = hasEvent
+                                ? `<span class="h-1 w-1 rounded-full ${isSelected ? 'bg-[#F5C542]' : 'bg-[#1E549F]'} mt-0.5"></span>`
+                                : '';
+
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = cls;
+                            btn.innerHTML = `<span>${d}</span>${dot}`;
+                            btn.onclick = () => {
+                                selectedDate = dateStr;
+                                renderCalendar();
+                                renderDayPanel(dateStr);
+                            };
+                            grid.appendChild(btn);
+                        }
+                    }
+
+                    window.pycCalShift = function (delta) {
+                        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+                        renderCalendar();
+                    };
+
+                    window.pycCalToday = function () {
+                        const parts = todayStr.split('-');
+                        viewDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
+                        selectedDate = todayStr;
+                        renderCalendar();
+                        renderDayPanel(todayStr);
+                    };
+
+                    renderCalendar();
+                    renderDayPanel(selectedDate);
+                })();
+            </script>
         </div>
     </section>
 
-    <!-- Upcoming Events & Membership Onboarding Section -->
-    <main class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 space-y-14">
-        <section id="events" class="space-y-6">
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">Fellowship &amp; Spiritual Renewal</span>
-                    <h2 class="mt-1 text-2xl font-bold text-[#0B2545]">Upcoming Parish Youth Events</h2>
+    <!-- Main Bento Content -->
+    <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6">
+        <!-- Middle Row: 3 Columns (Events Cards + Ministries Grid + Photo/Video Gallery) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left 4 Columns: Upcoming Parish Events & Liturgical Calendar -->
+            <section id="events" class="lg:col-span-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Upcoming Parish Events &amp; Calendar</h2>
+                    <a href="{{ auth()->check() ? route('member.events') : route('login') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
+                        View All &rarr;
+                    </a>
                 </div>
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="text-sm font-semibold text-[#1E549F] hover:underline">
-                    Sign in to register &rarr;
-                </a>
-            </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @forelse($upcomingEvents as $ev)
-                    <div class="pyc-card p-5 flex gap-4 items-center">
-                        <x-pyc-event-banner :src="$ev->bannerUrl()" :alt="$ev->title" class="h-24 w-24" />
-                        <div class="min-w-0 space-y-1.5">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
-                                Open for Registration
-                            </span>
-                            <h3 class="font-bold text-slate-900 truncate">{{ $ev->title }}</h3>
-                            <p class="text-xs text-slate-500">
-                                {{ $ev->starts_at->timezone('Africa/Accra')->format('D, M j, Y • g:i A') }}
-                            </p>
-                            <p class="text-xs text-slate-600 truncate">{{ $ev->venue }}</p>
-                        </div>
-                    </div>
-                @empty
-                    <div class="pyc-card p-6 md:col-span-3 flex flex-col sm:flex-row items-center gap-6">
-                        <x-pyc-event-banner class="h-28 w-36" />
-                        <div class="space-y-2 text-center sm:text-left">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
-                                Parish Youth Calendar
-                            </span>
-                            <h3 class="text-lg font-bold text-[#0B2545]">Youth Retreats, General Meetings &amp; Outreach</h3>
-                            <p class="text-sm text-slate-600 max-w-2xl">
-                                Sign in to your PYC Member Portal to view upcoming St. Cecilia Parish Youth Council retreats, Bible study fellowships, and register in one click.
-                            </p>
-                        </div>
-                    </div>
-                @endforelse
-            </div>
-        </section>
-
-        <!-- Know Your Executives (KYE) Showcase -->
-        <section id="executives" class="space-y-6">
-            <div class="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">Council Leadership</span>
-                    <h2 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Know Your Executives</h2>
-                    <p class="mt-1 text-sm text-slate-600">
-                        Meet the chaplains and elected youth council officers serving {{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}.
-                    </p>
-                </div>
-                @auth
-                    @if(auth()->user()->isExecutiveOfficer())
-                        <a href="{{ route('admin.executives.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                            Manage Executives &rarr;
-                        </a>
-                    @endif
-                @endauth
-            </div>
-
-            @if(isset($executives) && $executives->isNotEmpty())
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @foreach($executives as $exec)
-                        <div class="pyc-card overflow-hidden group hover:-translate-y-0.5 transition duration-200 flex flex-col">
-                            <div class="relative aspect-[4/3.6] bg-gradient-to-br from-[#081F3F] via-[#0F2D59] to-[#1D56A6] flex items-center justify-center overflow-hidden">
-                                @if($exec->photoUrl())
-                                    <img src="{{ $exec->photoUrl() }}"
-                                         alt="{{ $exec->full_name }} — {{ $exec->position }}"
-                                         class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
-                                @else
-                                    <div class="text-center select-none space-y-2">
-                                        <div class="mx-auto h-20 w-20 rounded-full bg-white/15 ring-2 ring-[#F5C542]/80 flex items-center justify-center text-2xl font-extrabold text-white shadow-md">
-                                            {{ $exec->initials() }}
-                                        </div>
-                                        <p class="text-[11px] font-semibold tracking-wide text-sky-200/85">SCC-PYC</p>
-                                    </div>
-                                @endif
-                                <div class="absolute bottom-3 left-3">
-                                    <span class="inline-block px-3 py-1 rounded-full bg-[#F5C542] text-[#0B2545] text-xs font-extrabold shadow-sm">
-                                        {{ $exec->position }}
-                                    </span>
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
+                    @forelse($upcomingEvents->take(3) as $ev)
+                        <div class="pyc-card-interactive p-3.5 flex flex-col justify-between space-y-2.5">
+                            <div class="space-y-2">
+                                <div class="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-100 px-2.5 py-1 text-[11px] font-bold text-[#0F2D59]">
+                                    <svg class="h-3.5 w-3.5 text-[#1E549F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
+                                    <span>{{ $ev->starts_at->timezone('Africa/Accra')->format('M d') }}</span>
                                 </div>
-                            </div>
-
-                            <div class="p-5 space-y-1.5 flex-1">
-                                <h3 class="text-lg font-extrabold text-[#0B2545]">{{ $exec->full_name }}</h3>
-                                @if($exec->tenure)
-                                    <p class="text-xs font-semibold text-[#1E549F]">{{ $exec->tenure }}</p>
-                                @endif
-                                @if($exec->bio)
-                                    <p class="text-xs text-slate-600 leading-relaxed pt-1">{{ $exec->bio }}</p>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="pyc-card p-8 text-center text-sm text-slate-500">
-                    Executive Council profiles are being updated by the Parish Youth Council Secretariat.
-                </div>
-            @endif
-        </section>
-
-        <!-- Public Event & Fellowship Photo Gallery -->
-        @if(isset($publicGalleryPhotos) && $publicGalleryPhotos->isNotEmpty())
-            <section id="gallery" class="space-y-6">
-                <div class="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">PYC Moments</span>
-                        <h2 class="mt-1 text-2xl font-bold text-[#0B2545]">Event &amp; Fellowship Gallery</h2>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    @foreach($publicGalleryPhotos as $photo)
-                        <div class="pyc-card overflow-hidden group">
-                            <a href="{{ $photo->url() }}" target="_blank" rel="noopener" class="block aspect-[4/3] bg-slate-100 overflow-hidden">
-                                <img src="{{ $photo->url() }}"
-                                     alt="{{ $photo->title ?? $photo->caption ?? 'PYC Gallery' }}"
-                                     class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
-                            </a>
-                            <div class="p-4 space-y-1">
-                                <p class="text-sm font-bold text-slate-900 truncate">
-                                    {{ $photo->title ?: ($photo->event?->title ?: 'St. Cecilia PYC Fellowship') }}
+                                <h3 class="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2">{{ $ev->title }}</h3>
+                                <p class="text-[11px] text-emerald-700 font-medium flex items-center gap-1 truncate">
+                                    <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
+                                    <span class="truncate">{{ $ev->venue }}</span>
                                 </p>
-                                @if($photo->caption)
-                                    <p class="text-xs text-slate-500 line-clamp-2">{{ $photo->caption }}</p>
-                                @endif
                             </div>
+                            <a href="{{ auth()->check() ? route('member.events') : route('login') }}"
+                               class="text-[11px] font-bold text-[#1E549F] hover:underline">
+                                View details &rarr;
+                            </a>
                         </div>
-                    @endforeach
+                    @empty
+                        <div class="sm:col-span-3 pyc-card p-6 text-center text-xs text-slate-500">
+                            No upcoming events scheduled at this moment. Sign in to the CYC Portal to check past events and announcements.
+                        </div>
+                    @endforelse
                 </div>
             </section>
-        @else
-            <div id="gallery" class="sr-only"></div>
-        @endif
 
-        <!-- Membership & Dues Info Grid -->
-        <section id="membership" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="pyc-card p-7 space-y-4">
-                <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0F2D59]">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
-                    </svg>
+            <!-- Center 4 Columns: Active Youth Ministries & Societies Showcase (Dynamic from MemberGroups) -->
+            <section id="ministries" class="lg:col-span-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Active Youth Ministries &amp; Societies</h2>
+                    @auth
+                        @can('members.view')
+                            <a href="{{ route('membership.index') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">Register &rarr;</a>
+                        @endcan
+                    @endauth
                 </div>
-                <h3 class="text-xl font-bold text-[#0B2545]">Official PYC Membership Onboarding</h3>
-                <p class="text-sm text-slate-600 leading-relaxed">
-                    New members register through the official St. Cecilia Parish Youth Council registration form. Once verified by the General Secretary, you receive your official <code class="font-mono font-semibold text-[#0F2D59]">PYC-YYYY-NNNN</code> member number and a single-use portal activation link via SMS and email.
-                </p>
-                <div class="pt-1">
-                    <a href="{{ route('login') }}" class="btn-pyc-primary">
-                        Access Member Portal
-                    </a>
-                </div>
-            </div>
+                @if(isset($ministries) && $ministries->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                        @foreach($ministries as $grp)
+                            @php
+                                $lower = strtolower($grp->name);
+                                $icon = match (true) {
+                                    str_contains($lower, 'choir') || str_contains($lower, 'music') => 'music',
+                                    str_contains($lower, 'knolta') || str_contains($lower, 'altar') => 'shield',
+                                    str_contains($lower, 'lector') || str_contains($lower, 'reader') || str_contains($lower, 'bible') => 'book',
+                                    str_contains($lower, 'media') || str_contains($lower, 'comm') => 'video',
+                                    str_contains($lower, 'usher') || str_contains($lower, 'hosp') => 'badge',
+                                    str_contains($lower, 'sport') || str_contains($lower, 'soccer') => 'sports',
+                                    str_contains($lower, 'cyo') => 'trophy',
+                                    default => 'cap',
+                                };
+                            @endphp
+                            <div class="rounded-xl bg-[#EDF3FA] border border-slate-200/80 p-3 text-center flex flex-col items-center justify-center gap-1.5 hover:bg-white hover:shadow-xs transition">
+                                <span class="h-8 w-8 rounded-xl bg-[#0F2D59] text-white flex items-center justify-center shrink-0">
+                                    @switch($icon)
+                                        @case('music')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m9 9 10.5-3m0 6.553v3.75a2.25 2.25 0 0 1-1.632 2.163l-1.32.377a1.803 1.803 0 1 1-.99-3.467l2.31-.66a2.25 2.25 0 0 0 1.632-2.163Zm0 0V2.25L9 5.25v10.303"/></svg>
+                                            @break
+                                        @case('shield')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                                            @break
+                                        @case('book')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+                                            @break
+                                        @case('video')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+                                            @break
+                                        @case('badge')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
+                                            @break
+                                        @case('sports')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582"/></svg>
+                                            @break
+                                        @case('trophy')
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 0 1-.982-3.172"/></svg>
+                                            @break
+                                        @default
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347"/></svg>
+                                    @endswitch
+                                </span>
+                                <p class="text-[11px] font-bold text-[#0B2545] leading-tight line-clamp-2">{{ $grp->name }}</p>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="pyc-card p-6 text-center text-xs text-slate-500">
+                        Active ministries and societies are managed from the CYC Membership Register.
+                    </div>
+                @endif
+            </section>
 
-            <div id="support" class="pyc-card p-7 space-y-4">
-                <div class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/>
-                    </svg>
+            <!-- Right 4 Columns: Parish & Event Photo/Video Gallery -->
+            <section id="gallery" class="lg:col-span-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Parish &amp; Event Media Gallery</h2>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('gallery') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
+                            Browse All &rarr;
+                        </a>
+                        @auth
+                            @if(auth()->user()->canAccessMediaLibrary())
+                                <a href="{{ route('admin.media.index') }}" class="text-[11px] font-bold text-slate-500 hover:text-[#0F2D59]">Manage</a>
+                            @endif
+                        @endauth
+                    </div>
                 </div>
-                <h3 class="text-xl font-bold text-[#0B2545]">Monthly Youth Dues &amp; Transparent Receipts</h3>
-                <p class="text-sm text-slate-600 leading-relaxed">
-                    Manage your <strong>GHS 10.00</strong> monthly youth dues and parish campaign contributions online via Paystack (Card or Mobile Money) or verified cash collection—with instant <code class="font-mono font-semibold text-[#0F2D59]">PYC-RCT-*</code> official PDF receipts.
-                </p>
-                <div class="pt-1">
-                    <a href="{{ auth()->check() ? route('member.payments') : route('login') }}" class="btn-pyc-outline">
-                        Pay Dues / View Statement
-                    </a>
+
+                @if(isset($publicGalleryPhotos) && $publicGalleryPhotos->isNotEmpty())
+                    <div class="grid grid-cols-2 gap-2.5">
+                        @foreach($publicGalleryPhotos->take(4) as $photo)
+                            <button type="button"
+                                    onclick="pycOpenLandingGallery(@js($photo->url()), @js($photo->embedUrl()), @js($photo->isVideo()), @js($photo->title ?: ($photo->event?->title ?: 'St. Cecilia CYC Gallery')), @js($photo->caption ?? ''))"
+                                    class="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 border border-slate-200/80 shadow-2xs cursor-pointer text-left">
+                                @if($photo->isExternalVideo())
+                                    @if($photo->thumbnailUrl())
+                                        <img src="{{ $photo->thumbnailUrl() }}" alt="{{ $photo->title }}" class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                    @else
+                                        <div class="h-full w-full bg-gradient-to-br from-[#081F3F] to-[#1E549F] flex items-center justify-center text-[11px] font-bold text-sky-200">Video</div>
+                                    @endif
+                                    <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25">
+                                        <span class="h-9 w-9 rounded-full bg-[#F5C542] text-[#081F3F] flex items-center justify-center shadow-md">
+                                            <svg class="h-4 w-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                    </span>
+                                @elseif($photo->isVideo())
+                                    <video src="{{ $photo->url() }}" muted playsinline preload="metadata" class="h-full w-full object-cover group-hover:scale-105 transition duration-300"></video>
+                                    <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25">
+                                        <span class="h-9 w-9 rounded-full bg-white/90 text-[#0F2D59] flex items-center justify-center shadow-md">
+                                            <svg class="h-4 w-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                    </span>
+                                @else
+                                    <img src="{{ $photo->url() }}" alt="{{ $photo->title ?? $photo->caption ?? 'CYC Gallery' }}"
+                                         class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                @endif
+                                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent px-2.5 py-2 opacity-0 group-hover:opacity-100 transition">
+                                    <p class="text-[10px] font-bold text-white truncate">{{ $photo->title ?: ($photo->event?->title ?: 'CYC Moment') }}</p>
+                                </div>
+                            </button>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="grid grid-cols-2 gap-2.5">
+                        @foreach(['Youth Fellowship', 'Liturgical Choir', 'Parish Outreach', 'CYC Sports Day'] as $album)
+                            <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-[#0F2D59]/10 to-[#1E549F]/20 border border-slate-200/80 flex items-center justify-center p-3 text-center">
+                                <span class="text-xs font-bold text-[#0F2D59]">{{ $album }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        </div>
+
+        <!-- Bottom Row: Know Your Executives (KYE with Click-to-Expand Modal) + Deep Navy Footer -->
+        <div id="about" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <!-- Left 8 Columns: Know Your Executives (KYE) -->
+            <section id="executives" class="lg:col-span-8 pyc-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-[#0B2545]">Know Your Executives (KYE)</h2>
+                        <p class="text-[11px] text-slate-500">Click any executive card to view full profile &amp; portfolio.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        @if(isset($executives) && $executives->count() > 5)
+                            <button type="button"
+                                    onclick="document.getElementById('pycAllKyeModal').classList.remove('hidden');"
+                                    class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                View All ({{ $executives->count() }}) &rarr;
+                            </button>
+                        @endif
+                        @auth
+                            @if(auth()->user()->isExecutiveOfficer())
+                                <a href="{{ route('admin.executives.index') }}" class="text-xs font-bold text-slate-500 hover:text-[#0F2D59]">
+                                    Manage
+                                </a>
+                            @endif
+                        @endauth
+                    </div>
                 </div>
-            </div>
-        </section>
+
+                @if(isset($executives) && $executives->isNotEmpty())
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                        @foreach($executives->take(5) as $exec)
+                            <button type="button"
+                                    onclick="pycOpenKyeModal(@js($exec->full_name), @js($exec->position), @js($exec->tenure ?? '2025–2027'), @js($exec->bio ?? 'Serving the St. Cecilia Church Youth Council with faith, dedication, and servant leadership.'), @js($exec->photoUrl()), @js($exec->initials()))"
+                                    class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-center flex flex-col items-center justify-between hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer group">
+                                <div class="space-y-2 flex flex-col items-center">
+                                    <div class="h-16 w-16 rounded-full bg-gradient-to-br from-[#081F3F] to-[#1D56A6] p-0.5 shadow-sm group-hover:ring-2 group-hover:ring-[#F5C542] transition">
+                                        @if($exec->photoUrl())
+                                            <img src="{{ $exec->photoUrl() }}" alt="{{ $exec->full_name }}" class="h-full w-full rounded-full object-cover">
+                                        @else
+                                            <div class="h-full w-full rounded-full bg-[#0F2D59] flex items-center justify-center text-sm font-extrabold text-[#F5C542]">
+                                                {{ $exec->initials() }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <p class="text-[10px] font-bold text-slate-500 leading-tight">{{ $exec->position }}</p>
+                                    <h3 class="text-xs font-extrabold text-[#0B2545] leading-snug">{{ $exec->full_name }}</h3>
+                                </div>
+                                <p class="mt-2 text-[10px] font-semibold text-[#1E549F]">{{ $exec->tenure ?? '2025–2027' }}</p>
+                            </button>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="py-8 text-center text-xs text-slate-500">
+                        Executive Council profiles are being updated by the Church Youth Council Secretariat.
+                    </div>
+                @endif
+            </section>
+
+            <!-- Right 4 Columns: Deep Navy Footer Card (Matching Reference Template) -->
+            <footer id="contact" class="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#081E3F] to-[#0F2D59] text-white p-6 flex flex-col justify-between shadow-lg">
+                <div class="grid grid-cols-2 gap-4 items-start">
+                    <div class="space-y-3">
+                        <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                        <div class="text-xs text-sky-100/85 space-y-1">
+                            <p class="font-bold text-white">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</p>
+                            <p>{{ $pycBranding['address'] ?? 'Fafraha, Accra' }}</p>
+                            @if(!empty($pycBranding['contact_phone']))
+                                <p class="font-mono text-[11px] text-sky-100/90">{{ $pycBranding['contact_phone'] }}</p>
+                            @endif
+                            @if(!empty($pycBranding['contact_email']))
+                                <p class="text-[11px] text-sky-100/90 truncate">{{ $pycBranding['contact_email'] }}</p>
+                            @endif
+                            <p class="text-[11px] text-amber-200/90 pt-1">
+                                {{ $pycBranding['meeting_time'] ?: 'Sundays • 1:15 PM' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 text-xs">
+                        <p class="font-bold text-[#F5C542] uppercase tracking-wider text-[10px]">Quick Portal</p>
+                        <ul class="space-y-1.5 text-sky-100/90 font-medium">
+                            <li><a href="{{ route('login') }}" class="hover:text-[#F5C542] transition">Sign In</a></li>
+                            <li><a href="#ministries" class="hover:text-[#F5C542] transition">Ministries</a></li>
+                            <li><a href="#events" class="hover:text-[#F5C542] transition">Events</a></li>
+                            <li><a href="{{ route('gallery') }}" class="hover:text-[#F5C542] transition">Media Gallery</a></li>
+                            <li><a href="#executives" class="hover:text-[#F5C542] transition">Executives</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="mt-5 pt-3 border-t border-white/10 text-[11px] text-sky-200/70 flex items-center justify-between">
+                    <span>&copy; {{ date('Y') }} CYC Church Youth Council</span>
+                    <span>{{ $pycBranding['currency'] ?? 'GHS' }}</span>
+                </div>
+            </footer>
+        </div>
     </main>
 
-    <!-- Deep Navy Footer Strip (Matching Reference Mockup) -->
-    <footer id="contact" class="bg-[#081E3F] text-sky-100/90 py-6 border-t border-white/10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <p class="font-semibold text-white">
-                {{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Parish Youth Council' }}
-                <span class="mx-2 text-sky-300/50">|</span>
-                <span class="text-sky-200 font-normal">United in Christ, empowered to serve</span>
-            </p>
-            <p class="text-sky-200/80">
-                {{ $pycBranding['address'] ?? 'St. Cecilia Catholic Church, Accra' }} &bull; {{ $pycBranding['currency'] ?? 'GHS' }}
-            </p>
-        </div>
-    </footer>
+    <!-- Admin-Maintained Contact & Social Media Footer Bar -->
+    <section class="bg-[#071933] text-sky-100 border-t border-white/10">
+        <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2">
+                @if(!empty($pycBranding['address']))
+                    <span class="inline-flex items-center gap-1.5 text-sky-100/90">
+                        <svg class="h-3.5 w-3.5 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"/></svg>
+                        <span>{{ $pycBranding['address'] }}</span>
+                    </span>
+                @endif
+                @if(!empty($pycBranding['contact_phone']))
+                    <a href="tel:{{ preg_replace('/\s+/', '', $pycBranding['contact_phone']) }}" class="inline-flex items-center gap-1.5 text-sky-100/90 hover:text-[#F5C542] transition">
+                        <svg class="h-3.5 w-3.5 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"/></svg>
+                        <span class="font-mono">{{ $pycBranding['contact_phone'] }}</span>
+                    </a>
+                @endif
+                @if(!empty($pycBranding['contact_email']))
+                    <a href="mailto:{{ $pycBranding['contact_email'] }}" class="inline-flex items-center gap-1.5 text-sky-100/90 hover:text-[#F5C542] transition">
+                        <svg class="h-3.5 w-3.5 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
+                        <span>{{ $pycBranding['contact_email'] }}</span>
+                    </a>
+                @endif
+            </div>
 
-    <!-- Mobile Sticky Bottom Tab Bar (Matching Phone Mockup) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 flex items-center justify-around text-[11px] font-semibold text-slate-500">
-        <a href="#home" class="flex flex-col items-center gap-0.5 text-[#0F2D59]">
+            @php
+                $socialLinks = array_filter([
+                    'Facebook' => $pycBranding['facebook_url'] ?? '',
+                    'Instagram' => $pycBranding['instagram_url'] ?? '',
+                    'YouTube' => $pycBranding['youtube_url'] ?? '',
+                    'TikTok' => $pycBranding['tiktok_url'] ?? '',
+                    'X' => $pycBranding['x_url'] ?? '',
+                ], fn ($url) => !empty($url));
+            @endphp
+
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                @forelse($socialLinks as $platform => $socialUrl)
+                    <a href="{{ $socialUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-[#F5C542] hover:text-[#081F3F] px-3 py-1 text-[11px] font-bold text-white transition">
+                        <span>{{ $platform }}</span>
+                    </a>
+                @empty
+                    <span class="text-[11px] text-sky-300/70">Follow {{ $pycBranding['short_name'] ?? 'SCC-CYC' }} on parish channels</span>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    <!-- KYE Detail Modal -->
+    <div id="pycKyeModal"
+         onclick="if (event.target === this) this.classList.add('hidden');"
+         class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div class="max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-gradient-to-r from-[#081F3F] to-[#16407B] px-6 py-5 flex items-center justify-between text-white">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#F5C542]">Know Your Executives (KYE)</span>
+                <button type="button" onclick="document.getElementById('pycKyeModal').classList.add('hidden');"
+                        class="rounded-lg p-1 text-sky-200 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close modal">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 sm:p-7 flex flex-col items-center text-center space-y-4">
+                <div class="h-32 w-32 rounded-full bg-gradient-to-br from-[#081F3F] to-[#F5C542] p-1 shadow-lg">
+                    <img id="pycKyeImg" src="" alt="" class="h-full w-full rounded-full object-cover hidden">
+                    <div id="pycKyeInitials" class="h-full w-full rounded-full bg-[#0F2D59] flex items-center justify-center text-3xl font-extrabold text-[#F5C542]"></div>
+                </div>
+                <div class="space-y-1">
+                    <span id="pycKyePosition" class="inline-block px-3 py-1 rounded-full bg-[#F5C542]/25 text-[#0B2545] text-xs font-extrabold"></span>
+                    <h3 id="pycKyeName" class="text-xl font-extrabold text-[#0B2545] pt-1"></h3>
+                    <p id="pycKyeTenure" class="text-xs font-semibold text-[#1E549F]"></p>
+                </div>
+                <p id="pycKyeBio" class="text-sm text-slate-600 leading-relaxed"></p>
+                <button type="button" onclick="document.getElementById('pycKyeModal').classList.add('hidden');"
+                        class="btn-pyc-primary px-6 py-2 text-xs">
+                    Close Profile
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Executives (KYE) Directory Modal -->
+    @if(isset($executives) && $executives->count() > 5)
+        <div id="pycAllKyeModal"
+             onclick="if (event.target === this) this.classList.add('hidden');"
+             class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs p-4 flex items-center justify-center">
+            <div class="max-w-4xl w-full max-h-[85vh] bg-white rounded-3xl overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+                <div class="bg-gradient-to-r from-[#081F3F] to-[#16407B] px-6 py-4 flex items-center justify-between text-white shrink-0">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#F5C542]">Council Directory</span>
+                        <h3 class="text-base font-extrabold">All Know Your Executives (KYE)</h3>
+                    </div>
+                    <button type="button" onclick="document.getElementById('pycAllKyeModal').classList.add('hidden');"
+                            class="rounded-lg p-1 text-sky-200 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                    @foreach($executives as $exec)
+                        <button type="button"
+                                onclick="document.getElementById('pycAllKyeModal').classList.add('hidden'); pycOpenKyeModal(@js($exec->full_name), @js($exec->position), @js($exec->tenure ?? '2025–2027'), @js($exec->bio ?? 'Serving the St. Cecilia Church Youth Council with faith, dedication, and servant leadership.'), @js($exec->photoUrl()), @js($exec->initials()))"
+                                class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-center flex flex-col items-center justify-between hover:bg-white hover:shadow-md transition cursor-pointer">
+                            <div class="space-y-2 flex flex-col items-center">
+                                <div class="h-16 w-16 rounded-full bg-gradient-to-br from-[#081F3F] to-[#1D56A6] p-0.5 shadow-sm">
+                                    @if($exec->photoUrl())
+                                        <img src="{{ $exec->photoUrl() }}" alt="{{ $exec->full_name }}" class="h-full w-full rounded-full object-cover">
+                                    @else
+                                        <div class="h-full w-full rounded-full bg-[#0F2D59] flex items-center justify-center text-sm font-extrabold text-[#F5C542]">
+                                            {{ $exec->initials() }}
+                                        </div>
+                                    @endif
+                                </div>
+                                <p class="text-[10px] font-bold text-slate-500 leading-tight">{{ $exec->position }}</p>
+                                <h4 class="text-xs font-extrabold text-[#0B2545] leading-snug">{{ $exec->full_name }}</h4>
+                            </div>
+                            <p class="mt-2 text-[10px] font-semibold text-[#1E549F]">{{ $exec->tenure ?? '2025–2027' }}</p>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Landing Media Lightbox Modal (Photos, Videos & External Embeds) -->
+    <div id="pycLandingGalleryModal"
+         onclick="if (event.target === this) pycCloseLandingGallery();"
+         class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div class="max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
+            <div class="bg-slate-950 flex items-center justify-center max-h-[75vh]">
+                <img id="pycLandingGalleryImg" src="" alt="" class="max-h-[75vh] w-auto object-contain hidden">
+                <video id="pycLandingGalleryVideo" src="" controls class="max-h-[75vh] w-full hidden"></video>
+                <iframe id="pycLandingGalleryFrame" src="" class="w-full aspect-video hidden" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+            </div>
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h3 id="pycLandingGalleryTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
+                    <p id="pycLandingGalleryCaption" class="text-xs text-slate-500 truncate"></p>
+                </div>
+                <button type="button" onclick="pycCloseLandingGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function pycOpenKyeModal(name, position, tenure, bio, photoUrl, initials) {
+            document.getElementById('pycKyeName').textContent = name;
+            document.getElementById('pycKyePosition').textContent = position;
+            document.getElementById('pycKyeTenure').textContent = 'Tenure: ' + tenure;
+            document.getElementById('pycKyeBio').textContent = bio;
+
+            const img = document.getElementById('pycKyeImg');
+            const initEl = document.getElementById('pycKyeInitials');
+            if (photoUrl) {
+                img.src = photoUrl;
+                img.alt = name;
+                img.classList.remove('hidden');
+                initEl.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                initEl.textContent = initials;
+                initEl.classList.remove('hidden');
+            }
+            document.getElementById('pycKyeModal').classList.remove('hidden');
+        }
+
+        function pycOpenLandingGallery(url, embedUrl, isVideo, title, caption) {
+            const img = document.getElementById('pycLandingGalleryImg');
+            const vid = document.getElementById('pycLandingGalleryVideo');
+            const frame = document.getElementById('pycLandingGalleryFrame');
+            document.getElementById('pycLandingGalleryTitle').textContent = title;
+            document.getElementById('pycLandingGalleryCaption').textContent = caption;
+
+            img.classList.add('hidden'); img.src = '';
+            vid.pause(); vid.classList.add('hidden'); vid.src = '';
+            frame.classList.add('hidden'); frame.src = '';
+
+            if (embedUrl) {
+                frame.src = embedUrl;
+                frame.classList.remove('hidden');
+            } else if (isVideo) {
+                vid.src = url;
+                vid.classList.remove('hidden');
+            } else {
+                img.src = url;
+                img.classList.remove('hidden');
+            }
+            document.getElementById('pycLandingGalleryModal').classList.remove('hidden');
+        }
+
+        function pycCloseLandingGallery() {
+            const vid = document.getElementById('pycLandingGalleryVideo');
+            const frame = document.getElementById('pycLandingGalleryFrame');
+            if (vid) vid.pause();
+            if (frame) frame.src = '';
+            document.getElementById('pycLandingGalleryModal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('pycKyeModal')?.classList.add('hidden');
+                document.getElementById('pycAllKyeModal')?.classList.add('hidden');
+                pycCloseLandingGallery();
+            }
+        });
+    </script>
+
+    <!-- Mobile Sticky Bottom Tab Bar -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#081F3F] border-t border-white/10 px-4 py-2 flex items-center justify-around text-[11px] font-semibold text-sky-200/80">
+        <a href="#home" class="flex flex-col items-center gap-0.5 text-[#F5C542]">
             <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z"/><path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/></svg>
             <span>Home</span>
         </a>
-        <a href="#events" class="flex flex-col items-center gap-0.5 hover:text-[#0F2D59]">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+        <a href="#events" class="flex flex-col items-center gap-0.5 hover:text-[#F5C542]">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
             <span>Events</span>
         </a>
-        <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex flex-col items-center gap-0.5 hover:text-[#0F2D59]">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+        <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="flex flex-col items-center gap-0.5 hover:text-[#F5C542]">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
             <span>{{ auth()->check() ? 'Portal' : 'Login' }}</span>
         </a>
-        <a href="#membership" class="flex flex-col items-center gap-0.5 hover:text-[#0F2D59]">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
-            <span>More</span>
+        <a href="#executives" class="flex flex-col items-center gap-0.5 hover:text-[#F5C542]">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719"/></svg>
+            <span>Executives</span>
         </a>
     </nav>
 </body>

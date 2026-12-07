@@ -66,7 +66,7 @@ class MediaAndEventGalleryTest extends TestCase
         // Public homepage renders the featured gallery photo
         $this->get('/')
             ->assertOk()
-            ->assertSee('Event &amp; Fellowship Gallery', false)
+            ->assertSee('Parish &amp; Event Media Gallery', false)
             ->assertSee('Retreat Worship');
 
         // Event banner upload & removal

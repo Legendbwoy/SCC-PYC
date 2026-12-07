@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Parish Youth Events',
     'heading' => 'Parish Youth Events',
-    'subheading' => 'Register for St. Cecilia Parish Youth Council retreats, fellowships, and outreach programs.',
+    'subheading' => 'Register for St. Cecilia Church Youth Council retreats, fellowships, and outreach programs.',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         @forelse($events as $ev)
@@ -40,18 +40,30 @@
                             @if($isRegistered)
                                 <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">&check; Seat Confirmed</span>
                                 @if($ev->allow_cancellation && $myReg->status === 'registered')
-                                    <form method="POST" action="{{ route('member.events.cancel', $ev) }}">
+                                    <form method="POST"
+                                          action="{{ route('member.events.cancel', $ev) }}"
+                                          data-swal-confirm="Cancel your registration for {{ $ev->title }}?"
+                                          data-swal-title="Cancel Event Registration"
+                                          data-swal-confirm-text="Yes, Cancel Registration"
+                                          data-swal-variant="danger">
                                         @csrf
-                                        <button type="submit" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">
-                                            Cancel Registration
+                                        <button type="submit" class="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:underline cursor-pointer">
+                                            <x-pyc-icon name="x" />
+                                            <span>Cancel Registration</span>
                                         </button>
                                     </form>
                                 @endif
                             @elseif($ev->allow_registration && $member)
-                                <form method="POST" action="{{ route('member.events.register', $ev) }}">
+                                <form method="POST"
+                                      action="{{ route('member.events.register', $ev) }}"
+                                      data-swal-confirm="Confirm your registration for {{ $ev->title }}?"
+                                      data-swal-title="Register for Event"
+                                      data-swal-confirm-text="Yes, Register Now"
+                                      data-swal-variant="approve">
                                     @csrf
                                     <button type="submit" class="btn-pyc-green px-6 py-2">
-                                        Register Now
+                                        <x-pyc-icon name="check" />
+                                        <span>Register Now</span>
                                     </button>
                                 </form>
                             @endif

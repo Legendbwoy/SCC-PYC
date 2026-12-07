@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Google Forms Sync',
     'heading' => 'Google Forms / Sheets Synchronization Console',
-    'subheading' => 'Idempotent import of Google Form membership submissions into pending PYC applications.',
+    'subheading' => 'Idempotent import of Google Form membership submissions into pending CYC applications.',
 ])
     @include('portal.membership.partials.nav')
 

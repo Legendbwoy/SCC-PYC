@@ -49,8 +49,8 @@
                                         @if($reg->status !== 'cancelled' && auth()->user()->can('members.update'))
                                             <form method="POST" action="{{ route('events.attendance', $reg) }}" class="inline-flex gap-1.5">
                                                 @csrf
-                                                <button type="submit" name="attended" value="1" class="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white hover:bg-emerald-700 cursor-pointer">Present</button>
-                                                <button type="submit" name="attended" value="0" class="rounded-lg bg-slate-200 px-3 py-1 font-bold text-slate-700 hover:bg-slate-300 cursor-pointer">Absent</button>
+                                                <button type="submit" name="attended" value="1" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" class="h-3 w-3" /><span>Present</span></button>
+                                                <button type="submit" name="attended" value="0" class="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-3 py-1 font-bold text-slate-700 hover:bg-slate-300 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Absent</span></button>
                                             </form>
                                         @endif
                                     </td>
@@ -120,7 +120,12 @@
                                 <div class="p-2.5 flex items-center justify-between gap-2 text-[11px]">
                                     <span class="text-slate-600 truncate">{{ $photo->caption ?: ($photo->title ?: 'Event Photo') }}</span>
                                     @if($canManageEventGallery)
-                                        <form method="POST" action="{{ route('admin.media.gallery.destroy', $photo) }}">
+                                        <form method="POST"
+                                              action="{{ route('admin.media.gallery.destroy', $photo) }}"
+                                              data-swal-confirm="Permanently delete this event photo from the gallery?"
+                                              data-swal-title="Delete Event Photo"
+                                              data-swal-confirm-text="Yes, Delete Photo"
+                                              data-swal-variant="danger">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
@@ -160,7 +165,12 @@
                     </form>
 
                     @if($event->banner_image_path)
-                        <form method="POST" action="{{ route('events.banner.destroy', $event) }}">
+                        <form method="POST"
+                              action="{{ route('events.banner.destroy', $event) }}"
+                              data-swal-confirm="Remove the flyer image for {{ $event->title }}?"
+                              data-swal-title="Remove Event Flyer"
+                              data-swal-confirm-text="Yes, Remove Flyer"
+                              data-swal-variant="danger">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="w-full rounded-xl border border-rose-200 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
@@ -175,25 +185,43 @@
                 @can('notifications.send')
                     <div class="pyc-card p-5 space-y-3">
                         <h3 class="text-sm font-extrabold text-slate-900">Event Communications</h3>
-                        <form method="POST" action="{{ route('events.announce', $event) }}">
+                        <form method="POST"
+                              action="{{ route('events.announce', $event) }}"
+                              data-swal-confirm="Broadcast an announcement for {{ $event->title }} to active members?"
+                              data-swal-title="Broadcast Event Announcement"
+                              data-swal-confirm-text="Yes, Broadcast"
+                              data-swal-variant="primary">
                             @csrf
                             <button type="submit" class="btn-pyc-primary w-full text-xs">
-                                Broadcast Event Announcement
+                                <x-pyc-icon name="megaphone" />
+                                <span>Broadcast Event Announcement</span>
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('events.remind', $event) }}">
+                        <form method="POST"
+                              action="{{ route('events.remind', $event) }}"
+                              data-swal-confirm="Send event reminder to all registered members for {{ $event->title }}?"
+                              data-swal-title="Send Event Reminder"
+                              data-swal-confirm-text="Yes, Send Reminder"
+                              data-swal-variant="primary">
                             @csrf
                             <button type="submit" class="btn-pyc-outline w-full text-xs">
-                                Send Reminder to Registered Members
+                                <x-pyc-icon name="bell" />
+                                <span>Send Reminder to Registered Members</span>
                             </button>
                         </form>
                     </div>
 
                     <div class="pyc-card p-5 space-y-2.5">
                         <h3 class="text-sm font-extrabold text-rose-800">Cancel Event</h3>
-                        <form method="POST" action="{{ route('events.cancel', $event) }}" class="space-y-2.5">
+                        <form method="POST"
+                              action="{{ route('events.cancel', $event) }}"
+                              class="space-y-2.5"
+                              data-swal-reject="true"
+                              data-swal-title="Cancel Event"
+                              data-swal-text="Provide a reason for cancelling {{ $event->title }}. Registered members will be notified."
+                              data-swal-confirm-text="Yes, Cancel Event">
                             @csrf
-                            <input type="text" name="reason" required placeholder="Cancellation reason..." class="pyc-input text-xs py-2">
+                            <input type="text" name="reason" placeholder="Cancellation reason..." class="pyc-input text-xs py-2">
                             <button type="submit" class="w-full rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
                                 Cancel Event &amp; Notify
                             </button>

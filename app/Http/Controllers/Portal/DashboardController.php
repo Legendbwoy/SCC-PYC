@@ -10,8 +10,10 @@ use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Contributions\Services\OutstandingBalanceService;
 use App\Modules\Events\Models\EventRegistration;
 use App\Modules\Events\Models\PycEvent;
+use App\Modules\Expenses\Models\Expense;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberGroup;
+use App\Modules\Notifications\Models\NotificationPreference;
 use App\Modules\Payments\Models\Payment;
 use App\Support\Audit\Models\AuditLog;
 use App\Support\Security\PycPermission;
@@ -70,6 +72,18 @@ class DashboardController extends Controller
                 : collect();
 
             $unreadNotificationsCount = $user->unreadNotifications()->count();
+            $notificationPreference = NotificationPreference::query()->firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'sms_enabled' => true,
+                    'email_enabled' => true,
+                    'in_app_enabled' => true,
+                    'category_preferences' => [
+                        'events' => true,
+                        'announcements' => true,
+                    ],
+                ]
+            );
 
             return view('portal.member-dashboard', [
                 'user' => $user,
@@ -81,6 +95,7 @@ class DashboardController extends Controller
                 'recentPayments' => $recentPayments,
                 'recentRegistrations' => $recentRegistrations,
                 'unreadNotificationsCount' => $unreadNotificationsCount,
+                'notificationPreference' => $notificationPreference,
             ]);
         }
 
@@ -102,6 +117,29 @@ class DashboardController extends Controller
         $pendingCashCount = Payment::query()
             ->where('approval_status', 'pending_approval')
             ->count();
+
+        $pendingCashItems = $user->can(PycPermission::PaymentsView->value)
+            ? Payment::query()
+                ->with(['member', 'recorder'])
+                ->where('approval_status', 'pending_approval')
+                ->latest('created_at')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $pendingExpenseItems = $user->can(PycPermission::ExpensesView->value)
+            ? Expense::query()
+                ->with(['category', 'submitter'])
+                ->whereIn('status', ['submitted', 'approved'])
+                ->latest('created_at')
+                ->limit(5)
+                ->get()
+            : collect();
+
+        $paystackNetPesewas = (int) Payment::query()
+            ->where('payment_status', 'posted')
+            ->where('method', 'paystack')
+            ->sum('amount_pesewas');
 
         $recentApplications = $user->can(PycPermission::MembersView->value)
             ? Member::query()
@@ -153,6 +191,9 @@ class DashboardController extends Controller
             'duesTotals' => $duesTotals,
             'totalReceipts' => Money::fromPesewas($totalPostedPesewas, $currency),
             'thisMonthReceipts' => Money::fromPesewas($thisMonthDuesPesewas, $currency),
+            'paystackNetReceipts' => Money::fromPesewas($paystackNetPesewas, $currency),
+            'pendingCashItems' => $pendingCashItems,
+            'pendingExpenseItems' => $pendingExpenseItems,
             'stats' => [
                 'active_members' => Member::query()->where('status', 'active')->count(),
                 'pending_members' => Member::query()->where('status', 'pending')->count(),

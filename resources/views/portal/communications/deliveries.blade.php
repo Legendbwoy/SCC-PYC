@@ -67,10 +67,16 @@
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap text-xs">
                                 @if(in_array($delivery->status, ['failed', 'retrying', 'unknown']) && auth()->user()->can('notifications.retry_failed'))
-                                    <form method="POST" action="{{ route('communications.deliveries.retry', $delivery) }}">
+                                    <form method="POST"
+                                          action="{{ route('communications.deliveries.retry', $delivery) }}"
+                                          data-swal-confirm="Retry sending this notification delivery?"
+                                          data-swal-title="Retry Notification Delivery"
+                                          data-swal-confirm-text="Yes, Retry Now"
+                                          data-swal-variant="primary">
                                         @csrf
-                                        <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
-                                            Retry
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
+                                            <x-pyc-icon name="refresh" />
+                                            <span>Retry</span>
                                         </button>
                                     </form>
                                 @endif

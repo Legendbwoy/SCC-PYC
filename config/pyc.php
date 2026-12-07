@@ -9,8 +9,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'organization' => [
-        'name' => env('PYC_ORG_NAME', 'St. Cecilia Catholic Church — Parish Youth Council'),
-        'short_name' => env('PYC_ORG_SHORT_NAME', 'SCC-PYC'),
+        'name' => env('PYC_ORG_NAME', 'St. Cecilia Catholic Church — Church Youth Council'),
+        'short_name' => env('PYC_ORG_SHORT_NAME', 'SCC-CYC'),
         'parish_name' => env('PYC_PARISH_NAME', 'St. Cecilia Catholic Church'),
         'scope' => 'single_parish',
         'currency' => env('PYC_CURRENCY', 'GHS'),
@@ -107,6 +107,7 @@ return [
         'allow_advance_payments' => true,
         'financial_year' => 'calendar',
         'financial_deletion_allowed' => false,
+        'max_single_cash_pesewas' => (int) env('PYC_MAX_SINGLE_CASH_PESEWAS', 100000),
     ],
 
     /*

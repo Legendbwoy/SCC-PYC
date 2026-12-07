@@ -57,25 +57,39 @@
         </div>
     @elseif($isFinanceView)
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="pyc-kpi-green">
-                <p class="text-xs font-medium text-slate-500">Total Posted Receipts</p>
-                <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $totalReceipts->format() }}</p>
-                <p class="mt-1 text-xs font-semibold text-emerald-700">&uarr; Cash &amp; Paystack</p>
+            <div class="pyc-card p-5 flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold text-slate-500">1) Total Collections</p>
+                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $totalReceipts->format() }}</p>
+                    <p class="mt-1 text-xs font-semibold text-emerald-700">&uarr; Cash &amp; Paystack</p>
+                </div>
+                <svg class="h-10 w-20 text-emerald-500 shrink-0" viewBox="0 0 80 36" fill="none"><path d="M2 30 C14 26, 20 18, 30 22 C40 26, 48 10, 58 14 C66 17, 72 6, 78 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             </div>
-            <div class="pyc-kpi-blue">
-                <p class="text-xs font-medium text-slate-500">Monthly Dues Collected</p>
-                <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $duesTotals['collected']->format() }}</p>
-                <p class="mt-1 text-xs font-semibold text-blue-700">Rate: {{ $monthlyDues->format() }} / month</p>
+            <div class="pyc-card p-5 flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold text-slate-500">2) Monthly Dues Collected</p>
+                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $duesTotals['collected']->format() }}</p>
+                    <p class="mt-1 text-xs font-semibold text-blue-700">Rate: {{ $monthlyDues->format() }} / mo</p>
+                </div>
+                <svg class="h-10 w-20 text-[#1E549F] shrink-0" viewBox="0 0 80 36" fill="none"><path d="M2 28 C16 24, 24 26, 36 18 C46 12, 56 16, 66 8 C72 5, 75 6, 78 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             </div>
-            <div class="pyc-kpi-purple">
-                <p class="text-xs font-medium text-slate-500">Outstanding Arrears</p>
-                <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $duesTotals['outstanding']->format() }}</p>
-                <p class="mt-1 text-xs font-semibold text-rose-600">Operational receivables</p>
+            <div class="pyc-card p-5 flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold text-slate-500">3) Paystack Net Settlements</p>
+                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $paystackNetReceipts->format() }}</p>
+                    <p class="mt-1 text-xs font-semibold text-emerald-700">&uarr; Online MoMo &amp; Card</p>
+                </div>
+                <svg class="h-10 w-20 text-emerald-500 shrink-0" viewBox="0 0 80 36" fill="none"><path d="M2 30 C12 28, 22 20, 32 22 C42 24, 52 12, 62 14 C70 15, 74 8, 78 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             </div>
-            <div class="pyc-kpi-amber">
-                <p class="text-xs font-medium text-slate-500">Awaiting Cash Approval</p>
-                <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($stats['pending_cash_approvals']) }}</p>
-                <p class="mt-1 text-xs font-semibold text-amber-700">Maker-checker queue</p>
+            <div class="pyc-card p-5 flex items-end justify-between gap-3">
+                <div>
+                    <p class="text-xs font-bold text-slate-500">4) Outstanding Arrears</p>
+                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $duesTotals['outstanding']->format() }}</p>
+                    <p class="mt-1 text-xs font-semibold {{ $stats['pending_cash_approvals'] > 0 ? 'text-amber-700' : 'text-rose-600' }}">
+                        {{ $stats['pending_cash_approvals'] > 0 ? number_format($stats['pending_cash_approvals']) . ' cash awaiting approval' : 'Operational receivables' }}
+                    </p>
+                </div>
+                <svg class="h-10 w-20 text-amber-500 shrink-0" viewBox="0 0 80 36" fill="none"><path d="M2 10 C14 14, 24 12, 34 20 C44 26, 56 18, 66 24 C72 27, 75 28, 78 29" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             </div>
         </div>
     @elseif($isSecretaryView)
@@ -83,7 +97,7 @@
             <div class="pyc-kpi-blue">
                 <p class="text-xs font-medium text-slate-500">Approved Members</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($stats['active_members']) }}</p>
-                <p class="mt-1 text-xs font-semibold text-blue-700">Official PYC register</p>
+                <p class="mt-1 text-xs font-semibold text-blue-700">Official CYC register</p>
             </div>
             <div class="pyc-kpi-amber">
                 <p class="text-xs font-medium text-slate-500">Pending Applications</p>
@@ -135,7 +149,168 @@
         </div>
     @endif
 
-    <!-- Primary Workspace Row: Role-Scoped Main Panel + Strictly Scoped Quick Actions -->
+    <!-- Primary Workspace Row: Role-Scoped Main Panel + Maker-Checker / Quick Actions -->
+    @can('payments.view')
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- 1) Paystack Settlement & Bank Reconciliation / Recent Ledger Table -->
+            <div class="lg:col-span-6 pyc-card overflow-hidden flex flex-col justify-between">
+                <div>
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">1) Paystack Settlement &amp; Bank Reconciliation</h2>
+                        <a href="{{ route('payments.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline shrink-0">Open Register &rarr;</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100 text-xs">
+                            <thead class="bg-slate-50/80 text-slate-500 uppercase">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Ref / ID</th>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Date</th>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Member / Method</th>
+                                    <th class="px-4 py-2.5 text-left font-semibold">Status</th>
+                                    <th class="px-4 py-2.5 text-right font-semibold">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                @forelse($recentTransactions as $tx)
+                                    <tr class="hover:bg-slate-50/60">
+                                        <td class="px-4 py-2.5 font-mono font-bold text-[#0F2D59]">{{ $tx->reference }}</td>
+                                        <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap">
+                                            {{ ($tx->posted_at ?? $tx->created_at)?->timezone('Africa/Accra')->format('d.m.Y') }}
+                                        </td>
+                                        <td class="px-4 py-2.5 truncate max-w-[140px]">
+                                            <span class="font-semibold text-slate-800">{{ $tx->member?->fullName() ?? ucfirst($tx->method) }}</span>
+                                        </td>
+                                        <td class="px-4 py-2.5">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                                                &check; Verified
+                                            </span>
+                                        </td>
+                                        <td class="px-4 py-2.5 text-right font-mono font-bold text-slate-900">{{ $tx->amountMoney()->format() }}</td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-4 py-8 text-center text-slate-400">No posted transactions yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="px-5 py-3 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="font-bold text-emerald-700">Balanced Ledger</span>
+                    <span class="font-mono font-extrabold text-slate-900">Total Posted: {{ $totalReceipts->format() }}</span>
+                </div>
+            </div>
+
+            <!-- 2) Dual-Authorized Council Expenses & Cash Maker-Checker Queue -->
+            <div class="lg:col-span-6 pyc-card p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-extrabold text-slate-900">2) Dual-Authorized Expenses &amp; Cash Maker-Checker Queue</h2>
+                    <a href="{{ route('expenses.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline shrink-0">Expenses &rarr;</a>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Pending Cash Collections -->
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2.5">
+                        <p class="text-xs font-extrabold text-slate-800">Pending Cash Collections for Checker Verification</p>
+                        @forelse($pendingCashItems as $cash)
+                            @php $isSelfCash = (int) auth()->id() === (int) $cash->recorded_by; @endphp
+                            <div class="rounded-xl bg-white border {{ $isSelfCash ? 'border-l-4 border-l-rose-500 border-slate-200' : 'border-l-4 border-l-amber-400 border-slate-200' }} p-3 space-y-2 text-xs">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-900 truncate">{{ $cash->member?->fullName() ?? $cash->reference }}</p>
+                                        <p class="text-[11px] text-slate-500">Recorder: {{ $cash->recorder?->name ?? 'Officer' }}</p>
+                                    </div>
+                                    <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $cash->amountMoney()->format() }}</span>
+                                </div>
+                                @if($isSelfCash)
+                                    <p class="text-[11px] font-bold text-rose-600">Self-Approval Blocked — awaiting independent checker</p>
+                                @elseif(auth()->user()->can('payments.approve'))
+                                    <div class="flex items-center gap-1.5 pt-1">
+                                        <form method="POST" action="{{ route('payments.approve', $cash) }}"
+                                              data-swal-confirm="Approve & post cash payment {{ $cash->reference }} ({{ $cash->amountMoney()->format() }})?"
+                                              data-swal-title="Approve Cash Collection"
+                                              data-swal-confirm-text="Approve"
+                                              data-swal-variant="approve">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" class="h-3 w-3" /><span>Approve</span></button>
+                                        </form>
+                                        <form method="POST" action="{{ route('payments.reject', $cash) }}"
+                                              data-swal-reject="true"
+                                              data-swal-title="Reject Cash Collection"
+                                              data-swal-text="Provide a reason for rejecting {{ $cash->reference }}."
+                                              data-swal-confirm-text="Reject">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Reject</span></button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <p class="text-[11px] text-amber-700 font-semibold">Awaiting Treasurer / FinSec verification</p>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="rounded-xl bg-white border border-slate-200/80 p-4 text-center text-[11px] text-slate-400">
+                                [No cash collections currently pending]
+                            </div>
+                        @endforelse
+                    </div>
+
+                    <!-- Pending Expense Disbursements -->
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 space-y-2.5">
+                        <p class="text-xs font-extrabold text-slate-800">Pending Expense Disbursements for Second-Officer Approval</p>
+                        @forelse($pendingExpenseItems as $expItem)
+                            @php $isSelfExp = (int) auth()->id() === (int) ($expItem->submitted_by ?? $expItem->created_by); @endphp
+                            <div class="rounded-xl bg-white border border-l-4 border-l-[#0F2D59] border-slate-200 p-3 space-y-2 text-xs">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-900 truncate">{{ $expItem->payee_name }}</p>
+                                        <p class="text-[11px] text-slate-500 truncate">{{ $expItem->reference }} &bull; {{ ucfirst($expItem->status) }}</p>
+                                    </div>
+                                    <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $expItem->amountMoney()->format() }}</span>
+                                </div>
+                                @if($expItem->status === 'submitted' && !$isSelfExp && auth()->user()->can('expenses.approve'))
+                                    <div class="flex items-center gap-1.5 pt-1">
+                                        <form method="POST" action="{{ route('expenses.approve', $expItem) }}"
+                                              data-swal-confirm="Approve expense {{ $expItem->reference }} ({{ $expItem->amountMoney()->format() }})?"
+                                              data-swal-title="Approve Expense"
+                                              data-swal-confirm-text="Approve"
+                                              data-swal-variant="approve">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" class="h-3 w-3" /><span>Approve</span></button>
+                                        </form>
+                                        <form method="POST" action="{{ route('expenses.reject', $expItem) }}"
+                                              data-swal-reject="true"
+                                              data-swal-title="Reject Expense"
+                                              data-swal-text="Provide a reason for rejecting {{ $expItem->reference }}."
+                                              data-swal-confirm-text="Reject">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Reject</span></button>
+                                        </form>
+                                    </div>
+                                @elseif($expItem->status === 'approved' && auth()->user()->can('accounting.post'))
+                                    <form method="POST" action="{{ route('expenses.pay', $expItem) }}"
+                                          data-swal-confirm="Disburse {{ $expItem->amountMoney()->format() }} for {{ $expItem->reference }}?"
+                                          data-swal-title="Disburse Expense"
+                                          data-swal-confirm-text="Disburse & Post"
+                                          data-swal-variant="primary">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-[#0F2D59] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#16407B] cursor-pointer"><x-pyc-icon name="banknotes" class="h-3 w-3" /><span>Disburse &amp; Post</span></button>
+                                    </form>
+                                @elseif($isSelfExp)
+                                    <p class="text-[11px] font-bold text-rose-600">Self-Approval Blocked</p>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="rounded-xl bg-white border border-slate-200/80 p-4 text-center text-[11px] text-slate-400">
+                                [No entries currently pending]
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endcan
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         @if($isSecretaryView && $user->can('members.view'))
             <!-- Secretary: Membership Applications Review Queue -->
@@ -199,7 +374,7 @@
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-slate-900">{{ $isFinanceView ? 'Financial Control Summary' : 'Council & Governance Highlights' }}</h2>
                     <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
-                        {{ ucfirst((string) config('pyc.finance.accounting_basis')) }} Basis &bull; Maker-Checker Active
+                        {{ ucfirst((string) config('CYC.finance.accounting_basis')) }} Basis &bull; Maker-Checker Active
                     </span>
                 </div>
 
@@ -389,6 +564,44 @@
                 });
             });
         </script>
+    @endcan
+
+    <!-- Executive & Auditor Financial Reports Export Console (Matching Reference Mockup) -->
+    @can('reports.view')
+        <div class="rounded-2xl bg-gradient-to-r from-[#081F3F] via-[#0F2D59] to-[#0B2545] p-5 sm:p-6 text-white shadow-lg border border-white/10 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-white">Executive &amp; Auditor Financial Reports Export Console</h2>
+                    <p class="text-xs text-sky-200/80">One-click Trial Balance, Income &amp; Expenditure, Cash Book, Bank Book, and Member Arrears Statements.</p>
+                </div>
+                <a href="{{ route('reports.index') }}" class="text-xs font-bold text-[#F5C542] hover:underline">
+                    Open Full Reports Hub &rarr;
+                </a>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                @foreach([
+                    ['label' => 'One-Click Trial Balance', 'type' => 'trial_balance'],
+                    ['label' => 'One-Click Income & Expenditure', 'type' => 'income_expenditure'],
+                    ['label' => 'One-Click Balance Sheet', 'type' => 'balance_sheet'],
+                    ['label' => 'One-Click Cash Book', 'type' => 'cash_book'],
+                    ['label' => 'One-Click Bank Book', 'type' => 'bank_book'],
+                    ['label' => 'One-Click Member Arrears', 'type' => 'arrears'],
+                ] as $rpt)
+                    <div class="rounded-xl bg-[#0F2D59] border border-white/15 p-2.5 flex flex-col justify-between gap-2">
+                        <span class="inline-block rounded-lg bg-gradient-to-r from-[#F5C542] to-[#E2AF24] px-2.5 py-1.5 text-[11px] font-extrabold text-[#081F3F] leading-tight text-center shadow-xs">
+                            {{ $rpt['label'] }}
+                        </span>
+                        <div class="flex items-center justify-center gap-2 text-[10px] font-bold">
+                            <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => $rpt['type']]) }}"
+                               class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-rose-500/25 text-rose-200 hover:bg-rose-500/40 transition"><x-pyc-icon name="download" class="h-3 w-3" /><span>PDF</span></a>
+                            <a href="{{ route('reports.export', ['format' => 'csv', 'report' => $rpt['type']]) }}"
+                               class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/40 transition"><x-pyc-icon name="download" class="h-3 w-3" /><span>CSV</span></a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
     @endcan
 
     <!-- Recent Append-Only Audit Trail (ONLY Super Administrator & Auditor) -->

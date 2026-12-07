@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ExecutiveProfileController;
 use App\Http\Controllers\Admin\MediaGalleryController;
+use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Api\V1\ApiTokenController;
@@ -23,7 +24,9 @@ use App\Http\Controllers\Portal\NotificationPreferenceController;
 use App\Http\Controllers\Portal\PaymentsPortalController;
 use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
+use App\Http\Controllers\PublicGalleryController;
 use App\Modules\Events\Models\PycEvent;
+use App\Modules\Membership\Models\MemberGroup;
 use App\Support\Media\Models\ExecutiveProfile;
 use App\Support\Media\Models\MediaAsset;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +38,26 @@ Route::get('/', static function () {
             ->where('status', '!=', 'cancelled')
             ->where('starts_at', '>=', now()->subDay())
             ->orderBy('starts_at')
-            ->limit(3)
+            ->limit(9)
+            ->get()
+        : collect();
+
+    $calendarEvents = Schema::hasTable('events')
+        ? PycEvent::query()
+            ->where('status', '!=', 'cancelled')
+            ->whereBetween('starts_at', [
+                now('Africa/Accra')->startOfMonth()->subMonth(),
+                now('Africa/Accra')->endOfMonth()->addMonths(6),
+            ])
+            ->orderBy('starts_at')
+            ->get()
+        : collect();
+
+    $ministries = Schema::hasTable('member_groups')
+        ? MemberGroup::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(8)
             ->get()
         : collect();
 
@@ -59,10 +81,14 @@ Route::get('/', static function () {
 
     return view('welcome', [
         'upcomingEvents' => $upcomingEvents,
+        'calendarEvents' => $calendarEvents,
+        'ministries' => $ministries,
         'publicGalleryPhotos' => $publicGalleryPhotos,
         'executives' => $executives,
     ]);
 })->name('home');
+
+Route::get('/gallery', PublicGalleryController::class)->name('gallery');
 
 Route::get('/invitations/{token}', [MemberInvitationController::class, 'show'])
     ->name('invitations.show');
@@ -249,6 +275,11 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
             Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
             Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+
+            Route::get('/roles', [RolePermissionController::class, 'index'])->name('roles.index');
+            Route::post('/roles', [RolePermissionController::class, 'store'])->name('roles.store');
+            Route::patch('/roles/{role}', [RolePermissionController::class, 'update'])->name('roles.update');
+            Route::delete('/roles/{role}', [RolePermissionController::class, 'destroy'])->name('roles.destroy');
 
             Route::get('/settings', [SystemSettingController::class, 'index'])->name('settings.index');
             Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');

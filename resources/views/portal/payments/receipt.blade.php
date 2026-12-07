@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Official Receipt ' . $receipt->receipt_number,
     'heading' => 'Official Payment Receipt',
-    'subheading' => 'Verified Parish Youth Council contribution receipt — preview, print, or download official PDF.',
+    'subheading' => 'Verified Church Youth Council contribution receipt — preview, print, or download official PDF.',
 ])
     <!-- Action Toolbar (Hidden when printing) -->
     <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -33,7 +33,7 @@
 
     <!-- Official Branded Receipt Document -->
     <div class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden print:shadow-none print:border-slate-300">
-        <!-- Royal Navy Branded Header with Maintained PYC Logo -->
+        <!-- Royal Navy Branded Header with Maintained CYC Logo -->
         <div class="bg-gradient-to-r from-[#081F3F] via-[#0F2D59] to-[#1E549F] text-white px-6 sm:px-9 py-7 border-b-4 border-[#F5C542]">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                 <div class="flex items-start sm:items-center gap-4">
@@ -52,7 +52,7 @@
             </div>
 
             <div class="mt-4 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-100/90">
-                <span>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }}</span>
+                <span>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }}</span>
                 <span>
                     {{ $branding['address'] ?? 'Fafraha, Accra, Ghana' }}
                     @if(!empty($branding['contact_email'])) &bull; {{ $branding['contact_email'] }} @endif
@@ -138,7 +138,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td class="px-5 py-3.5 font-bold text-slate-900">Parish Youth Council Contribution</td>
+                                    <td class="px-5 py-3.5 font-bold text-slate-900">Church Youth Council Contribution</td>
                                     <td class="px-5 py-3.5 font-mono text-xs text-slate-600">{{ $receipt->issued_at->format('Y-m') }}</td>
                                     <td class="px-5 py-3.5 text-right font-mono font-bold text-slate-900">{{ $receipt->amountMoney()->format() }}</td>
                                 </tr>
@@ -152,7 +152,7 @@
             <div class="rounded-2xl bg-sky-50/90 border-2 border-[#0F2D59] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <p class="text-xs font-extrabold uppercase tracking-wider text-[#0F2D59]">Total Verified Amount Received</p>
-                    <p class="text-[11px] text-slate-600">Posted to official St. Cecilia PYC ledger in Ghana Cedis ({{ $receipt->currency }})</p>
+                    <p class="text-[11px] text-slate-600">Posted to official St. Cecilia CYC ledger in Ghana Cedis ({{ $receipt->currency }})</p>
                 </div>
                 <p class="text-2xl sm:text-3xl font-mono font-extrabold text-[#0F2D59]">
                     {{ $receipt->amountMoney()->format() }}
@@ -165,7 +165,7 @@
                     Computer-generated official receipt issued after verified payment settlement/approval and balanced double-entry accounting posting. Valid without physical signature.
                 </p>
                 <div class="px-4 py-2.5 rounded-xl border-2 border-dashed border-[#1E549F]/50 bg-sky-50/50 text-center shrink-0">
-                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2D59]">{{ $branding['short_name'] ?? 'SCC-PYC' }} Official Digital Seal</p>
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#0F2D59]">{{ $branding['short_name'] ?? 'SCC-CYC' }} Official Digital Seal</p>
                     <p class="font-mono text-[11px] font-semibold text-[#1E549F]">{{ $receipt->issued_at->timezone('Africa/Accra')->format('Y-m-d') }}</p>
                 </div>
             </div>

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Models\User;
-use App\Support\Security\PycRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,10 +23,8 @@ class UpdateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        $roleValues = array_map(static fn (PycRole $role): string => $role->value, PycRole::cases());
-
         return [
-            'role' => ['required', 'string', Rule::in($roleValues)],
+            'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'status' => ['required', 'string', Rule::in(['active', 'suspended'])],
         ];
     }

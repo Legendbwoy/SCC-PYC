@@ -49,6 +49,12 @@ class SystemSettingController extends Controller
             'branding.contact_email' => ['group' => 'branding', 'value' => $validated['contact_email'] ?? '', 'public' => true],
             'branding.contact_phone' => ['group' => 'branding', 'value' => $validated['contact_phone'] ?? '', 'public' => true],
             'branding.address' => ['group' => 'branding', 'value' => $validated['address'] ?? '', 'public' => true],
+            'branding.meeting_time' => ['group' => 'branding', 'value' => $validated['meeting_time'] ?? '', 'public' => true],
+            'branding.facebook_url' => ['group' => 'branding', 'value' => $validated['facebook_url'] ?? '', 'public' => true],
+            'branding.instagram_url' => ['group' => 'branding', 'value' => $validated['instagram_url'] ?? '', 'public' => true],
+            'branding.youtube_url' => ['group' => 'branding', 'value' => $validated['youtube_url'] ?? '', 'public' => true],
+            'branding.tiktok_url' => ['group' => 'branding', 'value' => $validated['tiktok_url'] ?? '', 'public' => true],
+            'branding.x_url' => ['group' => 'branding', 'value' => $validated['x_url'] ?? '', 'public' => true],
             'branding.primary_color' => ['group' => 'branding', 'value' => $validated['primary_color'], 'public' => true],
             'branding.accent_color' => ['group' => 'branding', 'value' => $validated['accent_color'], 'public' => true],
         ];

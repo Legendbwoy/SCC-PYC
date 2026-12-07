@@ -71,7 +71,11 @@ class User extends Authenticatable
 
     public function isExecutiveOfficer(): bool
     {
-        return $this->hasAnyRole(PycRole::executiveRoleNames());
+        if ($this->hasAnyRole(PycRole::executiveRoleNames())) {
+            return true;
+        }
+
+        return $this->roles()->where('name', '!=', PycRole::Member->value)->exists();
     }
 
     /**

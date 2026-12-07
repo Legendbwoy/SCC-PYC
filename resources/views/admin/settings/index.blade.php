@@ -48,10 +48,47 @@
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                     </div>
 
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="block text-xs font-semibold text-slate-700">Parish Address</label>
                         <input type="text" name="address" value="{{ old('address', $branding['address']) }}"
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700">Mass &amp; Youth Meeting Time</label>
+                        <input type="text" name="meeting_time" value="{{ old('meeting_time', $branding['meeting_time'] ?? '') }}" placeholder="Sundays • 1:15 PM"
+                               class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    </div>
+
+                    <div class="sm:col-span-2 pt-2 border-t border-slate-100">
+                        <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider mb-3">Social Media Pages (Shown in Public Footer)</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Facebook URL</label>
+                                <input type="url" name="facebook_url" value="{{ old('facebook_url', $branding['facebook_url'] ?? '') }}" placeholder="https://facebook.com/..."
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Instagram URL</label>
+                                <input type="url" name="instagram_url" value="{{ old('instagram_url', $branding['instagram_url'] ?? '') }}" placeholder="https://instagram.com/..."
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">YouTube URL</label>
+                                <input type="url" name="youtube_url" value="{{ old('youtube_url', $branding['youtube_url'] ?? '') }}" placeholder="https://youtube.com/@..."
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">TikTok URL</label>
+                                <input type="url" name="tiktok_url" value="{{ old('tiktok_url', $branding['tiktok_url'] ?? '') }}" placeholder="https://tiktok.com/@..."
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700">X (Twitter) URL</label>
+                                <input type="url" name="x_url" value="{{ old('x_url', $branding['x_url'] ?? '') }}" placeholder="https://x.com/..."
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                        </div>
                     </div>
 
                     <div>
@@ -79,7 +116,7 @@
             <div class="pyc-card p-6 space-y-4">
                 <h2 class="text-base font-extrabold text-slate-900">Logo, Hero &amp; Event Gallery</h2>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Upload or replace your custom Parish Youth Council crest/logo, favicon, public homepage hero photo, login backdrop, and event photo galleries.
+                    Upload or replace your custom Church Youth Council crest/logo, favicon, public homepage hero photo, login backdrop, and event photo galleries.
                 </p>
                 <a href="{{ route('admin.media.index') }}" class="btn-pyc-primary w-full text-xs">
                     Manage Images &amp; Event Gallery &rarr;
@@ -101,7 +138,7 @@
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Reference Prefix</dt>
-                    <dd class="font-mono font-semibold text-slate-800">{{ config('pyc.organization.reference_prefix') }}-*</dd>
+                    <dd class="font-mono font-semibold text-slate-800">{{ config('CYC.organization.reference_prefix') }}-*</dd>
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Monthly Youth Dues</dt>
@@ -109,7 +146,7 @@
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Cash Approval Required</dt>
-                    <dd class="font-semibold text-emerald-700">{{ config('pyc.finance.cash_payment_requires_approval') ? 'Mandatory' : 'No' }}</dd>
+                    <dd class="font-semibold text-emerald-700">{{ config('CYC.finance.cash_payment_requires_approval') ? 'Mandatory' : 'No' }}</dd>
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Financial Deletion</dt>
@@ -117,8 +154,8 @@
                 </div>
                 <div class="flex justify-between py-1.5 border-b border-slate-100">
                     <dt class="text-slate-500">Paystack Gateway</dt>
-                    <dd class="font-semibold {{ trim((string) config('pyc.payments.paystack.secret_key')) !== '' ? 'text-emerald-700' : 'text-amber-700' }}">
-                        {{ trim((string) config('pyc.payments.paystack.secret_key')) !== '' ? 'API Keys Configured' : 'Sandbox / Pending Key' }}
+                    <dd class="font-semibold {{ trim((string) config('CYC.payments.paystack.secret_key')) !== '' ? 'text-emerald-700' : 'text-amber-700' }}">
+                        {{ trim((string) config('CYC.payments.paystack.secret_key')) !== '' ? 'API Keys Configured' : 'Sandbox / Pending Key' }}
                     </dd>
                 </div>
                 <div class="flex justify-between py-1.5">

@@ -85,19 +85,33 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <form method="POST" action="{{ route('membership.change-requests.approve', $req) }}" class="flex flex-wrap items-center gap-2">
+                    <form method="POST"
+                          action="{{ route('membership.change-requests.approve', $req) }}"
+                          class="flex flex-wrap items-center gap-2"
+                          data-swal-confirm="Approve and apply {{ $req->member?->fullName() }}'s profile changes to the official register?"
+                          data-swal-title="Approve Profile Update"
+                          data-swal-confirm-text="Yes, Approve & Apply"
+                          data-swal-variant="approve">
                         @csrf
                         <input type="text" name="notes" placeholder="Optional approval note..." class="pyc-input py-1.5 text-xs w-56">
                         <button type="submit" class="btn-pyc-green py-2 px-4 text-xs">
-                            Approve &amp; Apply Changes
+                            <x-pyc-icon name="check" />
+                            <span>Approve &amp; Apply Changes</span>
                         </button>
                     </form>
 
-                    <form method="POST" action="{{ route('membership.change-requests.reject', $req) }}" class="flex flex-wrap items-center gap-2">
+                    <form method="POST"
+                          action="{{ route('membership.change-requests.reject', $req) }}"
+                          class="flex flex-wrap items-center gap-2"
+                          data-swal-reject="true"
+                          data-swal-title="Reject Profile Update"
+                          data-swal-text="Provide a reason for rejecting {{ $req->member?->fullName() }}'s profile update request."
+                          data-swal-confirm-text="Reject Request">
                         @csrf
-                        <input type="text" name="reason" required placeholder="Reason for rejection..." class="pyc-input py-1.5 text-xs w-56">
-                        <button type="submit" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
-                            Reject Request
+                        <input type="text" name="reason" placeholder="Reason for rejection..." class="pyc-input py-1.5 text-xs w-56">
+                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                            <x-pyc-icon name="x" />
+                            <span>Reject Request</span>
                         </button>
                     </form>
                 </div>

@@ -7,7 +7,7 @@
 
     <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
         <form method="GET" action="{{ route('contributions.obligations') }}" class="flex flex-wrap items-center gap-3">
-            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search PYC number or member name..."
+            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search CYC number or member name..."
                    class="flex-1 min-w-[200px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
 
             <input type="text" name="period" value="{{ $filters['period'] }}" placeholder="Period (e.g. 2026-11)"

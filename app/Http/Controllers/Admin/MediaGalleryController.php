@@ -88,31 +88,50 @@ class MediaGalleryController extends Controller
         abort_unless($this->canManageGallery($actor), 403);
 
         $validated = $request->validate([
-            'images' => ['required', 'array', 'min:1', 'max:12'],
-            'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'images' => ['nullable', 'required_without:external_url', 'array', 'min:1', 'max:12'],
+            'images.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,mp4,webm,mov', 'max:25600'],
+            'external_url' => [
+                'nullable',
+                'required_without:images',
+                'url',
+                'max:500',
+                'regex:~^https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be|vimeo\.com)/~i',
+            ],
             'event_id' => ['nullable', 'integer', 'exists:events,id'],
             'title' => ['nullable', 'string', 'max:180'],
             'caption' => ['nullable', 'string', 'max:500'],
             'is_public' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
+        ], [
+            'external_url.regex' => 'Please enter a valid YouTube or Vimeo video URL.',
         ]);
 
+        $metadata = [
+            'event_id' => $validated['event_id'] ?? null,
+            'title' => $validated['title'] ?? null,
+            'caption' => $validated['caption'] ?? null,
+            'is_public' => $request->boolean('is_public', true),
+            'is_featured' => $request->boolean('is_featured', false),
+        ];
+
+        $count = 0;
         /** @var list<UploadedFile> $files */
         $files = array_values($request->file('images', []));
+        if ($files !== []) {
+            $uploaded = $this->mediaService->uploadGalleryPhotos(
+                files: $files,
+                metadata: $metadata,
+                actor: $actor,
+            );
+            $count += count($uploaded);
+        }
 
-        $uploaded = $this->mediaService->uploadGalleryPhotos(
-            files: $files,
-            metadata: [
-                'event_id' => $validated['event_id'] ?? null,
-                'title' => $validated['title'] ?? null,
-                'caption' => $validated['caption'] ?? null,
-                'is_public' => $request->boolean('is_public', true),
-                'is_featured' => $request->boolean('is_featured', false),
-            ],
-            actor: $actor,
-        );
+        if (! empty($validated['external_url'])) {
+            $this->mediaService->storeExternalVideo((string) $validated['external_url'], $metadata, $actor);
+            $count++;
+        }
 
-        return back()->with('status', count($uploaded).' photo(s) uploaded to the gallery.');
+        return back()->with('status', $count.' media item(s) added to the gallery.');
     }
 
     public function updateGallery(Request $request, MediaAsset $mediaAsset): RedirectResponse

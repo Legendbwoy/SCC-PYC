@@ -66,7 +66,7 @@
                     <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 cursor-pointer">
                         <div>
                             <p class="text-xs font-bold text-slate-900">Council Broadcasts</p>
-                            <p class="text-[11px] text-slate-500">General PYC news</p>
+                            <p class="text-[11px] text-slate-500">General CYC news</p>
                         </div>
                         <span class="relative inline-flex items-center shrink-0">
                             <input type="checkbox" name="category_announcements" value="1" @checked(($preference->category_preferences['announcements'] ?? true)) class="sr-only peer">
@@ -101,7 +101,7 @@
                 @forelse($inAppNotifications as $alert)
                     <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-100 text-xs">
                         <div class="flex justify-between gap-2">
-                            <p class="font-bold text-slate-900">{{ $alert->data['title'] ?? 'PYC Notice' }}</p>
+                            <p class="font-bold text-slate-900">{{ $alert->data['title'] ?? 'CYC Notice' }}</p>
                             <span class="text-slate-400 shrink-0">{{ $alert->created_at?->diffForHumans() }}</span>
                         </div>
                         <p class="mt-1 text-slate-600 leading-relaxed">{{ strip_tags((string) ($alert->data['message'] ?? '')) }}</p>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }} — Executive Summary</title>
+    <title>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} — Executive Summary</title>
     <style>
         @page {
             margin: 38px 38px 46px 38px;
@@ -282,7 +282,7 @@
     <div class="running-footer">
         <table class="footer-table">
             <tr>
-                <td><strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council (SCC-PYC)' }}</strong> &bull; Executive Summary &amp; Governance Overview</td>
+                <td><strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (SCC-CYC)' }}</strong> &bull; Executive Summary &amp; Governance Overview</td>
                 <td style="text-align: right;">Prepared {{ $preparedDate }} &bull; Page <span class="page-number"></span></td>
             </tr>
         </table>
@@ -300,7 +300,7 @@
                 <td>
                     <span class="doc-badge">Official Executive Summary</span>
                     <p class="masthead-title">Digital Governance, Membership &amp; Financial Stewardship Platform</p>
-                    <p class="masthead-org">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council (Fafraha, Accra)' }}</p>
+                    <p class="masthead-org">{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (Fafraha, Accra)' }}</p>
                     <p class="masthead-motto">{{ $branding['tagline'] ?? 'Faith · Service · Leadership' }} &mdash; &ldquo;Catholic Youth! Action in Christ!&rdquo;</p>
                 </td>
             </tr>
@@ -309,7 +309,7 @@
 
     <h2 class="section-title" style="margin-top: 2px;">1. Executive Vision &amp; Strategic Purpose</h2>
     <p>
-        The <strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Parish Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-PYC' }})</strong> platform is a purpose-built parish governance, membership administration, financial stewardship, event coordination, and pastoral communications system. Designed around the real operational life of St. Cecilia Youth Council in Fafraha, it replaces fragmented spreadsheets and manual paper records with a single, transparent, auditable, and member-friendly digital platform.
+        The <strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }})</strong> platform is a purpose-built parish governance, membership administration, financial stewardship, event coordination, and pastoral communications system. Designed around the real operational life of St. Cecilia Youth Council in Fafraha, it replaces fragmented spreadsheets and manual paper records with a single, transparent, auditable, and member-friendly digital platform.
     </p>
     <p>
         Every workflow upholds Catholic parish stewardship principles: <strong>accurate youth records, constitutional separation of duties, dual officer financial verification, immutable accounting books, member self-service transparency, and strict personal data protection</strong>.
@@ -342,7 +342,7 @@
             <td class="panel panel-navy">
                 <p class="panel-title">Official Parish Youth Landing Experience</p>
                 <ul>
-                    <li><strong>Welcoming Parish Showcase:</strong> Presents the Parish Youth Council mission, motto, upcoming retreats, Bible studies, and general youth meetings in the official St. Cecilia royal-navy and gold identity with the official Church Youth Council crest.</li>
+                    <li><strong>Welcoming Parish Showcase:</strong> Presents the Church Youth Council mission, motto, upcoming retreats, Bible studies, and general youth meetings in the official St. Cecilia royal-navy and gold identity with the official Church Youth Council crest.</li>
                     <li><strong>Know Your Executives (KYE):</strong> Public leadership showcase displaying the Parish Youth Chaplain and Executive Council Officers with official portraits, portfolios, council tenure, and pastoral biographies—managed directly from the administration console.</li>
                 </ul>
             </td>
@@ -378,7 +378,7 @@
                         <img src="{{ $branding['logo_data_uri'] }}" class="mini-crest" alt="Logo">
                     @endif
                 </td>
-                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — PARISH YOUTH COUNCIL</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Membership &amp; Member Portal</span></td>
+                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — Church Youth Council</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Membership &amp; Member Portal</span></td>
                 <td style="text-align: right; font-size: 8px; color: #1E549F; font-weight: bold;">FAITH &middot; SERVICE &middot; LEADERSHIP</td>
             </tr>
         </table>
@@ -386,7 +386,7 @@
 
     <h2 class="section-title" style="margin-top: 2px;">3. Membership Register &amp; Google Form Data Integration</h2>
     <p>
-        Rather than allowing unverified strangers to self-register into internal parish systems, SCC-PYC enforces a structured, Secretary-reviewed onboarding pipeline aligned directly with the Parish's live Google Form registration workflow:
+        Rather than allowing unverified strangers to self-register into internal parish systems, SCC-CYC enforces a structured, Secretary-reviewed onboarding pipeline aligned directly with the Parish's live Google Form registration workflow:
     </p>
     <ul>
         <li><strong>Complete 28-Field Parish Profile Alignment:</strong> Captures Full Name, Preferred Name to Be Called, Gender, Birthday (safely preserving birth month and day for birthday wishes even when birth year is omitted), Marital Status, Standardized Ghana/International Phone &amp; WhatsApp Numbers, Email Address, Residential Area, Current Educational/Employment Status, School/Institution/Workplace, Course/Programme/Occupation, Length of Parish Membership, Sacraments Received (<em>Baptism, First Holy Communion, Confirmation</em>), Skills &amp; Talents, Participation Frequency &amp; Challenges, Preferred Youth Activities, Announcement Channel Preferences, Official WhatsApp Group Status, and Direct Feedback to Youth Leadership.</li>
@@ -405,7 +405,7 @@
             <span class="ministry-pill">KNOLTA — Knights &amp; Ladies of the Altar</span>
             <span class="ministry-pill">Church Marshals</span>
             <span class="ministry-pill">CPC — Parish Council / Committees</span>
-            <span class="ministry-pill">PYC Sports &amp; Soccer Team</span>
+            <span class="ministry-pill">CYC Sports &amp; Soccer Team</span>
             <span class="ministry-pill">Sunday School Teaching</span>
             <span class="ministry-pill">CYO — Catholic Youth Organization</span>
         </div>
@@ -447,7 +447,7 @@
                         <img src="{{ $branding['logo_data_uri'] }}" class="mini-crest" alt="Logo">
                     @endif
                 </td>
-                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — PARISH YOUTH COUNCIL</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Financial Stewardship, Accounting &amp; Communications</span></td>
+                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — Church Youth Council</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Financial Stewardship, Accounting &amp; Communications</span></td>
                 <td style="text-align: right; font-size: 8px; color: #1E549F; font-weight: bold;">TRANSPARENT STEWARDSHIP</td>
             </tr>
         </table>
@@ -486,7 +486,7 @@
     <ul>
         <li><strong>Youth Events &amp; Attendance Management:</strong> Complete coordination of retreats, Bible studies, general meetings, and rallies with event cover flyers, optional campaign contribution links, capacity limits, member registration, attendance roll-call, and event photo albums.</li>
         <li><strong>Governed SMS, Email &amp; In-App Communications Hub:</strong> Centralized broadcast console for youth announcements and event reminders using approved, versioned message templates, delivery tracking, and historical broadcast logs while honoring member communication preferences.</li>
-        <li><strong>Automated Daily Birthday Greetings:</strong> Automatically dispatches warm St. Cecilia PYC birthday wishes via SMS and Email to active youth celebrants every morning at 7:00 AM (Accra time), recording annual delivery dates so no member receives duplicate messages in the same year.</li>
+        <li><strong>Automated Daily Birthday Greetings:</strong> Automatically dispatches warm St. Cecilia CYC birthday wishes via SMS and Email to active youth celebrants every morning at 7:00 AM (Accra time), recording annual delivery dates so no member receives duplicate messages in the same year.</li>
     </ul>
 
     <!-- ==================== PAGE 4: 7-ROLE DEMARCATION & OWASP CYBERSECURITY ==================== -->
@@ -500,7 +500,7 @@
                         <img src="{{ $branding['logo_data_uri'] }}" class="mini-crest" alt="Logo">
                     @endif
                 </td>
-                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — PARISH YOUTH COUNCIL</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Governance Matrix &amp; Cybersecurity Assurance</span></td>
+                <td><strong style="color: #0F2D59; font-size: 9px;">ST. CECILIA CATHOLIC CHURCH — Church Youth Council</strong> <span style="color: #64748b; font-size: 8.5px;">&bull; Governance Matrix &amp; Cybersecurity Assurance</span></td>
                 <td style="text-align: right; font-size: 8px; color: #1E549F; font-weight: bold;">GOVERNANCE &amp; SECURITY</td>
             </tr>
         </table>
@@ -551,7 +551,7 @@
                 <td>Strictly read-only; zero ability to create, edit, approve, or delete any operational record.</td>
             </tr>
             <tr>
-                <td><span class="role-badge">PYC Member</span></td>
+                <td><span class="role-badge">CYC Member</span></td>
                 <td>Personal Member Portal: views own profile, dues statement, Paystack checkout, official receipts (preview &amp; PDF), events &amp; alert preferences.</td>
                 <td>Strictly isolated to own personal records; zero access to executive screens or other members.</td>
             </tr>
@@ -591,7 +591,7 @@
             Operational Readiness &amp; Stewardship Assurance
         </p>
         <p style="font-size: 8.6px; color: #f1f5f9; margin: 0; text-align: left;">
-            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Parish Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-PYC' }}) platform is complete, verified across automated functional, accounting, and cybersecurity assurance suites, and ready for full parish deployment.
+            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }}) platform is complete, verified across automated functional, accounting, and cybersecurity assurance suites, and ready for full parish deployment.
         </p>
     </div>
 

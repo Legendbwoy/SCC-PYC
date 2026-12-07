@@ -70,7 +70,7 @@
             </a>
         </p>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-            Onboarded PYC members receive login credentials via SMS and/or email and must set a personal password on first sign-in.
+            Onboarded CYC members receive login credentials via SMS and/or email and must set a personal password on first sign-in.
         </p>
     </div>
 @endcomponent

@@ -21,7 +21,13 @@
         @can('payments.record_cash')
             <div class="pyc-card p-6">
                 <h2 class="text-sm font-extrabold text-slate-900 mb-3">Record Manual Cash Payment</h2>
-                <form method="POST" action="{{ route('payments.cash.store') }}" class="space-y-3">
+                <form method="POST"
+                      action="{{ route('payments.cash.store') }}"
+                      class="space-y-3"
+                      data-swal-confirm="Record this manual cash payment and queue it for independent second-officer approval?"
+                      data-swal-title="Record Manual Cash Payment"
+                      data-swal-confirm-text="Yes, Record Cash"
+                      data-swal-variant="primary">
                     @csrf
                     <select name="member_id" required class="pyc-input py-2 text-xs bg-white">
                         <option value="">— Select Approved Member —</option>
@@ -80,14 +86,25 @@
                         </div>
                         <div class="flex items-center gap-2">
                             @if(auth()->user()->can('payments.approve') && (int) auth()->id() !== (int) $pendingCash->recorded_by)
-                                <form method="POST" action="{{ route('payments.approve', $pendingCash) }}">
+                                <form method="POST"
+                                      action="{{ route('payments.approve', $pendingCash) }}"
+                                      data-swal-confirm="Approve and post cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }}) to the general ledger?"
+                                      data-swal-title="Approve Cash Collection"
+                                      data-swal-confirm-text="Yes, Approve & Post"
+                                      data-swal-variant="approve">
                                     @csrf
-                                    <button type="submit" class="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 cursor-pointer">Approve &amp; Post</button>
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" /><span>Approve &amp; Post</span></button>
                                 </form>
-                                <form method="POST" action="{{ route('payments.reject', $pendingCash) }}" class="flex items-center gap-1">
+                                <form method="POST"
+                                      action="{{ route('payments.reject', $pendingCash) }}"
+                                      class="flex items-center gap-1"
+                                      data-swal-reject="true"
+                                      data-swal-title="Reject Cash Collection"
+                                      data-swal-text="Provide a reason for rejecting cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }})."
+                                      data-swal-confirm-text="Reject Payment">
                                     @csrf
-                                    <input type="text" name="reason" required placeholder="Reject reason" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
-                                    <button type="submit" class="rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 cursor-pointer">Reject</button>
+                                    <input type="text" name="reason" placeholder="Reject reason (optional inline)" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="x" /><span>Reject</span></button>
                                 </form>
                             @elseif((int) auth()->id() === (int) $pendingCash->recorded_by)
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">Awaiting another officer (Self-approval blocked)</span>
@@ -101,12 +118,47 @@
 
     <!-- Payments Register -->
     <div class="pyc-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100">
+        <div class="pyc-card-header">
             <h2 class="text-base font-extrabold text-slate-900">Payments &amp; Official Receipts Register</h2>
         </div>
-        <div class="overflow-x-auto">
+
+        <!-- Mobile Card List -->
+        <div class="md:hidden divide-y divide-slate-100">
+            @forelse($payments as $pay)
+                <div class="p-4 space-y-2 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-900 truncate">{{ $pay->member?->fullName() }}</p>
+                            <p class="font-mono text-[11px] text-[#1E549F] truncate">{{ $pay->reference }}</p>
+                        </div>
+                        <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $pay->amountMoney()->format() }}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span class="px-2.5 py-0.5 rounded-full font-bold {{ $pay->payment_status === 'posted' ? 'bg-emerald-50 text-emerald-700' : ($pay->payment_status === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800') }}">
+                            {{ $pay->payment_status }} &bull; {{ strtoupper($pay->method) }}
+                        </span>
+                        @if($pay->receipt)
+                            <div class="inline-flex items-center gap-2">
+                                <a href="{{ route('payments.receipt.show', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59]"><x-pyc-icon name="eye" /><span>Preview</span></a>
+                                <a href="{{ route('payments.receipt.pdf', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white"><x-pyc-icon name="download" /><span>PDF</span></a>
+                            </div>
+                        @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
+                            <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 cursor-pointer"><x-pyc-icon name="refresh" /><span>Verify</span></button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="p-8 text-center text-sm text-slate-400">No payments recorded yet.</div>
+            @endforelse
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200/80 text-sm">
-                <thead class="bg-slate-50/80 text-xs uppercase text-slate-500">
+                <thead class="pyc-thead">
                     <tr>
                         <th class="px-5 py-3 text-left font-semibold">Reference</th>
                         <th class="px-5 py-3 text-left font-semibold">Member</th>
@@ -137,18 +189,21 @@
                             <td class="px-5 py-3.5 text-right text-xs">
                                 @if($pay->receipt)
                                     <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-[#0F2D59] hover:bg-sky-100">
-                                            Preview {{ $pay->receipt->receipt_number }}
+                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-[#0F2D59] hover:bg-sky-100">
+                                            <x-pyc-icon name="eye" />
+                                            <span>Preview {{ $pay->receipt->receipt_number }}</span>
                                         </a>
-                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
-                                            PDF
+                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
+                                            <x-pyc-icon name="download" />
+                                            <span>PDF</span>
                                         </a>
                                     </div>
                                 @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
                                     <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                                            Verify Paystack
+                                        <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                            <x-pyc-icon name="refresh" />
+                                            <span>Verify Paystack</span>
                                         </button>
                                     </form>
                                 @else

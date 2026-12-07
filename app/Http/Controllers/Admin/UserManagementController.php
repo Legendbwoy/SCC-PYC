@@ -14,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Role;
 
 class UserManagementController extends Controller
 {
@@ -27,7 +28,7 @@ class UserManagementController extends Controller
 
         return view('admin.users.index', [
             'users' => User::query()->with('roles')->orderBy('name')->paginate(15),
-            'roles' => PycRole::cases(),
+            'roles' => Role::query()->orderBy('name')->get(),
         ]);
     }
 

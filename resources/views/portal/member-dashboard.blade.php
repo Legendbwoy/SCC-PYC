@@ -2,238 +2,415 @@
     $firstName = explode(' ', trim((string) $user->name))[0] ?? $user->name;
     $hasArrears = isset($statement['arrears_due']) && $statement['arrears_due']->isPositive();
     $outstandingFormatted = isset($statement['total_outstanding']) ? $statement['total_outstanding']->format() : 'GHS 0.00';
+    $totalBilledFormatted = isset($statement['total_billed']) ? $statement['total_billed']->format() : 'GHS 0.00';
+    $totalPaidFormatted = isset($statement['total_paid']) ? $statement['total_paid']->format() : 'GHS 0.00';
+    $arrearsFormatted = isset($statement['arrears_due']) ? $statement['arrears_due']->format() : 'GHS 0.00';
+    $nameParts = preg_split('/\s+/', trim((string) $user->name)) ?: ['P'];
+    $initials = strtoupper(substr($nameParts[0] ?? 'P', 0, 1) . substr($nameParts[1] ?? '', 0, 1));
+    $memberGroups = $member?->groups ?? collect();
+    $profileFields = [
+        $member?->phone,
+        $member?->email,
+        $member?->address,
+        $member?->emergency_contact_name,
+        $member?->emergency_contact_phone,
+        $member?->photo_path,
+    ];
+    $completedFields = collect($profileFields)->filter(fn ($v) => !empty($v))->count();
+    $profileCompletion = $member ? (int) round(($completedFields / max(1, count($profileFields))) * 100) : 40;
 @endphp
 
 @component('layouts.app', [
-    'title' => 'Member Dashboard',
-    'heading' => 'Member Dashboard',
-    'subheading' => "Welcome back, {$firstName}! · Personal Member Portal",
+    'title' => 'Dashboard',
+    'heading' => "Welcome back, {$firstName}!",
+    'subheading' => 'St. Cecilia Church Youth Council · Personal Member Portal',
 ])
-    <!-- 4 Pastel KPI Cards (Matching Reference Member Dashboard) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <!-- 1. Member Status -->
-        <a href="{{ route('member.profile') }}" class="pyc-kpi-blue group transition hover:-translate-y-0.5">
-            <div class="h-10 w-10 rounded-xl bg-sky-100 text-blue-600 flex items-center justify-center mb-3">
-                <svg class="h-5.5 w-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Z"/>
-                </svg>
+    @slot('headerActions')
+        <div class="pyc-card px-4 py-2.5 flex items-center gap-3">
+            @if($member?->photoUrl() || $user->avatarUrl())
+                <img src="{{ $member?->photoUrl() ?? $user->avatarUrl() }}" alt="{{ $user->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500/20 shrink-0">
+            @else
+                <div class="h-9 w-9 rounded-full bg-gradient-to-br from-[#0F2D59] to-[#1E549F] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    {{ $initials }}
+                </div>
+            @endif
+            <div class="leading-tight">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900">{{ $user->name }}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold capitalize">
+                        {{ $member?->status ?? 'Active' }}
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-500 font-mono">
+                    Council ID: <strong class="text-[#0F2D59]">{{ $member?->member_number ?? 'Pending Assignment' }}</strong>
+                </p>
             </div>
-            <p class="text-xs font-medium text-slate-500">Member Status</p>
-            <p class="mt-1 text-xl font-extrabold text-slate-900 capitalize">
-                {{ $member?->status ?? 'Active' }}
-            </p>
-            <p class="mt-1 text-xs font-mono font-semibold text-blue-700">
-                {{ $member?->member_number ?? 'Portal Member' }}
-            </p>
-        </a>
+        </div>
+    @endslot
 
-        <!-- 2. Next Event -->
-        <a href="{{ route('member.events') }}" class="pyc-kpi-green group transition hover:-translate-y-0.5">
-            <div class="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3">
-                <svg class="h-5.5 w-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
-                </svg>
-            </div>
-            <p class="text-xs font-medium text-slate-500">Next Event</p>
-            <p class="mt-1 text-lg font-extrabold text-slate-900 truncate">
-                {{ $nextEvent?->title ?? 'Parish Fellowship' }}
-            </p>
-            <p class="mt-1 text-xs font-semibold text-emerald-700 flex items-center gap-1">
-                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                <span>{{ $nextEvent ? $nextEvent->starts_at->timezone('Africa/Accra')->format('M j, Y') : 'Check Calendar' }}</span>
-            </p>
-        </a>
+    <!-- Top Row: Digital Membership Card + Itemized Dues Statement & Paystack Checkout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Digital Membership Card (Matching Reference Mockup) -->
+        <div class="lg:col-span-6 space-y-2.5">
+            <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Digital Membership Card</h2>
+            <div class="pyc-digital-card p-6 sm:p-7">
+                <div class="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#F5C542]/15 blur-2xl"></div>
+                <div class="pointer-events-none absolute -left-10 -bottom-14 h-44 w-44 rounded-full bg-sky-400/10 blur-2xl"></div>
 
-        <!-- 3. Dues Status -->
-        <a href="{{ route('member.dues') }}" class="pyc-kpi-amber group transition hover:-translate-y-0.5">
-            <div class="h-10 w-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
-                <svg class="h-5.5 w-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75"/>
-                </svg>
-            </div>
-            <p class="text-xs font-medium text-slate-500">Dues Status</p>
-            <p class="mt-1 text-xl font-extrabold {{ $hasArrears ? 'text-amber-800' : 'text-slate-900' }}">
-                {{ $hasArrears ? 'Balance Due' : 'Up to Date' }}
-            </p>
-            <p class="mt-1 text-xs font-semibold {{ $hasArrears ? 'text-amber-700' : 'text-emerald-700' }}">
-                {{ $hasArrears ? $outstandingFormatted : '(' . $monthlyDues->format() . ' / mo)' }}
-            </p>
-        </a>
+                <div class="relative flex flex-col sm:flex-row items-center sm:items-stretch gap-6">
+                    <!-- Portrait + Status Pill -->
+                    <div class="flex flex-col items-center justify-between gap-3 shrink-0">
+                        <div class="h-28 w-28 rounded-full p-1 bg-gradient-to-br from-[#F5C542] to-amber-200/70 shadow-lg">
+                            @if($member?->photoUrl() || $user->avatarUrl())
+                                <img src="{{ $member?->photoUrl() ?? $user->avatarUrl() }}" alt="{{ $user->name }}" class="h-full w-full rounded-full object-cover">
+                            @else
+                                <div class="h-full w-full rounded-full bg-[#081F3F] flex items-center justify-center text-2xl font-extrabold text-[#F5C542]">
+                                    {{ $initials }}
+                                </div>
+                            @endif
+                        </div>
+                        <span class="px-3.5 py-1 rounded-full bg-[#081F3F]/80 border border-[#F5C542]/60 text-[11px] font-bold text-[#F5C542] capitalize">
+                            {{ $member?->status ?? 'Active' }} Member
+                        </span>
+                    </div>
 
-        <!-- 4. Notifications -->
-        <a href="{{ route('profile.notifications') }}" class="pyc-kpi-purple group transition hover:-translate-y-0.5">
-            <div class="h-10 w-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center mb-3">
-                <svg class="h-5.5 w-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
-                </svg>
+                    <!-- Card Details -->
+                    <div class="flex-1 min-w-0 space-y-4 text-center sm:text-left">
+                        <div class="flex items-center justify-center sm:justify-start gap-2.5">
+                            <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] uppercase tracking-wider text-sky-200/80 font-semibold">Official Council Member Number</p>
+                            <p class="text-xl sm:text-2xl font-mono font-extrabold tracking-tight text-white mt-0.5">
+                                {{ $member?->member_number ?? 'Portal Member' }}
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <p class="text-sky-200/75 text-[11px]">Youth ID</p>
+                                <p class="font-mono font-bold text-white">{{ $member?->legacy_youth_id ?? 'SCC-CYC' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-sky-200/75 text-[11px]">Joined Date</p>
+                                <p class="font-bold text-white">{{ $member?->joined_at?->format('M Y') ?? ($member?->created_at?->format('M Y') ?? 'Active') }}</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-[11px] text-sky-200/75 mb-1.5">Parish Ministries</p>
+                            <div class="flex flex-wrap justify-center sm:justify-start gap-1.5">
+                                @forelse($memberGroups->take(3) as $grp)
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#081F3F]/75 border border-white/15 text-[11px] font-semibold text-white">
+                                        {{ $grp->name }}
+                                    </span>
+                                @empty
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#081F3F]/75 border border-white/15 text-[11px] font-semibold text-sky-100">
+                                        General Youth Member
+                                    </span>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <p class="text-xs font-medium text-slate-500">Notifications</p>
-            <p class="mt-1 text-xl font-extrabold text-slate-900">
-                {{ number_format($unreadNotificationsCount) }} New
-            </p>
-            <p class="mt-1 text-xs font-semibold text-violet-700">Manage alert channels &rarr;</p>
-        </a>
+        </div>
+
+        <!-- Itemized Dues Statement & Paystack Online Checkout -->
+        <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Itemized Dues Statement &amp; Paystack Online Checkout</h2>
+                <a href="{{ route('member.dues') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Full Statement &rarr;</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+                <div class="sm:col-span-4 pyc-card p-4 flex flex-col justify-between space-y-3 text-xs">
+                    <div class="space-y-2">
+                        <div>
+                            <p class="text-[11px] text-slate-500">Statement Period</p>
+                            <p class="font-bold text-slate-900">{{ now()->startOfYear()->format('M') }} – {{ now()->format('M Y') }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-slate-500">Parish</p>
+                            <p class="font-semibold text-slate-800">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-slate-500">Status</p>
+                            <span class="inline-block mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $hasArrears ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700' }}">
+                                {{ $hasArrears ? 'Balance Due' : 'Good Standing' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sm:col-span-8 pyc-card p-5 space-y-3.5">
+                    <div class="divide-y divide-slate-100 text-xs">
+                        <div class="pb-2 flex items-center justify-between">
+                            <span class="text-slate-600">Monthly Dues Rate</span>
+                            <span class="font-mono font-bold text-slate-900">{{ $monthlyDues->format() }} / mo</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between">
+                            <span class="text-slate-600">Arrears Due</span>
+                            <span class="font-mono font-bold {{ $hasArrears ? 'text-amber-700' : 'text-slate-900' }}">{{ $arrearsFormatted }}</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between">
+                            <span class="text-slate-600">Total Billed</span>
+                            <span class="font-mono font-bold text-slate-900">{{ $totalBilledFormatted }}</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between">
+                            <span class="text-slate-600">Payments Made</span>
+                            <span class="font-mono font-bold text-emerald-700">{{ $totalPaidFormatted }}</span>
+                        </div>
+                        <div class="pt-2 flex items-center justify-between text-sm">
+                            <span class="font-extrabold text-slate-900">Net Balance</span>
+                            <span class="font-mono font-extrabold {{ $hasArrears ? 'text-rose-700' : 'text-emerald-700' }}">
+                                {{ $outstandingFormatted }} {{ $hasArrears ? '(Due)' : '(Paid)' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        <a href="{{ route('member.payments') }}" class="btn-pyc-primary w-full py-2.5 text-xs">
+                            <svg class="h-4 w-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                            <span>Pay Now with Paystack</span>
+                        </a>
+                        <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
+                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">MTN MoMo</span>
+                            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">Telecel</span>
+                            <span class="px-2 py-0.5 rounded bg-sky-100 text-[#0F2D59]">VISA</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Mastercard</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- Main 2-Column Content: Upcoming Events Spotlight + Recent Activity -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Upcoming Events Card -->
-        <div class="lg:col-span-7 pyc-card p-6 space-y-5">
-            <div class="flex items-center justify-between">
-                <h2 class="text-lg font-extrabold text-slate-900">Upcoming Events</h2>
-                <a href="{{ route('member.events') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                    View All &rarr;
-                </a>
+    <!-- 4 Compact Status KPI Cards (Matching Reference Member Dashboard) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- 1. Next Upcoming Event -->
+        <div class="pyc-card p-5 flex flex-col justify-between space-y-3">
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-500">Next Upcoming Event</span>
+                    <a href="{{ route('member.events') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">All &rarr;</a>
+                </div>
+                <p class="mt-2 text-base font-extrabold text-slate-900 truncate">
+                    {{ $nextEvent?->title ?? 'Parish Youth Fellowship' }}
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                    Date: <strong class="text-slate-700">{{ $nextEvent ? $nextEvent->starts_at->timezone('Africa/Accra')->format('M j, Y') : 'Check Calendar' }}</strong>
+                </p>
+                <p class="text-xs text-slate-500 truncate">
+                    Location: {{ $nextEvent?->venue ?? 'St. Cecilia Parish Hall' }}
+                </p>
             </div>
-
             @if($nextEvent)
                 @php
                     $myReg = $nextEvent->registrations->first();
                     $isRegistered = $myReg && in_array($myReg->status, ['registered', 'attended'], true);
                 @endphp
-                <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                    <x-pyc-event-banner :src="$nextEvent->bannerUrl()" :alt="$nextEvent->title" class="h-36 w-full sm:w-36" />
-                    <div class="space-y-2 flex-1 min-w-0">
-                        <h3 class="text-lg font-extrabold text-slate-900">{{ $nextEvent->title }}</h3>
-                        @if($nextEvent->description)
-                            <p class="text-xs text-slate-600 line-clamp-2">{{ $nextEvent->description }}</p>
-                        @else
-                            <p class="text-xs text-slate-600">Spiritual Renewal &amp; Parish Youth Fellowship</p>
-                        @endif
-                        <div class="space-y-0.5 text-xs text-slate-500 pt-0.5">
-                            <p class="font-medium text-slate-700">
-                                {{ $nextEvent->starts_at->timezone('Africa/Accra')->format('D, M j, Y • g:i A') }}
-                            </p>
-                            <p>{{ $nextEvent->venue }}</p>
-                        </div>
-
-                        <div class="pt-2">
-                            @if($isRegistered)
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-4 py-1.5 text-xs font-bold text-emerald-800">
-                                    <span>&check;</span> Registered
-                                </span>
-                            @elseif($nextEvent->allow_registration && $member)
-                                <form method="POST" action="{{ route('member.events.register', $nextEvent) }}">
-                                    @csrf
-                                    <button type="submit" class="btn-pyc-green">
-                                        Register Now
-                                    </button>
-                                </form>
-                            @else
-                                <a href="{{ route('member.events') }}" class="btn-pyc-green">
-                                    View Event
-                                </a>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-
-                @if($upcomingEvents->count() > 1)
-                    <div class="divide-y divide-slate-100 pt-1">
-                        @foreach($upcomingEvents->skip(1) as $moreEvent)
-                            <div class="py-3 flex items-center justify-between gap-3 text-xs">
-                                <div>
-                                    <p class="font-bold text-slate-900">{{ $moreEvent->title }}</p>
-                                    <p class="text-slate-500">{{ $moreEvent->venue }}</p>
-                                </div>
-                                <span class="font-semibold text-[#1E549F] shrink-0">
-                                    {{ $moreEvent->starts_at->timezone('Africa/Accra')->format('M j') }}
-                                </span>
-                            </div>
-                        @endforeach
-                    </div>
+                @if($isRegistered)
+                    <span class="inline-flex w-fit items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                        &check; Registered
+                    </span>
+                @elseif($nextEvent->allow_registration && $member)
+                    <form method="POST"
+                          action="{{ route('member.events.register', $nextEvent) }}"
+                          data-swal-confirm="Register for {{ $nextEvent->title }}?"
+                          data-swal-title="Confirm Event Registration"
+                          data-swal-confirm-text="Yes, Register Me"
+                          data-swal-variant="approve">
+                        @csrf
+                        <button type="submit" class="btn-pyc-green py-1.5 px-4 text-[11px]">
+                            <x-pyc-icon name="check" />
+                            <span>Register Now</span>
+                        </button>
+                    </form>
                 @endif
-            @else
-                <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-5 flex flex-col sm:flex-row items-center gap-5">
-                    <x-pyc-event-banner class="h-32 w-32" />
-                    <div class="space-y-1.5 text-center sm:text-left">
-                        <h3 class="text-base font-bold text-slate-900">No Upcoming Events Published Yet</h3>
-                        <p class="text-xs text-slate-500">
-                            Upcoming St. Cecilia Parish Youth Council retreats, Bible studies, and general meetings will appear here as soon as they are announced.
-                        </p>
-                        <a href="{{ route('member.events') }}" class="inline-block pt-1 text-xs font-bold text-[#1E549F] hover:underline">
-                            Browse Events Page &rarr;
-                        </a>
-                    </div>
-                </div>
             @endif
         </div>
 
-        <!-- Recent Activity Card -->
-        <div class="lg:col-span-5 pyc-card p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h2 class="text-lg font-extrabold text-slate-900">Recent Activity</h2>
-                <a href="{{ route('member.payments') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                    View All &rarr;
-                </a>
+        <!-- 2. Current Dues Standing -->
+        <a href="{{ route('member.dues') }}" class="pyc-card p-5 flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+            <div>
+                <p class="text-xs font-bold text-slate-500">Current Dues Standing</p>
+                <p class="mt-2 text-xl font-extrabold {{ $hasArrears ? 'text-amber-700' : 'text-emerald-700' }}">
+                    {{ $hasArrears ? 'Balance Due' : 'Up to Date' }}
+                </p>
+                <p class="mt-1 text-xs text-slate-500">
+                    Monthly Rate: <strong class="font-mono text-slate-800">{{ $monthlyDues->format() }}/mo</strong>
+                </p>
             </div>
+            <span class="inline-flex w-fit items-center rounded-full px-3 py-1 text-[11px] font-bold {{ $hasArrears ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
+                {{ $hasArrears ? $outstandingFormatted . ' Outstanding' : 'Good Standing' }}
+            </span>
+        </a>
 
-            <div class="divide-y divide-slate-100">
-                @foreach($recentPayments as $pay)
-                    <div class="py-3.5 flex items-start gap-3.5">
-                        <div class="h-9 w-9 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-sm font-bold text-slate-900">Payment Receipt</p>
-                                @if($pay->receipt)
-                                    <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="text-[11px] font-bold text-[#0F2D59] hover:underline">
-                                            Preview
-                                        </a>
-                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="text-[11px] font-mono font-bold text-[#1E549F] hover:underline">
-                                            PDF
-                                        </a>
-                                    </div>
-                                @endif
-                            </div>
-                            <p class="text-xs text-slate-500">
-                                {{ $pay->amountMoney()->format() }} &bull; {{ $pay->created_at?->timezone('Africa/Accra')->format('M j, Y') }}
-                            </p>
-                        </div>
-                    </div>
-                @endforeach
-
-                @foreach($recentRegistrations as $reg)
-                    <div class="py-3.5 flex items-start gap-3.5">
-                        <div class="h-9 w-9 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center shrink-0 mt-0.5">
-                            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-slate-900">Event Registration</p>
-                            <p class="text-xs text-slate-500 truncate">
-                                {{ $reg->event?->title ?? 'PYC Event' }} &bull; {{ $reg->created_at?->timezone('Africa/Accra')->format('M j, Y') }}
-                            </p>
-                        </div>
-                    </div>
-                @endforeach
-
-                @if($member)
-                    <div class="py-3.5 flex items-start gap-3.5">
-                        <div class="h-9 w-9 rounded-full bg-sky-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-                            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-slate-900">Official PYC Membership</p>
-                            <p class="text-xs text-slate-500">
-                                {{ $member->member_number }} &bull; Joined {{ $member->joined_at?->format('M j, Y') ?? 'Active' }}
-                            </p>
-                        </div>
-                    </div>
-                @elseif($recentPayments->isEmpty() && $recentRegistrations->isEmpty())
-                    <p class="py-8 text-center text-xs text-slate-400">No recent member activity recorded yet.</p>
-                @endif
-            </div>
-
-            <!-- Quick Pay Dues Shortcut Banner -->
-            @if($member)
-                <div class="pt-2">
-                    <a href="{{ route('member.payments') }}" class="btn-pyc-primary w-full">
-                        Pay Monthly Dues ({{ $monthlyDues->format() }})
-                    </a>
+        <!-- 3. Unread Notifications -->
+        <a href="{{ route('profile.notifications') }}" class="pyc-card p-5 flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+            <div>
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold text-slate-500">Unread Notifications</p>
+                    <span class="h-6 min-w-[24px] px-1.5 rounded-full bg-[#0F2D59] text-white text-[11px] font-bold flex items-center justify-center">
+                        {{ number_format($unreadNotificationsCount) }}
+                    </span>
                 </div>
-            @endif
+                <p class="mt-2 text-lg font-extrabold text-slate-900">
+                    {{ number_format($unreadNotificationsCount) }} New {{ $unreadNotificationsCount === 1 ? 'Notification' : 'Notifications' }}
+                </p>
+                <p class="mt-1 text-xs text-slate-500">SMS, Email &amp; Event Alerts</p>
+            </div>
+            <span class="text-xs font-bold text-[#1E549F]">Manage Alert Preferences &rarr;</span>
+        </a>
+
+        <!-- 4. Recent Activity -->
+        <div class="pyc-card p-5 space-y-2">
+            <p class="text-xs font-bold text-slate-500">Recent Activity</p>
+            <ul class="space-y-2 text-xs text-slate-600 pt-1">
+                @if($recentPayments->isNotEmpty())
+                    @php $latestPay = $recentPayments->first(); @endphp
+                    <li class="flex items-start gap-2">
+                        <span class="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                        <span>Payment of <strong>{{ $latestPay->amountMoney()->format() }}</strong> ({{ $latestPay->created_at?->timezone('Africa/Accra')->format('M j') }})</span>
+                    </li>
+                @endif
+                @if($recentRegistrations->isNotEmpty())
+                    @php $latestReg = $recentRegistrations->first(); @endphp
+                    <li class="flex items-start gap-2">
+                        <span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#1E549F] shrink-0"></span>
+                        <span class="truncate">Registered: <strong>{{ $latestReg->event?->title ?? 'CYC Event' }}</strong></span>
+                    </li>
+                @endif
+                @if($member)
+                    <li class="flex items-start gap-2">
+                        <span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#F5C542] shrink-0"></span>
+                        <span>Council ID <strong>{{ $member->member_number }}</strong> active</span>
+                    </li>
+                @endif
+            </ul>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Instant Official Receipts + Quick Self-Service Profile & Comms -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Instant Official Receipts Table -->
+        <div class="lg:col-span-7 pyc-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-slate-900">Instant Official Receipts</h2>
+                <a href="{{ route('member.payments') }}" class="text-xs font-bold text-[#1E549F] hover:underline">View All &rarr;</a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                    <thead class="bg-slate-50/80 text-slate-500 uppercase">
+                        <tr>
+                            <th class="px-5 py-3 text-left font-semibold">Receipt No</th>
+                            <th class="px-5 py-3 text-left font-semibold">Date</th>
+                            <th class="px-5 py-3 text-right font-semibold">Amount</th>
+                            <th class="px-5 py-3 text-right font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($recentPayments as $pay)
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="px-5 py-3 font-mono font-bold text-[#0F2D59]">
+                                    {{ $pay->receipt?->receipt_number ?? $pay->reference }}
+                                </td>
+                                <td class="px-5 py-3 text-slate-600">
+                                    {{ ($pay->posted_at ?? $pay->created_at)?->timezone('Africa/Accra')->format('M j, Y') }}
+                                </td>
+                                <td class="px-5 py-3 text-right font-mono font-bold text-slate-900">
+                                    {{ $pay->amountMoney()->format() }}
+                                </td>
+                                <td class="px-5 py-3 text-right">
+                                    @if($pay->receipt)
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <a href="{{ route('payments.receipt.show', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 text-[#0F2D59] font-bold hover:bg-sky-100 transition">
+                                                <x-pyc-icon name="eye" />
+                                                <span>Preview</span>
+                                            </a>
+                                            <a href="{{ route('payments.receipt.pdf', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white font-bold hover:bg-[#16407B] transition">
+                                                <x-pyc-icon name="download" />
+                                                <span>PDF</span>
+                                            </a>
+                                        </div>
+                                    @else
+                                        <span class="text-slate-400 capitalize">{{ str_replace('_', ' ', $pay->payment_status) }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-8 text-center text-slate-400">No official receipts issued yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quick Self-Service Profile & Communication Toggles -->
+        <div class="lg:col-span-5 pyc-card p-6 flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-slate-900">Quick Self-Service Profile &amp; Alerts</h2>
+                    <a href="{{ route('member.profile') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Edit Profile &rarr;</a>
+                </div>
+
+                @php
+                    $smsOn = (bool) ($notificationPreference->sms_enabled ?? true);
+                    $emailOn = (bool) ($notificationPreference->email_enabled ?? true);
+                    $inAppOn = (bool) ($notificationPreference->in_app_enabled ?? true);
+                    $eventsOn = (bool) ($notificationPreference->category_preferences['events'] ?? true);
+                    $announcementsOn = (bool) ($notificationPreference->category_preferences['announcements'] ?? true);
+                @endphp
+                <form method="POST" action="{{ route('profile.notifications.update') }}" class="grid grid-cols-3 gap-2.5 text-xs">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="redirect_back" value="1">
+                    <input type="hidden" name="in_app_enabled" value="{{ $inAppOn ? '1' : '0' }}">
+                    <input type="hidden" name="category_announcements" value="{{ $announcementsOn ? '1' : '0' }}">
+
+                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
+                        <span class="font-bold text-slate-800">SMS</span>
+                        <input type="checkbox" name="sms_enabled" value="1" @checked($smsOn) onchange="this.form.submit()" class="sr-only peer">
+                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
+                        <span class="font-bold text-slate-800">Email</span>
+                        <input type="checkbox" name="email_enabled" value="1" @checked($emailOn) onchange="this.form.submit()" class="sr-only peer">
+                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
+                    </label>
+
+                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
+                        <span class="font-bold text-slate-800">Events</span>
+                        <input type="checkbox" name="category_events" value="1" @checked($eventsOn) onchange="this.form.submit()" class="sr-only peer">
+                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
+                    </label>
+                </form>
+
+                <div class="space-y-2 text-xs">
+                    <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+                        <span class="text-slate-500">Emergency Contact</span>
+                        <span class="font-mono font-semibold text-slate-800">{{ $member?->emergency_contact_phone ?? 'Not set' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+                        <span class="text-slate-500">Residential Area</span>
+                        <span class="font-semibold text-slate-800 truncate max-w-[180px]">{{ $member?->address ?? 'Not set' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold text-slate-700">Profile Completion Progress</span>
+                    <span class="font-mono font-extrabold text-[#0F2D59]">{{ $profileCompletion }}%</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-[#0F2D59] to-[#F5C542]" style="width: {{ $profileCompletion }}%"></div>
+                </div>
+            </div>
         </div>
     </div>
 @endcomponent

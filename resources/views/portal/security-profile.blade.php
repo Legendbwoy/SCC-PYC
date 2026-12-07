@@ -10,7 +10,7 @@
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-amber-950">Mandatory First-Login Password Change</h2>
                     <p class="mt-0.5 text-xs sm:text-sm text-amber-900">
-                        Welcome to the St. Cecilia PYC Portal! You signed in using a temporary onboarding password. Please set your own personal password below (minimum 10 characters with uppercase, lowercase, and numbers) to unlock your portal dashboard.
+                        Welcome to the St. Cecilia CYC Portal! You signed in using a temporary onboarding password. Please set your own personal password below (minimum 10 characters with uppercase, lowercase, and numbers) to unlock your portal dashboard.
                     </p>
                 </div>
             </div>
@@ -61,7 +61,12 @@
             @forelse($apiTokens as $token)
                 <div class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                     <div><span class="font-semibold text-slate-900">{{ $token->name }}</span><span class="ml-3 text-slate-500">Expires {{ $token->expires_at->toDateString() }}</span></div>
-                    <form method="POST" action="{{ route('profile.api-tokens.destroy', $token) }}">
+                    <form method="POST"
+                          action="{{ route('profile.api-tokens.destroy', $token) }}"
+                          data-swal-confirm="Revoke API token '{{ $token->name }}'? Any integration using it will stop working immediately."
+                          data-swal-title="Revoke API Token"
+                          data-swal-confirm-text="Yes, Revoke Token"
+                          data-swal-variant="danger">
                         @csrf
                         @method('DELETE')
                         <button class="text-xs font-bold text-rose-700 hover:underline">Revoke</button>
@@ -80,9 +85,9 @@
                 <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (TOTP)</h2>
                 <p class="mt-1 text-xs sm:text-sm text-slate-600">
                     @if($user->requiresTwoFactor())
-                        Mandatory for all PYC executive and administrative officers (Google Authenticator, Microsoft Authenticator, Authy, or 1Password).
+                        Mandatory for all CYC executive and administrative officers (Google Authenticator, Microsoft Authenticator, Authy, or 1Password).
                     @else
-                        Add an extra layer of protection to your PYC Member Portal account using an authenticator app.
+                        Add an extra layer of protection to your CYC Member Portal account using an authenticator app.
                     @endif
                 </p>
             </div>
@@ -201,7 +206,12 @@
                 <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Upload Photo</button>
             </form>
             @if($user->avatarUrl())
-                <form method="POST" action="{{ route('profile.avatar.destroy') }}">
+                <form method="POST"
+                      action="{{ route('profile.avatar.destroy') }}"
+                      data-swal-confirm="Remove your profile avatar photo?"
+                      data-swal-title="Remove Profile Photo"
+                      data-swal-confirm-text="Yes, Remove"
+                      data-swal-variant="warning">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Remove</button>

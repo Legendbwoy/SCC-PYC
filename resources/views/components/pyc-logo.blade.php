@@ -1,6 +1,6 @@
 @props([
     'variant' => 'dark', // 'dark' (navy bg), 'light' (centered auth card), 'inline-light'
-    'subtitle' => 'Parish Youth Council',
+    'subtitle' => 'Church Youth Council',
     'size' => 'md', // 'sm' | 'md' | 'lg'
 ])
 
@@ -28,7 +28,7 @@
                 <path d="M67 26C63 31 58 36 47 34L51 53L59 62M55 50L65 60" stroke="#0F2D59" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
         @endif
-        <span class="mt-1 text-2xl font-extrabold tracking-tight text-[#0F2D59] leading-none">PYC</span>
+        <span class="mt-1 text-2xl font-extrabold tracking-tight text-[#0F2D59] leading-none">CYC</span>
         <span class="mt-0.5 text-xs font-semibold text-slate-600 tracking-tight">{{ $subtitle }}</span>
     </div>
 @else
@@ -47,7 +47,7 @@
             </svg>
         @endif
         <div class="min-w-0 leading-tight">
-            <div class="text-xl font-extrabold tracking-tight {{ $variant === 'inline-light' ? 'text-[#0F2D59]' : 'text-white' }}">PYC</div>
+            <div class="text-xl font-extrabold tracking-tight {{ $variant === 'inline-light' ? 'text-[#0F2D59]' : 'text-white' }}">CYC</div>
             <div class="text-[11px] font-medium {{ $variant === 'inline-light' ? 'text-slate-500' : 'text-sky-200/90' }} truncate">{{ $subtitle }}</div>
         </div>
     </div>

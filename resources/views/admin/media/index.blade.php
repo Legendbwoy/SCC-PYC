@@ -34,7 +34,7 @@
             </div>
             <p class="text-xs font-medium text-slate-500">Events with Galleries</p>
             <p class="mt-1 text-2xl font-extrabold text-slate-900">{{ number_format($stats['events_with_photos']) }}</p>
-            <p class="mt-1 text-xs font-semibold text-violet-700">Linked to PYC events</p>
+            <p class="mt-1 text-xs font-semibold text-violet-700">Linked to CYC events</p>
         </div>
 
         <div class="pyc-kpi-amber">
@@ -52,21 +52,27 @@
         <div class="pyc-card p-6 sm:p-7 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">Upload Event &amp; Parish Gallery Photos</h2>
-                    <p class="text-xs text-slate-500">Select up to 12 JPG, PNG, or WEBP photos (max 5 MB each). Link them to a specific PYC event or publish to the general parish youth gallery.</p>
+                    <h2 class="text-lg font-extrabold text-slate-900">Upload Parish &amp; Event Photos or Videos</h2>
+                    <p class="text-xs text-slate-500">Select up to 12 photos (JPG, PNG, WEBP) or videos (MP4, WEBM, MOV — max 25 MB each). Publish to the general parish media gallery or link to a specific CYC event.</p>
                 </div>
             </div>
 
             <form method="POST" action="{{ route('admin.media.gallery.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Photo(s) *</label>
-                    <input type="file" name="images[]" multiple required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Photo(s) / Video(s)</label>
+                    <input type="file" name="images[]" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                            class="pyc-input py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#16407B]">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Linked PYC Event (Optional)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Or YouTube / Vimeo Video URL</label>
+                    <input type="url" name="external_url" value="{{ old('external_url') }}" placeholder="https://www.youtube.com/watch?v=..."
+                           class="pyc-input">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Linked CYC Event (Optional)</label>
                     <select name="event_id" class="pyc-input py-2.5 bg-white">
                         <option value="">— General Parish Youth Gallery —</option>
                         @foreach($events as $ev)
@@ -150,12 +156,35 @@
                     <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs flex flex-col justify-between">
                         <div>
                             <button type="button"
-                                    onclick="const m = document.getElementById('pycLightboxModal'); document.getElementById('pycLightboxImg').src = @js($asset->url()); document.getElementById('pycLightboxCaption').textContent = @js(($asset->title ?: ($asset->event?->title ?: 'PYC Gallery')) . ($asset->caption ? ' — ' . $asset->caption : '')); m.classList.remove('hidden');"
+                                    onclick="pycOpenMediaLightbox(@js($asset->url()), @js($asset->embedUrl()), @js($asset->isVideo()), @js(($asset->title ?: ($asset->event?->title ?: 'CYC Gallery')) . ($asset->caption ? ' — ' . $asset->caption : '')))"
                                     class="relative block w-full aspect-[4/3] bg-slate-100 overflow-hidden group cursor-pointer">
-                                <img src="{{ $asset->url() }}"
-                                     alt="{{ $asset->title ?? $asset->caption ?? 'PYC Gallery Photo' }}"
-                                     class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                @if($asset->isExternalVideo())
+                                    @if($asset->thumbnailUrl())
+                                        <img src="{{ $asset->thumbnailUrl() }}" alt="{{ $asset->title }}" class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                    @else
+                                        <div class="h-full w-full bg-gradient-to-br from-[#081F3F] to-[#1E549F] flex items-center justify-center text-xs font-bold text-sky-200">YouTube / Vimeo</div>
+                                    @endif
+                                    <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25">
+                                        <span class="h-10 w-10 rounded-full bg-[#F5C542] text-[#081F3F] flex items-center justify-center shadow-md">
+                                            <svg class="h-5 w-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                    </span>
+                                @elseif($asset->isVideo())
+                                    <video src="{{ $asset->url() }}" muted playsinline preload="metadata" class="h-full w-full object-cover group-hover:scale-105 transition duration-300"></video>
+                                    <span class="absolute inset-0 flex items-center justify-center bg-slate-950/25">
+                                        <span class="h-10 w-10 rounded-full bg-white/90 text-[#0F2D59] flex items-center justify-center shadow-md">
+                                            <svg class="h-5 w-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                        </span>
+                                    </span>
+                                @else
+                                    <img src="{{ $asset->url() }}"
+                                         alt="{{ $asset->title ?? $asset->caption ?? 'CYC Gallery Photo' }}"
+                                         class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                @endif
                                 <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                                    @if($asset->isVideo())
+                                        <span class="px-2 py-0.5 rounded-full bg-[#0F2D59] text-white text-[10px] font-extrabold shadow-xs">Video</span>
+                                    @endif
                                     @if($asset->is_featured)
                                         <span class="px-2 py-0.5 rounded-full bg-[#F5C542] text-[#0B2545] text-[10px] font-extrabold shadow-xs">Featured</span>
                                     @endif
@@ -215,10 +244,15 @@
                                         </form>
                                     </details>
 
-                                    <form method="POST" action="{{ route('admin.media.gallery.destroy', $asset) }}">
+                                    <form method="POST"
+                                          action="{{ route('admin.media.gallery.destroy', $asset) }}"
+                                          data-swal-confirm="Permanently delete this photo from the parish gallery?"
+                                          data-swal-title="Delete Gallery Photo"
+                                          data-swal-confirm-text="Yes, Delete Photo"
+                                          data-swal-variant="danger">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                                        <button type="submit" class="inline-flex items-center gap-1 font-bold text-rose-600 hover:underline cursor-pointer"><x-pyc-icon name="trash" class="h-3 w-3" /><span>Delete</span></button>
                                     </form>
                                 </div>
                             @endif
@@ -238,7 +272,7 @@
         <div>
             <h2 class="text-lg font-extrabold text-slate-900">Site, Hero &amp; Branding Image Slots</h2>
             <p class="text-xs text-slate-500">
-                Customize the official PYC logo crest, favicon, homepage hero banner, login backdrop, and default event cover image. Removing any custom image cleanly restores the built-in PYC vector artwork.
+                Customize the official CYC logo crest, favicon, homepage hero banner, login backdrop, and default event cover image. Removing any custom image cleanly restores the built-in CYC vector artwork.
             </p>
         </div>
 
@@ -253,9 +287,9 @@
             $slotHints = [
                 'logo' => 'Displayed in portal sidebar, public header, login card & receipts (PNG/WEBP with transparent background recommended).',
                 'favicon' => 'Browser tab icon across public website & member/executive portals (square PNG/WEBP recommended).',
-                'hero_image' => 'Featured parish youth council photo on the public homepage hero card (landscape 4:3 or 16:9 recommended).',
+                'hero_image' => 'Featured Church Youth Council photo on the public homepage hero card (landscape 4:3 or 16:9 recommended).',
                 'login_backdrop' => 'Atmospheric background image behind the Sign-In card on /login.',
-                'default_event_banner' => 'Fallback cover image for PYC events that do not have an individual event flyer uploaded.',
+                'default_event_banner' => 'Fallback cover image for CYC events that do not have an individual event flyer uploaded.',
             ];
         @endphp
 
@@ -298,11 +332,17 @@
                             </form>
 
                             @if($currentUrl)
-                                <form method="POST" action="{{ route('admin.media.branding.destroy', $slotKey) }}">
+                                <form method="POST"
+                                      action="{{ route('admin.media.branding.destroy', $slotKey) }}"
+                                      data-swal-confirm="Reset this branding image slot to the default CYC graphic?"
+                                      data-swal-title="Reset Branding Image"
+                                      data-swal-confirm-text="Yes, Reset to Default"
+                                      data-swal-variant="warning">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="w-full rounded-xl border border-rose-200 bg-white py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
-                                        Reset to Default
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                                        <x-pyc-icon name="refresh" />
+                                        <span>Reset to Default</span>
                                     </button>
                                 </form>
                             @endif
@@ -313,22 +353,45 @@
         </div>
     </div>
 
-    <!-- Lightbox Preview Modal -->
+    <!-- Lightbox Preview Modal (Images, Videos & External Embeds) -->
     <div id="pycLightboxModal"
-         onclick="if (event.target === this) this.classList.add('hidden');"
+         onclick="if (event.target === this) { this.classList.add('hidden'); const v = document.getElementById('pycLightboxVideo'); if (v) v.pause(); const f = document.getElementById('pycLightboxFrame'); if (f) f.src = ''; }"
          class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
         <div class="max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
-            <div class="bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-hidden">
-                <img id="pycLightboxImg" src="" alt="Gallery Preview" class="max-h-[75vh] w-auto object-contain">
+            <div class="bg-slate-950 flex items-center justify-center max-h-[75vh]">
+                <img id="pycLightboxImg" src="" alt="" class="max-h-[75vh] w-auto object-contain hidden">
+                <video id="pycLightboxVideo" src="" controls class="max-h-[75vh] w-full hidden"></video>
+                <iframe id="pycLightboxFrame" src="" class="w-full aspect-video hidden" allowfullscreen allow="autoplay; encrypted-media"></iframe>
             </div>
-            <div class="px-6 py-4 flex items-center justify-between gap-4">
-                <p id="pycLightboxCaption" class="text-sm font-bold text-slate-900"></p>
-                <button type="button"
-                        onclick="document.getElementById('pycLightboxModal').classList.add('hidden');"
-                        class="btn-pyc-outline py-1.5 px-4 text-xs">
-                    Close
-                </button>
+            <div class="px-5 py-3.5 flex items-center justify-between gap-4">
+                <p id="pycLightboxCaption" class="text-xs font-semibold text-slate-700 truncate"></p>
+                <button type="button" onclick="document.getElementById('pycLightboxModal').classList.add('hidden'); const v = document.getElementById('pycLightboxVideo'); if (v) v.pause(); const f = document.getElementById('pycLightboxFrame'); if (f) f.src = '';" class="btn-pyc-primary py-1.5 px-4 text-xs">Close</button>
             </div>
         </div>
     </div>
+    <script>
+        function pycOpenMediaLightbox(url, embedUrl, isVideo, caption) {
+            const modal = document.getElementById('pycLightboxModal');
+            const img = document.getElementById('pycLightboxImg');
+            const vid = document.getElementById('pycLightboxVideo');
+            const frame = document.getElementById('pycLightboxFrame');
+            document.getElementById('pycLightboxCaption').textContent = caption;
+
+            img.classList.add('hidden'); img.src = '';
+            vid.pause(); vid.classList.add('hidden'); vid.src = '';
+            frame.classList.add('hidden'); frame.src = '';
+
+            if (embedUrl) {
+                frame.src = embedUrl;
+                frame.classList.remove('hidden');
+            } else if (isVideo) {
+                vid.src = url;
+                vid.classList.remove('hidden');
+            } else {
+                img.src = url;
+                img.classList.remove('hidden');
+            }
+            modal.classList.remove('hidden');
+        }
+    </script>
 @endcomponent

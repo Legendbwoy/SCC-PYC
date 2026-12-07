@@ -70,11 +70,62 @@
                 <p class="text-xs text-slate-500">Check back soon as the CYC Media &amp; Communications team publishes new photos and videos.</p>
             </div>
         @else
+            @php
+                $gallerySlides = $assets->map(fn ($asset) => [
+                    'url' => $asset->url(),
+                    'embedUrl' => $asset->embedUrl(),
+                    'thumb' => $asset->thumbnailUrl(),
+                    'isVideo' => $asset->isVideo(),
+                    'title' => $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship'),
+                    'caption' => $asset->caption ?? '',
+                ])->values();
+
+                $albums = $assets->groupBy(fn ($asset) => $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship'));
+            @endphp
+
+            <!-- Albums Quick Strip (When albums exist) -->
+            <div class="pyc-card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-[#0B2545]">Albums &amp; Slide Collections ({{ $albums->count() }})</h2>
+                    <span class="text-[11px] text-slate-500">Click any album to launch slide viewer</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    @foreach($albums as $albumName => $albumItems)
+                        @php
+                            $cover = $albumItems->first();
+                            $albumPayload = $albumItems->map(fn ($item) => [
+                                'url' => $item->url(),
+                                'embedUrl' => $item->embedUrl(),
+                                'thumb' => $item->thumbnailUrl(),
+                                'isVideo' => $item->isVideo(),
+                                'title' => $albumName,
+                                'caption' => $item->caption ?? '',
+                            ])->values();
+                        @endphp
+                        <button type="button"
+                                onclick="pycOpenAlbumSlides(@js($albumPayload), 0)"
+                                class="group rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden text-left hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer">
+                            <div class="relative aspect-[4/3] bg-slate-900 overflow-hidden">
+                                @if($cover->thumbnailUrl())
+                                    <img src="{{ $cover->thumbnailUrl() }}" alt="{{ $albumName }}" class="h-full w-full object-cover group-hover:scale-105 transition duration-300">
+                                @else
+                                    <div class="h-full w-full bg-[#0F2D59] flex items-center justify-center text-[11px] font-bold text-[#F5C542]">Album</div>
+                                @endif
+                                <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 text-white text-[10px] font-bold">
+                                    {{ $albumItems->count() }} {{ $albumItems->count() === 1 ? 'Slide' : 'Slides' }}
+                                </span>
+                            </div>
+                            <p class="p-2 text-[11px] font-bold text-[#0B2545] truncate">{{ $albumName }}</p>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                @foreach($assets as $asset)
+                @foreach($assets as $idx => $asset)
                     <div class="pyc-card-interactive overflow-hidden flex flex-col justify-between">
                         <button type="button"
-                                onclick="pycOpenPublicGallery(@js($asset->url()), @js($asset->embedUrl()), @js($asset->isVideo()), @js($asset->title ?: ($asset->event?->title ?: 'St. Cecilia CYC Gallery')), @js($asset->caption ?? ''))"
+                                onclick="pycOpenAlbumSlides(@js($gallerySlides), {{ $idx }})"
                                 class="relative block w-full aspect-[4/3] bg-slate-900 overflow-hidden group cursor-pointer text-left">
                             @if($asset->isExternalVideo())
                                 @if($asset->thumbnailUrl())
@@ -129,49 +180,89 @@
         @endif
     </main>
 
-    <!-- Lightbox Modal -->
+    <!-- Navigatable Album Slide Lightbox Modal -->
     <div id="pycPublicGalleryModal"
          onclick="if (event.target === this) pycClosePublicGallery();"
-         class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
-        <div class="max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
-            <div class="bg-slate-950 flex items-center justify-center max-h-[75vh]">
-                <img id="pycPubImg" src="" alt="" class="max-h-[75vh] w-auto object-contain hidden">
-                <video id="pycPubVid" src="" controls class="max-h-[75vh] w-full hidden"></video>
+         class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center">
+        <div class="max-w-5xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
+            <div class="relative bg-slate-950 flex items-center justify-center min-h-[300px] max-h-[72vh]">
+                <img id="pycPubImg" src="" alt="" class="max-h-[72vh] w-auto object-contain hidden">
+                <video id="pycPubVid" src="" controls class="max-h-[72vh] w-full hidden"></video>
                 <iframe id="pycPubFrame" src="" class="w-full aspect-video hidden" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+
+                <button type="button" onclick="pycStepSlide(-1)" aria-label="Previous slide"
+                        class="absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-[#F5C542] text-[#081F3F] shadow-lg flex items-center justify-center cursor-pointer transition">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                </button>
+                <button type="button" onclick="pycStepSlide(1)" aria-label="Next slide"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-[#F5C542] text-[#081F3F] shadow-lg flex items-center justify-center cursor-pointer transition">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                </button>
+                <span id="pycPubCounter" class="absolute top-3 right-3 px-3 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-bold"></span>
             </div>
-            <div class="px-5 py-4 flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <h3 id="pycPubTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
-                    <p id="pycPubCaption" class="text-xs text-slate-500 truncate"></p>
+
+            <div class="px-5 py-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <h3 id="pycPubTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
+                        <p id="pycPubCaption" class="text-xs text-slate-500 truncate"></p>
+                    </div>
+                    <button type="button" onclick="pycClosePublicGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
                 </div>
-                <button type="button" onclick="pycClosePublicGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
+                <div id="pycPubThumbs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
             </div>
         </div>
     </div>
 
     <script>
-        function pycOpenPublicGallery(url, embedUrl, isVideo, title, caption) {
+        let pycSlides = [];
+        let pycSlideIdx = 0;
+
+        function pycRenderCurrentSlide() {
+            const slide = pycSlides[pycSlideIdx];
+            if (!slide) return;
             const img = document.getElementById('pycPubImg');
             const vid = document.getElementById('pycPubVid');
             const frame = document.getElementById('pycPubFrame');
-            document.getElementById('pycPubTitle').textContent = title;
-            document.getElementById('pycPubCaption').textContent = caption;
+            document.getElementById('pycPubTitle').textContent = slide.title || 'CYC Album';
+            document.getElementById('pycPubCaption').textContent = slide.caption || '';
+            document.getElementById('pycPubCounter').textContent = `Slide ${pycSlideIdx + 1} of ${pycSlides.length}`;
 
             img.classList.add('hidden'); img.src = '';
             vid.pause(); vid.classList.add('hidden'); vid.src = '';
             frame.classList.add('hidden'); frame.src = '';
 
-            if (embedUrl) {
-                frame.src = embedUrl;
+            if (slide.embedUrl) {
+                frame.src = slide.embedUrl;
                 frame.classList.remove('hidden');
-            } else if (isVideo) {
-                vid.src = url;
+            } else if (slide.isVideo) {
+                vid.src = slide.url;
                 vid.classList.remove('hidden');
             } else {
-                img.src = url;
+                img.src = slide.url;
                 img.classList.remove('hidden');
             }
+
+            const thumbs = document.getElementById('pycPubThumbs');
+            thumbs.innerHTML = pycSlides.map((s, i) => `
+                <button type="button" onclick="pycSlideIdx = ${i}; pycRenderCurrentSlide();"
+                        class="h-11 w-16 rounded-lg overflow-hidden shrink-0 border-2 ${i === pycSlideIdx ? 'border-[#F5C542] ring-2 ring-[#0F2D59]' : 'border-transparent opacity-60 hover:opacity-100'} cursor-pointer bg-slate-900">
+                    ${s.thumb ? `<img src="${s.thumb}" class="h-full w-full object-cover" alt="">` : `<span class="text-[9px] font-bold text-white flex items-center justify-center h-full">VID</span>`}
+                </button>
+            `).join('');
+        }
+
+        function pycOpenAlbumSlides(slides, startIdx) {
+            pycSlides = Array.isArray(slides) ? slides : [];
+            pycSlideIdx = startIdx || 0;
+            pycRenderCurrentSlide();
             document.getElementById('pycPublicGalleryModal').classList.remove('hidden');
+        }
+
+        function pycStepSlide(delta) {
+            if (pycSlides.length <= 1) return;
+            pycSlideIdx = (pycSlideIdx + delta + pycSlides.length) % pycSlides.length;
+            pycRenderCurrentSlide();
         }
 
         function pycClosePublicGallery() {
@@ -183,7 +274,11 @@
         }
 
         document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('pycPublicGalleryModal');
+            if (!modal || modal.classList.contains('hidden')) return;
             if (e.key === 'Escape') pycClosePublicGallery();
+            if (e.key === 'ArrowRight') pycStepSlide(1);
+            if (e.key === 'ArrowLeft') pycStepSlide(-1);
         });
     </script>
 </body>

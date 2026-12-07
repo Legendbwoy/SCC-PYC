@@ -243,10 +243,13 @@
             @can('update', $member)
                 <form method="POST" action="{{ route('membership.photo', $member) }}" enctype="multipart/form-data" class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     @csrf
-                    <div>
-                        <p class="text-xs font-bold text-slate-800">Member Portrait Photo</p>
-                        <input type="file" name="photo" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                               class="mt-1 block text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                    <div class="flex-1 min-w-[220px]">
+                        <p class="text-xs font-bold text-slate-800 mb-1.5">Member Portrait Photo</p>
+                        <x-pyc-dropzone name="photo"
+                                        :required="true"
+                                        label="Click or drag & drop member portrait"
+                                        hint="JPG, PNG, or WEBP"
+                                        :compact="true" />
                     </div>
                     <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Upload Photo</button>
                 </form>

@@ -85,8 +85,13 @@
                         <input type="hidden" name="event_id" value="{{ $event->id }}">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Select Event Photo(s) *</label>
-                            <input type="file" name="images[]" multiple required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                   class="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                            <x-pyc-dropzone name="images[]"
+                                            :multiple="true"
+                                            :required="true"
+                                            accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                                            label="Click or drag & drop event photos/videos"
+                                            hint="JPG, PNG, WEBP, MP4, WEBM"
+                                            :compact="true" />
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Caption (Optional)</label>
@@ -157,8 +162,11 @@
                     <form method="POST" action="{{ route('events.banner.update', $event) }}" enctype="multipart/form-data" class="space-y-2 pt-2 border-t border-slate-100">
                         @csrf
                         <label class="block text-[11px] font-semibold text-slate-700">Upload / Replace Event Flyer</label>
-                        <input type="file" name="banner_image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                               class="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                        <x-pyc-dropzone name="banner_image"
+                                        :required="true"
+                                        label="Click or drag & drop flyer"
+                                        hint="JPG, PNG, or WEBP"
+                                        :compact="true" />
                         <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
                             Save Cover Flyer
                         </button>

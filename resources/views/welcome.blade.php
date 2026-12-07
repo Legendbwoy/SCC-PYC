@@ -405,10 +405,20 @@
                 </div>
 
                 @if(isset($publicGalleryPhotos) && $publicGalleryPhotos->isNotEmpty())
+                    @php
+                        $landingSlides = $publicGalleryPhotos->map(fn ($p) => [
+                            'url' => $p->url(),
+                            'embedUrl' => $p->embedUrl(),
+                            'thumb' => $p->thumbnailUrl(),
+                            'isVideo' => $p->isVideo(),
+                            'title' => $p->title ?: ($p->event?->title ?: 'St. Cecilia CYC Gallery'),
+                            'caption' => $p->caption ?? '',
+                        ])->values();
+                    @endphp
                     <div class="grid grid-cols-2 gap-2.5">
-                        @foreach($publicGalleryPhotos->take(4) as $photo)
+                        @foreach($publicGalleryPhotos->take(4) as $gIdx => $photo)
                             <button type="button"
-                                    onclick="pycOpenLandingGallery(@js($photo->url()), @js($photo->embedUrl()), @js($photo->isVideo()), @js($photo->title ?: ($photo->event?->title ?: 'St. Cecilia CYC Gallery')), @js($photo->caption ?? ''))"
+                                    onclick="pycOpenLandingSlides(@js($landingSlides), {{ $gIdx }})"
                                     class="group relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-200 border border-slate-200/80 shadow-2xs cursor-pointer text-left">
                                 @if($photo->isExternalVideo())
                                     @if($photo->thumbnailUrl())
@@ -581,11 +591,31 @@
                 ], fn ($url) => !empty($url));
             @endphp
 
-            <div class="flex flex-wrap items-center justify-center gap-2">
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
                 @forelse($socialLinks as $platform => $socialUrl)
-                    <a href="{{ $socialUrl }}" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-[#F5C542] hover:text-[#081F3F] px-3 py-1 text-[11px] font-bold text-white transition">
-                        <span>{{ $platform }}</span>
+                    <a href="{{ $socialUrl }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       title="{{ $platform }}"
+                       aria-label="{{ $platform }}"
+                       class="h-9 w-9 sm:w-auto sm:px-3.5 rounded-full bg-white/10 border border-white/15 hover:bg-[#F5C542] hover:text-[#081F3F] hover:border-[#F5C542] flex items-center justify-center gap-1.5 text-xs font-bold text-white transition-all duration-150 hover:-translate-y-0.5">
+                        @switch($platform)
+                            @case('Facebook')
+                                <svg class="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12Z"/></svg>
+                                @break
+                            @case('Instagram')
+                                <svg class="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.75A4 4 0 0 0 3.75 7.75v8.5a4 4 0 0 0 4 4h8.5a4 4 0 0 0 4-4v-8.5a4 4 0 0 0-4-4h-8.5Zm9.5 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.75a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5Z"/></svg>
+                                @break
+                            @case('YouTube')
+                                <svg class="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.582 7.186a2.506 2.506 0 0 0-1.768-1.768C18.254 5 12 5 12 5s-6.254 0-7.814.418A2.506 2.506 0 0 0 2.418 7.186C2 8.746 2 12 2 12s0 3.254.418 4.814a2.506 2.506 0 0 0 1.768 1.768C5.746 19 12 19 12 19s6.254 0 7.814-.418a2.506 2.506 0 0 0 1.768-1.768C22 15.254 22 12 22 12s0-3.254-.418-4.814ZM10 15.464V8.536L16 12l-6 3.464Z"/></svg>
+                                @break
+                            @case('TikTok')
+                                <svg class="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 5.82s.51.5 0 0A4.278 4.278 0 0 1 15.54 3h-3.09v12.4a2.592 2.592 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z"/></svg>
+                                @break
+                            @default
+                                <svg class="h-3.5 w-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        @endswitch
+                        <span class="hidden sm:inline text-[11px]">{{ $platform }}</span>
                     </a>
                 @empty
                     <span class="text-[11px] text-sky-300/70">Follow {{ $pycBranding['short_name'] ?? 'SCC-CYC' }} on parish channels</span>
@@ -667,22 +697,35 @@
         </div>
     @endif
 
-    <!-- Landing Media Lightbox Modal (Photos, Videos & External Embeds) -->
+    <!-- Landing Navigatable Album Slide Modal -->
     <div id="pycLandingGalleryModal"
          onclick="if (event.target === this) pycCloseLandingGallery();"
-         class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
-        <div class="max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
-            <div class="bg-slate-950 flex items-center justify-center max-h-[75vh]">
-                <img id="pycLandingGalleryImg" src="" alt="" class="max-h-[75vh] w-auto object-contain hidden">
-                <video id="pycLandingGalleryVideo" src="" controls class="max-h-[75vh] w-full hidden"></video>
+         class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center">
+        <div class="max-w-5xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
+            <div class="relative bg-slate-950 flex items-center justify-center min-h-[280px] max-h-[72vh]">
+                <img id="pycLandingGalleryImg" src="" alt="" class="max-h-[72vh] w-auto object-contain hidden">
+                <video id="pycLandingGalleryVideo" src="" controls class="max-h-[72vh] w-full hidden"></video>
                 <iframe id="pycLandingGalleryFrame" src="" class="w-full aspect-video hidden" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+
+                <button type="button" onclick="pycStepLandingSlide(-1)" aria-label="Previous slide"
+                        class="absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-[#F5C542] text-[#081F3F] shadow-lg flex items-center justify-center cursor-pointer transition">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                </button>
+                <button type="button" onclick="pycStepLandingSlide(1)" aria-label="Next slide"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-white/90 hover:bg-[#F5C542] text-[#081F3F] shadow-lg flex items-center justify-center cursor-pointer transition">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                </button>
+                <span id="pycLandingGalleryCounter" class="absolute top-3 right-3 px-3 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-bold"></span>
             </div>
-            <div class="px-5 py-4 flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <h3 id="pycLandingGalleryTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
-                    <p id="pycLandingGalleryCaption" class="text-xs text-slate-500 truncate"></p>
+            <div class="px-5 py-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <h3 id="pycLandingGalleryTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
+                        <p id="pycLandingGalleryCaption" class="text-xs text-slate-500 truncate"></p>
+                    </div>
+                    <button type="button" onclick="pycCloseLandingGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
                 </div>
-                <button type="button" onclick="pycCloseLandingGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
+                <div id="pycLandingGalleryThumbs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
             </div>
         </div>
     </div>
@@ -709,28 +752,54 @@
             document.getElementById('pycKyeModal').classList.remove('hidden');
         }
 
-        function pycOpenLandingGallery(url, embedUrl, isVideo, title, caption) {
+        let pycLandingSlides = [];
+        let pycLandingIdx = 0;
+
+        function pycRenderLandingSlide() {
+            const slide = pycLandingSlides[pycLandingIdx];
+            if (!slide) return;
             const img = document.getElementById('pycLandingGalleryImg');
             const vid = document.getElementById('pycLandingGalleryVideo');
             const frame = document.getElementById('pycLandingGalleryFrame');
-            document.getElementById('pycLandingGalleryTitle').textContent = title;
-            document.getElementById('pycLandingGalleryCaption').textContent = caption;
+            document.getElementById('pycLandingGalleryTitle').textContent = slide.title || 'CYC Album';
+            document.getElementById('pycLandingGalleryCaption').textContent = slide.caption || '';
+            document.getElementById('pycLandingGalleryCounter').textContent = `Slide ${pycLandingIdx + 1} of ${pycLandingSlides.length}`;
 
             img.classList.add('hidden'); img.src = '';
             vid.pause(); vid.classList.add('hidden'); vid.src = '';
             frame.classList.add('hidden'); frame.src = '';
 
-            if (embedUrl) {
-                frame.src = embedUrl;
+            if (slide.embedUrl) {
+                frame.src = slide.embedUrl;
                 frame.classList.remove('hidden');
-            } else if (isVideo) {
-                vid.src = url;
+            } else if (slide.isVideo) {
+                vid.src = slide.url;
                 vid.classList.remove('hidden');
             } else {
-                img.src = url;
+                img.src = slide.url;
                 img.classList.remove('hidden');
             }
+
+            const thumbs = document.getElementById('pycLandingGalleryThumbs');
+            thumbs.innerHTML = pycLandingSlides.map((s, i) => `
+                <button type="button" onclick="pycLandingIdx = ${i}; pycRenderLandingSlide();"
+                        class="h-11 w-16 rounded-lg overflow-hidden shrink-0 border-2 ${i === pycLandingIdx ? 'border-[#F5C542] ring-2 ring-[#0F2D59]' : 'border-transparent opacity-60 hover:opacity-100'} cursor-pointer bg-slate-900">
+                    ${s.thumb ? `<img src="${s.thumb}" class="h-full w-full object-cover" alt="">` : `<span class="text-[9px] font-bold text-white flex items-center justify-center h-full">VID</span>`}
+                </button>
+            `).join('');
+        }
+
+        function pycOpenLandingSlides(slides, startIdx) {
+            pycLandingSlides = Array.isArray(slides) ? slides : [];
+            pycLandingIdx = startIdx || 0;
+            pycRenderLandingSlide();
             document.getElementById('pycLandingGalleryModal').classList.remove('hidden');
+        }
+
+        function pycStepLandingSlide(delta) {
+            if (pycLandingSlides.length <= 1) return;
+            pycLandingIdx = (pycLandingIdx + delta + pycLandingSlides.length) % pycLandingSlides.length;
+            pycRenderLandingSlide();
         }
 
         function pycCloseLandingGallery() {
@@ -746,6 +815,11 @@
                 document.getElementById('pycKyeModal')?.classList.add('hidden');
                 document.getElementById('pycAllKyeModal')?.classList.add('hidden');
                 pycCloseLandingGallery();
+            }
+            const modal = document.getElementById('pycLandingGalleryModal');
+            if (modal && !modal.classList.contains('hidden')) {
+                if (e.key === 'ArrowRight') pycStepLandingSlide(1);
+                if (e.key === 'ArrowLeft') pycStepLandingSlide(-1);
             }
         });
     </script>

@@ -191,8 +191,10 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Member Portrait Photo (JPG, PNG, WEBP)</label>
-                                <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                       class="pyc-input py-1.5 text-xs file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                                <x-pyc-dropzone name="photo"
+                                                label="Click or drag & drop portrait"
+                                                hint="JPG, PNG, or WEBP"
+                                                :compact="true" />
                             </div>
                         </div>
                     </div>

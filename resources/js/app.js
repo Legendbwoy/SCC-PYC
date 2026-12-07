@@ -169,4 +169,108 @@ document.addEventListener('DOMContentLoaded', () => {
     if (flash && flash.message) {
         window.pycToast(flash.icon || 'success', flash.message);
     }
+
+    initPycDropzones();
 });
+
+function initPycDropzones() {
+    document.querySelectorAll('[data-pyc-dropzone]').forEach((zone) => {
+        if (zone.dataset.pycBound === '1') return;
+        zone.dataset.pycBound = '1';
+
+        const input = zone.querySelector('[data-pyc-dropzone-input]');
+        const previews = zone.querySelector('[data-pyc-dropzone-previews]');
+        const isMultiple = zone.dataset.multiple === '1';
+        if (!(input instanceof HTMLInputElement) || !(previews instanceof HTMLElement)) return;
+
+        let selectedFiles = [];
+
+        const syncInputFiles = () => {
+            const dt = new DataTransfer();
+            selectedFiles.forEach((f) => dt.items.add(f));
+            input.files = dt.files;
+        };
+
+        const renderPreviews = () => {
+            previews.innerHTML = '';
+            if (selectedFiles.length === 0) {
+                previews.classList.add('hidden');
+                return;
+            }
+            previews.classList.remove('hidden');
+
+            selectedFiles.forEach((file, idx) => {
+                const card = document.createElement('div');
+                card.className = 'relative rounded-xl border border-slate-200 bg-white p-1.5 flex items-center gap-2 shadow-2xs text-left';
+                card.addEventListener('click', (e) => e.stopPropagation());
+
+                if (file.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.className = 'h-9 w-9 rounded-lg object-cover shrink-0 bg-slate-100';
+                    const reader = new FileReader();
+                    reader.onload = (ev) => { img.src = String(ev.target?.result || ''); };
+                    reader.readAsDataURL(file);
+                    card.appendChild(img);
+                } else {
+                    const badge = document.createElement('span');
+                    badge.className = 'h-9 w-9 rounded-lg bg-[#0F2D59] text-[#F5C542] text-[10px] font-extrabold flex items-center justify-center shrink-0';
+                    badge.textContent = file.type.startsWith('video/') ? 'VID' : 'FILE';
+                    card.appendChild(badge);
+                }
+
+                const meta = document.createElement('div');
+                meta.className = 'min-w-0 flex-1';
+                meta.innerHTML = `<p class="text-[11px] font-bold text-slate-800 truncate">${file.name}</p><p class="text-[10px] text-slate-400">${(file.size / 1024).toFixed(0)} KB</p>`;
+                card.appendChild(meta);
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'h-5 w-5 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer';
+                rm.textContent = '×';
+                rm.title = 'Remove';
+                rm.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedFiles.splice(idx, 1);
+                    syncInputFiles();
+                    renderPreviews();
+                });
+                card.appendChild(rm);
+
+                previews.appendChild(card);
+            });
+        };
+
+        const addFiles = (fileList) => {
+            const incoming = Array.from(fileList || []);
+            if (incoming.length === 0) return;
+            selectedFiles = isMultiple ? [...selectedFiles, ...incoming] : [incoming[0]];
+            syncInputFiles();
+            renderPreviews();
+        };
+
+        zone.addEventListener('click', (e) => {
+            if (e.target instanceof HTMLElement && e.target.closest('button')) return;
+            input.click();
+        });
+
+        input.addEventListener('change', () => addFiles(input.files));
+
+        ['dragenter', 'dragover'].forEach((evt) => {
+            zone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                zone.classList.add('border-[#1E549F]', 'bg-sky-50/80');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach((evt) => {
+            zone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                zone.classList.remove('border-[#1E549F]', 'bg-sky-50/80');
+            });
+        });
+
+        zone.addEventListener('drop', (e) => {
+            addFiles(e.dataTransfer?.files);
+        });
+    });
+}

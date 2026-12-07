@@ -4,9 +4,16 @@
     'subheading' => 'Upload and curate parish youth event photo galleries, homepage featured moments, and official site branding images.',
 ])
     @slot('headerActions')
-        <a href="{{ route('admin.executives.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
-            Manage Know Your Executives (KYE) &rarr;
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @can('settings.manage')
+                <a href="{{ route('admin.settings.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                    Contacts &amp; Social Media &rarr;
+                </a>
+            @endcan
+            <a href="{{ route('admin.executives.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                Manage Know Your Executives (KYE) &rarr;
+            </a>
+        </div>
     @endslot
     <!-- 4 Pastel KPI Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -61,8 +68,12 @@
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Select Photo(s) / Video(s)</label>
-                    <input type="file" name="images[]" multiple accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
-                           class="pyc-input py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#16407B]">
+                    <x-pyc-dropzone name="images[]"
+                                    :multiple="true"
+                                    accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                                    label="Click or drag & drop photos / videos"
+                                    hint="Up to 12 files (JPG, PNG, WEBP, MP4, WEBM)"
+                                    :compact="true" />
                 </div>
 
                 <div>
@@ -84,8 +95,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Album / Photo Title</label>
-                    <input type="text" name="title" value="{{ old('title') }}" placeholder="e.g. Lenten Youth Retreat Worship"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Album Name / Title (Groups slides together)</label>
+                    <input type="text" name="title" value="{{ old('title') }}" placeholder="e.g. Lenten Youth Retreat 2026"
                            class="pyc-input">
                 </div>
 
@@ -324,8 +335,11 @@
                         <div class="space-y-2 pt-2 border-t border-slate-200/70">
                             <form method="POST" action="{{ route('admin.media.branding.update', $slotKey) }}" enctype="multipart/form-data" class="space-y-2">
                                 @csrf
-                                <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                       class="block w-full text-xs text-slate-600 file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#16407B]">
+                                <x-pyc-dropzone name="image"
+                                                :required="true"
+                                                label="Click or drag & drop image"
+                                                hint="JPG, PNG, or WEBP"
+                                                :compact="true" />
                                 <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
                                     {{ $currentUrl ? 'Replace Image' : 'Upload Image' }}
                                 </button>

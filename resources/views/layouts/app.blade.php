@@ -209,7 +209,7 @@
                         <a href="{{ route('admin.settings.index') }}"
                            class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.settings.*') ? $navActive : $navIdle }}">
                             <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z"/></svg>
-                            <span>Parish Branding</span>
+                            <span>Branding, Contacts &amp; Socials</span>
                         </a>
                     @endcan
                     @can('audit_logs.view')

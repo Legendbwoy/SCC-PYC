@@ -86,8 +86,10 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Portrait Photo (Optional)</label>
-                    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                           class="pyc-input py-2 text-xs file:mr-2.5 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#16407B]">
+                    <x-pyc-dropzone name="photo"
+                                    label="Click or drag & drop portrait"
+                                    hint="JPG, PNG, or WEBP"
+                                    :compact="true" />
                 </div>
 
                 <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -190,8 +192,10 @@
                                         </div>
                                         <div>
                                             <label class="block text-[11px] font-semibold text-slate-600">Replace Portrait Photo</label>
-                                            <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                                   class="block w-full text-[11px] text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-[#0F2D59] file:px-2.5 file:py-1 file:text-[11px] file:font-semibold file:text-white">
+                                            <x-pyc-dropzone name="photo"
+                                                            label="Click or drag & drop new portrait"
+                                                            hint="JPG, PNG, or WEBP"
+                                                            :compact="true" />
                                         </div>
                                         <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                                             <input type="checkbox" name="is_active" value="1" @checked($exec->is_active) class="rounded border-slate-300 text-[#0F2D59]">

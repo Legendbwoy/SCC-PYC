@@ -199,10 +199,15 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <form method="POST" action="{{ route('profile.avatar.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+            <form method="POST" action="{{ route('profile.avatar.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
                 @csrf
-                <input type="file" name="avatar" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                       class="text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#0F2D59] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white">
+                <div class="w-64">
+                    <x-pyc-dropzone name="avatar"
+                                    :required="true"
+                                    label="Click or drag & drop avatar"
+                                    hint="JPG, PNG, or WEBP"
+                                    :compact="true" />
+                </div>
                 <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Upload Photo</button>
             </form>
             @if($user->avatarUrl())

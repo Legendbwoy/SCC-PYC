@@ -117,15 +117,25 @@
     @endif
 
     <!-- Payments Register -->
-    <div class="pyc-card overflow-hidden">
+    <div id="pycPaymentsRegister" class="pyc-card overflow-hidden">
         <div class="pyc-card-header">
             <h2 class="text-base font-extrabold text-slate-900">Payments &amp; Official Receipts Register</h2>
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                <input type="text"
+                       data-pyc-filter="#pycPaymentsRegister"
+                       placeholder="Live filter ref, member, method..."
+                       class="pyc-input py-1.5 px-3 text-xs w-full sm:w-56">
+                <a href="{{ route('payments.export-csv') }}" class="btn-pyc-outline py-1.5 px-3.5 text-xs shrink-0">
+                    <x-pyc-icon name="download" />
+                    <span>Export CSV</span>
+                </a>
+            </div>
         </div>
 
         <!-- Mobile Card List -->
         <div class="md:hidden divide-y divide-slate-100">
             @forelse($payments as $pay)
-                <div class="p-4 space-y-2 text-xs">
+                <div data-pyc-filter-item class="p-4 space-y-2 text-xs">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-bold text-slate-900 truncate">{{ $pay->member?->fullName() }}</p>
@@ -170,7 +180,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($payments as $pay)
-                        <tr class="hover:bg-slate-50/60">
+                        <tr data-pyc-filter-item class="hover:bg-slate-50/60">
                             <td class="px-5 py-3.5 font-mono text-xs font-bold text-[#1E549F]">{{ $pay->reference }}</td>
                             <td class="px-5 py-3.5 text-xs">
                                 <p class="font-bold text-slate-900">{{ $pay->member?->fullName() }}</p>

@@ -48,15 +48,19 @@
         </div>
     @endcan
 
-    <div class="pyc-card overflow-hidden">
+    <div id="pycExpensesRegister" class="pyc-card overflow-hidden">
         <div class="pyc-card-header">
             <h2 class="text-base font-extrabold text-slate-900">Expense Register &amp; Approval Queue</h2>
+            <input type="text"
+                   data-pyc-filter="#pycExpensesRegister"
+                   placeholder="Live filter ref, payee, status..."
+                   class="pyc-input py-1.5 px-3 text-xs w-full sm:w-60">
         </div>
 
         <!-- Mobile Card List -->
         <div class="md:hidden divide-y divide-slate-100">
             @forelse($expenses as $exp)
-                <div class="p-4 space-y-2.5 text-xs">
+                <div data-pyc-filter-item class="p-4 space-y-2.5 text-xs">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <p class="font-bold text-slate-900 truncate">{{ $exp->payee_name }} ({{ $exp->category?->name }})</p>
@@ -119,7 +123,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($expenses as $exp)
-                        <tr>
+                        <tr data-pyc-filter-item>
                             <td class="px-5 py-3.5 font-mono text-xs font-bold text-[#1E549F]">
                                 {{ $exp->reference }}
                                 <span class="block text-[11px] text-slate-400">{{ $exp->expense_date->format('d M Y') }}</span>

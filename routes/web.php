@@ -117,6 +117,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('profile.notifications');
         Route::patch('/profile/notifications', [NotificationPreferenceController::class, 'update'])
             ->name('profile.notifications.update');
+        Route::post('/profile/notifications/mark-all-read', [NotificationPreferenceController::class, 'markAllRead'])
+            ->name('profile.notifications.mark-all-read');
 
         // Member Portal Self-Service Routes (Sprint 3, 5 & 7)
         Route::prefix('my')->name('member.')->group(function (): void {
@@ -150,6 +152,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         // Membership & Google Forms Integration (Sprint 2)
         Route::prefix('membership')->name('membership.')->group(function (): void {
             Route::get('/', [MembershipController::class, 'index'])->name('index');
+            Route::get('/export-csv', [MembershipController::class, 'exportCsv'])->name('export-csv');
             Route::post('/', [MembershipController::class, 'store'])->name('store');
             Route::get('/change-requests', [MembershipController::class, 'changeRequests'])
                 ->name('change-requests');
@@ -192,6 +195,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         // Payments, Maker-Checker Cash Approvals & Official PDF Receipts (Sprint 5)
         Route::prefix('payments')->name('payments.')->group(function (): void {
             Route::get('/', [PaymentsPortalController::class, 'index'])->name('index');
+            Route::get('/export-csv', [PaymentsPortalController::class, 'exportCsv'])->name('export-csv');
             Route::post('/cash', [PaymentsPortalController::class, 'recordCash'])->name('cash.store');
             Route::post('/settlements', [PaymentsPortalController::class, 'storeSettlement'])->name('settlements.store');
             Route::post('/{payment}/approve', [PaymentsPortalController::class, 'approveCash'])->name('approve');

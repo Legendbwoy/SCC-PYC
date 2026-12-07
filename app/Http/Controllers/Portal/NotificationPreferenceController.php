@@ -78,4 +78,15 @@ class NotificationPreferenceController extends Controller
             ->route('profile.notifications')
             ->with('status', 'Your communication preferences and consent record have been updated.');
     }
+
+    public function markAllRead(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        return redirect()
+            ->back()
+            ->with('status', 'All notifications marked as read.');
+    }
 }

@@ -171,7 +171,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     initPycDropzones();
+    initPycLiveFilters();
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
 });
+
+window.pycToggleTheme = () => {
+    const html = document.documentElement;
+    const isDark = html.classList.toggle('dark');
+    localStorage.setItem('pyc-theme', isDark ? 'dark' : 'light');
+};
+
+function initPycLiveFilters() {
+    document.querySelectorAll('[data-pyc-filter]').forEach((input) => {
+        if (!(input instanceof HTMLInputElement)) return;
+        const targetSelector = input.dataset.pycFilter;
+        const itemSelector = input.dataset.pycItem || '[data-pyc-filter-item]';
+        if (!targetSelector) return;
+
+        input.addEventListener('input', () => {
+            const q = input.value.trim().toLowerCase();
+            document.querySelectorAll(targetSelector).forEach((container) => {
+                container.querySelectorAll(itemSelector).forEach((row) => {
+                    if (!(row instanceof HTMLElement)) return;
+                    const text = (row.textContent || '').toLowerCase();
+                    row.style.display = q === '' || text.includes(q) ? '' : 'none';
+                });
+            });
+        });
+    });
+}
 
 function initPycDropzones() {
     document.querySelectorAll('[data-pyc-dropzone]').forEach((zone) => {

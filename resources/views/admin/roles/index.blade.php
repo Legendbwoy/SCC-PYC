@@ -12,26 +12,32 @@
         </button>
     @endslot
 
-    <!-- Admin Governance Sub-Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        <a href="{{ route('admin.users.index') }}"
-           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Users &amp; Accounts
-        </a>
-        <a href="{{ route('admin.roles.index') }}"
-           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0F2D59] text-white shadow-xs">
-            Roles &amp; Permissions ({{ $roles->count() }})
-        </a>
+    <!-- Admin Governance Sub-Navigation Tabs + Live Filter -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.users.index') }}"
+               class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                Users &amp; Accounts
+            </a>
+            <a href="{{ route('admin.roles.index') }}"
+               class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0F2D59] text-white shadow-xs">
+                Roles &amp; Permissions ({{ $roles->count() }})
+            </a>
+        </div>
+        <input type="text"
+               data-pyc-filter="#pycRolesMatrix"
+               placeholder="Live filter roles or permissions..."
+               class="pyc-input py-1.5 px-3 text-xs w-full sm:w-64">
     </div>
 
     <!-- Role Cards Grid -->
-    <div class="space-y-4">
+    <div id="pycRolesMatrix" class="space-y-4">
         @foreach($roles as $role)
             @php
                 $isSystem = in_array($role->name, $systemRoleNames, true);
                 $assignedPerms = $role->permissions->pluck('name')->all();
             @endphp
-            <details class="pyc-card overflow-hidden group" @if(!$isSystem) open @endif>
+            <details data-pyc-filter-item class="pyc-card overflow-hidden group" @if(!$isSystem) open @endif>
                 <summary class="pyc-card-header cursor-pointer list-none hover:bg-slate-50/70 transition select-none">
                     <div class="flex flex-wrap items-center gap-3 min-w-0">
                         <span class="h-9 w-9 rounded-xl {{ $isSystem ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-amber-100 text-amber-800' }} flex items-center justify-center text-xs font-extrabold shrink-0">

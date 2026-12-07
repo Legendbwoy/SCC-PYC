@@ -24,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MembershipController extends Controller
 {
@@ -36,6 +37,63 @@ class MembershipController extends Controller
         private readonly MemberInvitationService $invitationService,
         private readonly AuditLogger $auditLogger,
     ) {}
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        Gate::authorize('viewAny', Member::class);
+
+        $status = $request->string('status')->trim()->toString();
+        $search = $request->string('q')->trim()->toString();
+        $groupId = $request->integer('group_id');
+        $duplicatesOnly = $request->boolean('duplicates_only');
+
+        $query = Member::query()->with('groups')->latest('created_at');
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
+        if ($groupId > 0) {
+            $query->whereHas('groups', fn ($q) => $q->where('member_groups.id', $groupId));
+        }
+        if ($duplicatesOnly) {
+            $query->where('is_duplicate_flagged', true);
+        }
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($q) use ($like): void {
+                $q->where('member_number', 'like', $like)
+                    ->orWhere('legacy_youth_id', 'like', $like)
+                    ->orWhere('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like);
+            });
+        }
+
+        $filename = 'cyc-members-'.now('Africa/Accra')->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($query): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['Member Number', 'Youth ID', 'Full Name', 'Phone', 'Email', 'Status', 'Ministries', 'Joined At']);
+            $query->chunk(200, function ($members) use ($out): void {
+                foreach ($members as $m) {
+                    fputcsv($out, [
+                        $m->member_number ?? 'PENDING',
+                        $m->legacy_youth_id ?? '',
+                        $m->fullName(),
+                        $m->phone ?? '',
+                        $m->email ?? '',
+                        $m->status,
+                        $m->groups->pluck('name')->implode(', '),
+                        $m->joined_at?->format('Y-m-d') ?? '',
+                    ]);
+                }
+            });
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 
     public function index(Request $request): View
     {

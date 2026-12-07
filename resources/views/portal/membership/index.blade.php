@@ -5,12 +5,18 @@
 ])
     @can('members.create')
         @slot('headerActions')
-            <button type="button"
-                    onclick="document.getElementById('pycOnboardMemberDrawer').classList.remove('hidden');"
-                    class="btn-pyc-primary text-xs">
-                <x-pyc-icon name="plus" />
-                <span>Onboard Member</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('membership.export-csv', request()->query()) }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                    <x-pyc-icon name="download" />
+                    <span>Export CSV</span>
+                </a>
+                <button type="button"
+                        onclick="document.getElementById('pycOnboardMemberDrawer').classList.remove('hidden');"
+                        class="btn-pyc-primary text-xs">
+                    <x-pyc-icon name="plus" />
+                    <span>Onboard Member</span>
+                </button>
+            </div>
         @endslot
     @endcan
     @include('portal.membership.partials.nav')

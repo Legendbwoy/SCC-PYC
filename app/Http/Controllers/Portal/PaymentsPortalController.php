@@ -22,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentsPortalController extends Controller
 {
@@ -214,5 +215,36 @@ class PaymentsPortalController extends Controller
         return redirect()
             ->route('payments.index')
             ->with('status', "Recorded Paystack settlement {$settlement->provider_settlement_reference} and posted to bank ledger.");
+    }
+
+    public function exportCsv(): StreamedResponse
+    {
+        Gate::authorize('viewAny', Payment::class);
+
+        $filename = 'cyc-payments-'.now('Africa/Accra')->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function (): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['Reference', 'Member No', 'Member Name', 'Method', 'Amount (GHS)', 'Payment Status', 'Approval Status', 'Receipt No', 'Date']);
+            Payment::query()->with(['member', 'receipt'])->latest('id')->chunk(200, function ($rows) use ($out): void {
+                foreach ($rows as $p) {
+                    fputcsv($out, [
+                        $p->reference,
+                        $p->member?->member_number ?? '',
+                        $p->member?->fullName() ?? '',
+                        strtoupper($p->method),
+                        $p->amountMoney()->formattedAmount(),
+                        $p->payment_status,
+                        $p->approval_status,
+                        $p->receipt?->receipt_number ?? '',
+                        ($p->posted_at ?? $p->created_at)?->timezone('Africa/Accra')->format('Y-m-d H:i') ?? '',
+                    ]);
+                }
+            });
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

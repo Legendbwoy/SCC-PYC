@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0F2D59">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (CYC)' }}</title>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">

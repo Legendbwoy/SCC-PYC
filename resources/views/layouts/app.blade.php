@@ -4,7 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#0F2D59">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $title ?? 'Portal' }} — {{ $pycBranding['short_name'] ?? 'SCC-CYC' }}</title>
+    <script>
+        if (localStorage.getItem('pyc-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">
     @endif
@@ -28,6 +35,8 @@
     $navActive = 'pyc-nav-active';
     $navIdle = 'pyc-nav-idle';
     $portalLabel = $isExecutive ? "{$roleLabel} Portal" : 'Member Portal';
+    $unreadBellCount = $authUser->unreadNotifications()->count();
+    $recentBellNotifications = $authUser->notifications()->latest()->limit(4)->get();
 @endphp
 
 <div class="min-h-screen flex">
@@ -293,13 +302,52 @@
                             </div>
                         </form>
                     @endcan
-                    <a href="{{ route('profile.notifications') }}"
-                       class="relative rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-white transition"
-                       title="Notifications & Preferences">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
-                        </svg>
-                    </a>
+                    <button type="button"
+                            onclick="window.pycToggleTheme()"
+                            class="rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-[#F5C542] transition cursor-pointer"
+                            title="Toggle Light / Dark Mode"
+                            aria-label="Toggle Light / Dark Mode">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
+                    </button>
+
+                    <details class="relative">
+                        <summary class="list-none relative rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                                 title="Notifications & Preferences">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+                            </svg>
+                            @if($unreadBellCount > 0)
+                                <span class="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#F5C542] text-[#081F3F] text-[10px] font-extrabold flex items-center justify-center">
+                                    {{ $unreadBellCount > 9 ? '9+' : $unreadBellCount }}
+                                </span>
+                            @endif
+                        </summary>
+                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                            <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
+                                <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
+                                @if($unreadBellCount > 0)
+                                    <form method="POST" action="{{ route('profile.notifications.mark-all-read') }}">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">Mark all read</button>
+                                    </form>
+                                @endif
+                            </div>
+                            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                                @forelse($recentBellNotifications as $bellNote)
+                                    <div class="px-4 py-2.5 {{ $bellNote->read_at === null ? 'bg-sky-50/70' : '' }}">
+                                        <p class="font-bold text-slate-800">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
+                                        <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                    </div>
+                                @empty
+                                    <p class="px-4 py-6 text-center text-slate-400">No notifications yet.</p>
+                                @endforelse
+                            </div>
+                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 border-t border-slate-100 text-center font-bold text-[#1E549F] hover:bg-slate-50">
+                                All Notifications &amp; Preferences &rarr;
+                            </a>
+                        </div>
+                    </details>
 
                     <details class="relative group">
                         <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2.5 py-1 hover:bg-white/10 transition cursor-pointer select-none">
@@ -354,13 +402,52 @@
                     <span class="hidden md:inline text-sm font-extrabold text-slate-900">
                         Welcome back, {{ explode(' ', trim((string) $authUser->name))[0] ?? $authUser->name }}!
                     </span>
-                    <a href="{{ route('profile.notifications') }}"
-                       class="relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition"
-                       title="Notifications & Preferences">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
-                        </svg>
-                    </a>
+                    <button type="button"
+                            onclick="window.pycToggleTheme()"
+                            class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
+                            title="Toggle Light / Dark Mode"
+                            aria-label="Toggle Light / Dark Mode">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
+                    </button>
+
+                    <details class="relative">
+                        <summary class="list-none relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
+                                 title="Notifications & Preferences">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+                            </svg>
+                            @if($unreadBellCount > 0)
+                                <span class="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#0F2D59] text-[#F5C542] text-[10px] font-extrabold flex items-center justify-center">
+                                    {{ $unreadBellCount > 9 ? '9+' : $unreadBellCount }}
+                                </span>
+                            @endif
+                        </summary>
+                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                            <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
+                                <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
+                                @if($unreadBellCount > 0)
+                                    <form method="POST" action="{{ route('profile.notifications.mark-all-read') }}">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">Mark all read</button>
+                                    </form>
+                                @endif
+                            </div>
+                            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                                @forelse($recentBellNotifications as $bellNote)
+                                    <div class="px-4 py-2.5 {{ $bellNote->read_at === null ? 'bg-sky-50/70' : '' }}">
+                                        <p class="font-bold text-slate-800">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
+                                        <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                    </div>
+                                @empty
+                                    <p class="px-4 py-6 text-center text-slate-400">No notifications yet.</p>
+                                @endforelse
+                            </div>
+                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 border-t border-slate-100 text-center font-bold text-[#1E549F] hover:bg-slate-50">
+                                All Notifications &amp; Preferences &rarr;
+                            </a>
+                        </div>
+                    </details>
 
                     <details class="relative group">
                         <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2 py-1 hover:bg-slate-100/80 transition cursor-pointer select-none">

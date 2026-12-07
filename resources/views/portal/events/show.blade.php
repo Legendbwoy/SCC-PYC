@@ -12,10 +12,83 @@
         <div class="lg:col-span-2 space-y-6">
             <!-- Registrations & Attendance -->
             <div class="pyc-card overflow-hidden">
-                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-extrabold text-slate-900">Registrations &amp; Attendance ({{ $event->registrations->count() }})</h2>
                     <a href="{{ route('events.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">&larr; All Events</a>
                 </div>
+                @can('members.update')
+                    <div class="px-6 py-3.5 bg-slate-50/90 border-b border-slate-100 space-y-2.5">
+                        <form method="POST" action="{{ route('events.check-in', $event) }}" class="flex flex-wrap items-center gap-2.5">
+                            @csrf
+                            <input type="text" id="pycCheckInCode" name="code" required
+                                   placeholder="Scan QR Pass or enter PASS-... / Member #"
+                                   class="pyc-input py-2 text-xs flex-1 min-w-[220px] font-mono bg-white">
+                            <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Check In</button>
+                            <button type="button" onclick="pycToggleQrScanner()" class="btn-pyc-outline py-2 px-3 text-xs">
+                                Scan Camera QR
+                            </button>
+                        </form>
+                        <div id="pycQrScannerWrap" class="hidden rounded-xl border border-slate-200 bg-slate-950 p-3 space-y-2">
+                            <video id="pycQrVideo" autoplay playsinline class="w-full max-h-56 rounded-lg object-cover"></video>
+                            <div class="flex items-center justify-between text-[11px] text-sky-100">
+                                <span id="pycQrScanStatus">Point camera at member’s QR Pass...</span>
+                                <button type="button" onclick="pycStopQrScanner()" class="font-bold text-rose-300 hover:underline cursor-pointer">Close Camera</button>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            let stream = null;
+                            let scanning = false;
+
+                            window.pycStopQrScanner = function () {
+                                scanning = false;
+                                if (stream) {
+                                    stream.getTracks().forEach(t => t.stop());
+                                    stream = null;
+                                }
+                                document.getElementById('pycQrScannerWrap').classList.add('hidden');
+                            };
+
+                            window.pycToggleQrScanner = async function () {
+                                const wrap = document.getElementById('pycQrScannerWrap');
+                                if (!wrap.classList.contains('hidden')) {
+                                    pycStopQrScanner();
+                                    return;
+                                }
+                                if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+                                    alert('Camera QR scanning requires a modern mobile/desktop browser with BarcodeDetector. You can still type or USB-scan the Pass Code above.');
+                                    return;
+                                }
+                                try {
+                                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                                    const video = document.getElementById('pycQrVideo');
+                                    video.srcObject = stream;
+                                    wrap.classList.remove('hidden');
+                                    scanning = true;
+
+                                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                                    const tick = async () => {
+                                        if (!scanning) return;
+                                        try {
+                                            const codes = await detector.detect(video);
+                                            if (codes.length > 0 && codes[0].rawValue) {
+                                                document.getElementById('pycCheckInCode').value = codes[0].rawValue;
+                                                pycStopQrScanner();
+                                                document.getElementById('pycCheckInCode').form.submit();
+                                                return;
+                                            }
+                                        } catch (_) {}
+                                        requestAnimationFrame(tick);
+                                    };
+                                    requestAnimationFrame(tick);
+                                } catch (_) {
+                                    alert('Unable to access camera. Please allow camera permission or enter the Pass Code manually.');
+                                }
+                            };
+                        })();
+                    </script>
+                @endcan
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200/80 text-xs">
                         <thead class="bg-slate-50/80 uppercase text-slate-500">

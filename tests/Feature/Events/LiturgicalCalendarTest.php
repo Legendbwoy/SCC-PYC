@@ -50,6 +50,7 @@ class LiturgicalCalendarTest extends TestCase
             ->assertJsonPath('year', 2026)
             ->assertJsonPath('month', 12)
             ->assertJsonPath('liturgical.2026-12-08.title', 'The Immaculate Conception of the Blessed Virgin Mary')
-            ->assertJsonPath('liturgical.2026-12-08.readings.gospel', 'Lk 1:26–38');
+            ->assertJsonPath('liturgical.2026-12-08.readings.gospel', 'Lk 1:26–38')
+            ->assertJsonPath('liturgical.2026-12-08.rosaryMysteryKey', 'sorrowful');
     }
 }

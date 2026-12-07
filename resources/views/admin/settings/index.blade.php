@@ -104,6 +104,24 @@
                     </div>
                 </div>
 
+                <div class="pt-4 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Rosary Studio HD Voice (Optional OpenAI TTS)</p>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ !empty($hasRosaryOpenAiKey) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                            {{ !empty($hasRosaryOpenAiKey) ? 'Studio HD Active' : 'Not Configured' }}
+                        </span>
+                    </div>
+                    <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
+                           placeholder="{{ !empty($hasRosaryOpenAiKey) ? '•••••••••••••••• (leave blank to keep existing key)' : 'sk-... (optional for Studio AI HD Voices)' }}"
+                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                    @if(!empty($hasRosaryOpenAiKey))
+                        <label class="inline-flex items-center gap-2 text-xs text-rose-700 font-semibold cursor-pointer">
+                            <input type="checkbox" name="clear_rosary_openai_api_key" value="1" class="rounded border-slate-300">
+                            <span>Clear stored OpenAI TTS key</span>
+                        </label>
+                    @endif
+                </div>
+
                 <div class="pt-2">
                     <button type="submit" class="btn-pyc-primary px-6">
                         Save Organization Settings
@@ -165,5 +183,84 @@
             </dl>
             </div>
         </div>
+    </div>
+
+    <!-- Parish Rosary Human Voice Recordings -->
+    <div class="pyc-card p-6 space-y-5 mt-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Parish Rosary Voice Recordings (Real Human Audio)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Upload MP3/WAV/M4A recordings by parish priests, choir members, or youth leaders. Uploaded prayers play automatically on the Interactive Rosary with zero external API needed.
+                </p>
+            </div>
+            <a href="{{ route('prayers') }}" target="_blank" class="btn-pyc-outline py-2 px-4 text-xs">
+                Preview Prayers &amp; Rosary &rarr;
+            </a>
+        </div>
+
+        <form method="POST" action="{{ route('admin.settings.rosary-audio.store') }}" enctype="multipart/form-data"
+              class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+            @csrf
+            <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Role</label>
+                <select name="profile" class="pyc-input py-2 text-xs bg-white">
+                    <option value="leader">Parish Leader Voice</option>
+                    <option value="response">Parish Response Voice</option>
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Language</label>
+                <select name="lang" class="pyc-input py-2 text-xs bg-white">
+                    <option value="en">English</option>
+                    <option value="la">Latin</option>
+                </select>
+            </div>
+            <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Rosary Prayer</label>
+                <select name="prayer_key" class="pyc-input py-2 text-xs bg-white">
+                    @foreach(($rosaryCorePrayers ?? []) as $pKey => $pMeta)
+                        <option value="{{ $pKey }}">{{ $pMeta['title'] }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Audio File (MP3/WAV/M4A, max 10MB)</label>
+                <input type="file" name="audio_file" accept=".mp3,.wav,.m4a,.ogg,audio/*" required
+                       class="block w-full text-xs text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#0F2D59] file:text-white hover:file:bg-[#16407B]">
+            </div>
+            <div class="md:col-span-1">
+                <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">Upload</button>
+            </div>
+        </form>
+
+        @if(!empty($parishRecordings))
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                @foreach($parishRecordings as $slotKey => $rec)
+                    @php
+                        $pTitle = $rosaryCorePrayers[$rec['prayer_key']]['title'] ?? $rec['prayer_key'];
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-[#0B2545]">{{ $pTitle }}</p>
+                                <p class="text-[10px] font-semibold text-[#1E549F] uppercase">
+                                    {{ $rec['profile'] === 'response' ? 'Parish Response' : 'Parish Leader' }} &bull; {{ strtoupper($rec['lang']) }}
+                                </p>
+                            </div>
+                            <form method="POST" action="{{ route('admin.settings.rosary-audio.destroy') }}">
+                                @csrf
+                                @method('DELETE')
+                                <input type="hidden" name="slot_key" value="{{ $slotKey }}">
+                                <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                            </form>
+                        </div>
+                        <audio controls preload="none" src="{{ asset('storage/'.$rec['path']) }}" class="w-full h-8"></audio>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <p class="text-xs text-slate-400">No parish voice recordings uploaded yet. Upload your first MP3 above to enable authentic parish voices on the Rosary.</p>
+        @endif
     </div>
 @endcomponent

@@ -23,3 +23,8 @@ Schedule::command('pyc:send-birthday-wishes')
     ->dailyAt('07:00')
     ->timezone('Africa/Accra')
     ->withoutOverlapping();
+
+Schedule::command('pyc:send-reminders')
+    ->dailyAt('08:00')
+    ->timezone('Africa/Accra')
+    ->withoutOverlapping();

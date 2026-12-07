@@ -13,6 +13,7 @@ use App\Support\Media\MediaManagementService;
 use App\Support\Security\PycPermission;
 use App\Support\Shared\Money;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -158,5 +159,52 @@ class EventsPortalController extends Controller
         $this->eventService->markAttendance($registration, $request->boolean('attended', true), $actor);
 
         return back()->with('status', 'Participant attendance recorded.');
+    }
+
+    public function checkInByPass(Request $request, PycEvent $event): RedirectResponse|JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::MembersUpdate->value), 403);
+
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:100'],
+        ]);
+
+        $rawCode = strtoupper(trim($validated['code']));
+        $event->load('registrations.member');
+
+        $registration = $event->registrations->first(function (EventRegistration $reg) use ($rawCode): bool {
+            if ($reg->status === 'cancelled') {
+                return false;
+            }
+
+            if ($reg->verifyPassCode($rawCode)) {
+                return true;
+            }
+
+            return strtoupper((string) ($reg->member?->member_number ?? '')) === $rawCode;
+        });
+
+        if (! $registration) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'No active registration found for this pass or member number.'], 404);
+            }
+
+            return back()->withErrors(['code' => 'No active registration found for this pass or member number.']);
+        }
+
+        $this->eventService->markAttendance($registration, true, $actor);
+        $memberName = $registration->member?->fullName() ?? 'Participant';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => "Checked in {$memberName} ({$registration->passCode()}).",
+                'member' => $memberName,
+            ]);
+        }
+
+        return back()->with('status', "Checked in {$memberName} via QR/Pass.");
     }
 }

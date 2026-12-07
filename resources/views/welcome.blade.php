@@ -47,12 +47,9 @@
                     </a>
 
                     <div class="hidden xl:flex items-center gap-6 text-xs font-semibold text-sky-100/90">
-                        <a href="#home" class="text-white border-b-2 border-[#F5C542] pb-0.5">Home</a>
-                        <a href="#about" class="hover:text-[#F5C542] transition">About</a>
-                        <a href="#ministries" class="hover:text-[#F5C542] transition">Ministries</a>
                         <a href="#events" class="hover:text-[#F5C542] transition">Events</a>
-                        <a href="#gallery" class="hover:text-[#F5C542] transition">Gallery</a>
-                        <a href="#executives" class="hover:text-[#F5C542] transition">Executives</a>
+                        <a href="{{ route('gallery') }}" class="hover:text-[#F5C542] transition">Gallery</a>
+                        <a href="{{ route('prayers') }}" class="hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
                     </div>
 
                     <div class="flex items-center gap-2.5">
@@ -438,7 +435,26 @@
                                </div>`
                             : '<p class="text-slate-400">No parish youth activities or special celebrations scheduled for this date.</p>';
 
-                        body.innerHTML = readingsHtml + eventsHtml;
+                        const rosaryHtml = lit && lit.rosaryMysteryKey
+                            ? `<div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Daily Devotion &amp; Holy Rosary</p>
+                                    <p class="text-xs font-bold text-[#0B2545] mt-0.5">${esc(lit.rosaryMysteryTitle)}</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <a href="{{ route('prayers') }}?mystery=${encodeURIComponent(lit.rosaryMysteryKey)}#rosary"
+                                       class="rounded-lg bg-[#0F2D59] hover:bg-[#16407B] text-white px-3 py-1.5 text-[11px] font-bold transition">
+                                        Pray Rosary &rarr;
+                                    </a>
+                                    <a href="{{ route('prayers') }}"
+                                       class="rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0B2545] px-3 py-1.5 text-[11px] font-bold transition">
+                                        Catholic Prayers
+                                    </a>
+                                </div>
+                            </div>`
+                            : '';
+
+                        body.innerHTML = readingsHtml + rosaryHtml + eventsHtml;
                         document.getElementById('pycCalDetailModal').classList.remove('hidden');
                     };
 

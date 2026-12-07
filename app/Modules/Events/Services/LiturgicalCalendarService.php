@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Services;
 
+use App\Support\Liturgical\CatholicPrayersCatalog;
 use Carbon\CarbonImmutable;
 
 /**
@@ -451,6 +452,14 @@ class LiturgicalCalendarService
             $note = $note ?? 'Laetare Sunday ("Rejoice") — Fourth Sunday of Lent.';
         }
 
+        $rosaryKey = CatholicPrayersCatalog::mysteryKeyForWeekday($date->dayOfWeek);
+        $rosaryTitle = match ($rosaryKey) {
+            'joyful' => 'The Joyful Mysteries (Mon & Sat)',
+            'luminous' => 'The Luminous Mysteries (Thu)',
+            'sorrowful' => 'The Sorrowful Mysteries (Tue & Fri)',
+            default => 'The Glorious Mysteries (Wed & Sun)',
+        };
+
         return [
             'date' => $date->format('Y-m-d'),
             'season' => $season,
@@ -463,6 +472,8 @@ class LiturgicalCalendarService
             'readings' => $readings,
             'note' => $note,
             'isCelebration' => in_array($rank, ['Solemnity', 'Feast', 'Patronal Feast', 'Memorial', 'Sunday'], true),
+            'rosaryMysteryKey' => $rosaryKey,
+            'rosaryMysteryTitle' => $rosaryTitle,
         ];
     }
 

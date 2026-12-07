@@ -25,9 +25,11 @@ use App\Http\Controllers\Portal\PaymentsPortalController;
 use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
 use App\Http\Controllers\PublicGalleryController;
+use App\Http\Controllers\PublicRosaryAudioController;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Events\Services\LiturgicalCalendarService;
 use App\Modules\Membership\Models\MemberGroup;
+use App\Support\Liturgical\CatholicPrayersCatalog;
 use App\Support\Media\Models\ExecutiveProfile;
 use App\Support\Media\Models\MediaAsset;
 use Carbon\CarbonImmutable;
@@ -137,6 +139,16 @@ Route::get('/api/liturgical-calendar', static function (Request $request, Liturg
 })->name('liturgical-calendar.month');
 
 Route::get('/gallery', PublicGalleryController::class)->name('gallery');
+Route::get('/prayers', static function () {
+    return view('prayers', [
+        'prayerCategories' => CatholicPrayersCatalog::categories(),
+        'rosaryMysteries' => CatholicPrayersCatalog::rosaryMysteries(),
+        'rosaryPrayers' => CatholicPrayersCatalog::rosaryCorePrayers(),
+        'todayMysteryKey' => CatholicPrayersCatalog::mysteryKeyForWeekday(now('Africa/Accra')->dayOfWeek),
+    ]);
+})->name('prayers');
+Route::get('/api/rosary/voices', [PublicRosaryAudioController::class, 'voices'])->name('rosary.voices');
+Route::post('/api/rosary/speak', [PublicRosaryAudioController::class, 'speak'])->name('rosary.speak');
 
 Route::get('/invitations/{token}', [MemberInvitationController::class, 'show'])
     ->name('invitations.show');
@@ -286,6 +298,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/{event}/announce', [EventsPortalController::class, 'announce'])->name('announce');
             Route::post('/{event}/remind', [EventsPortalController::class, 'remind'])->name('remind');
             Route::post('/{event}/cancel', [EventsPortalController::class, 'cancel'])->name('cancel');
+            Route::post('/{event}/check-in', [EventsPortalController::class, 'checkInByPass'])->name('check-in');
             Route::post('/registrations/{registration}/attendance', [EventsPortalController::class, 'markAttendance'])
                 ->name('attendance');
         });
@@ -335,6 +348,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
 
             Route::get('/settings', [SystemSettingController::class, 'index'])->name('settings.index');
             Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');
+            Route::post('/settings/rosary-audio', [SystemSettingController::class, 'storeRosaryAudio'])->name('settings.rosary-audio.store');
+            Route::delete('/settings/rosary-audio', [SystemSettingController::class, 'destroyRosaryAudio'])->name('settings.rosary-audio.destroy');
 
             Route::get('/media', [MediaGalleryController::class, 'index'])->name('media.index');
             Route::post('/media/gallery', [MediaGalleryController::class, 'storeGallery'])->name('media.gallery.store');

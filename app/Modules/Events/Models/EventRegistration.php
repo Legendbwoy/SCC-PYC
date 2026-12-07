@@ -55,4 +55,20 @@ class EventRegistration extends Model
     {
         return $this->belongsTo(MemberObligation::class, 'member_obligation_id');
     }
+
+    public function passCode(): string
+    {
+        $sig = strtoupper(substr(hash_hmac(
+            'sha256',
+            "pyc-pass:{$this->event_id}:{$this->id}:{$this->member_id}",
+            (string) config('app.key')
+        ), 0, 8));
+
+        return "PASS-{$this->event_id}-{$this->id}-{$sig}";
+    }
+
+    public function verifyPassCode(string $code): bool
+    {
+        return hash_equals($this->passCode(), strtoupper(trim($code)));
+    }
 }

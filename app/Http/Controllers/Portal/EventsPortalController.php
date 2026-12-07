@@ -60,6 +60,7 @@ class EventsPortalController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
+            'event_type' => ['nullable', 'in:activity,celebration,liturgy,sacrament'],
             'description' => ['nullable', 'string', 'max:2000'],
             'venue' => ['required', 'string', 'max:180'],
             'starts_at' => ['required', 'date'],

@@ -66,6 +66,7 @@ class EventService implements EventRegistrationServiceInterface
             $event = PycEvent::query()->create([
                 'reference' => $reference,
                 'title' => trim((string) $data['title']),
+                'event_type' => $data['event_type'] ?? 'activity',
                 'description' => $data['description'] ?? null,
                 'venue' => trim((string) $data['venue']),
                 'starts_at' => $startsAt,

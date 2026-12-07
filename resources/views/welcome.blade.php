@@ -125,6 +125,8 @@
                     return [
                         'id' => $ev->id,
                         'title' => $ev->title,
+                        'eventType' => $ev->event_type ?? 'activity',
+                        'eventTypeLabel' => method_exists($ev, 'eventTypeLabel') ? $ev->eventTypeLabel() : 'Youth Activity',
                         'date' => $local->format('Y-m-d'),
                         'dateLabel' => $local->format('D, M j'),
                         'time' => $local->format('g:i A'),
@@ -134,7 +136,7 @@
                 })->values();
             @endphp
 
-            <div class="rounded-2xl bg-white/95 border border-slate-200/80 shadow-xs p-4 space-y-3">
+            <div class="rounded-2xl bg-white/95 border border-slate-200/80 shadow-xs p-4 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <p class="text-[10px] font-bold uppercase tracking-wider text-[#1E549F]">Parish &amp; Liturgical Calendar</p>
@@ -168,53 +170,169 @@
                 <!-- Calendar Days Grid -->
                 <div id="pycCalGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
 
-                <!-- Selected Day Activities Strip -->
-                <div class="pt-2.5 border-t border-slate-100 space-y-1.5">
+                <!-- Legend -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-500 pt-0.5">
+                    <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-purple-600"></span>Feast / Liturgy</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#1E549F]"></span>Parish Activity</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Celebration</span>
+                </div>
+
+                <!-- Selected Day Liturgical & Parish Details -->
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <div id="pycCalLiturgicalBox" class="rounded-xl border border-slate-200/80 bg-slate-50/90 p-2.5 space-y-1.5"></div>
+
                     <div class="flex items-center justify-between text-[11px]">
-                        <span id="pycCalSelectedLabel" class="font-extrabold text-[#0B2545]">Activities</span>
-                        @auth
-                            @if(auth()->user()->canAccessEventsAdmin())
-                                <a href="{{ route('events.index') }}" class="font-bold text-[#1E549F] hover:underline">Manage &rarr;</a>
-                            @endif
-                        @endauth
+                        <span id="pycCalSelectedLabel" class="font-extrabold text-[#0B2545]">Activities &amp; Celebrations</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="pycCalOpenModal()" class="font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                Readings &amp; Details
+                            </button>
+                            @auth
+                                @if(auth()->user()->canAccessEventsAdmin())
+                                    <a href="{{ route('events.index') }}" class="font-bold text-slate-500 hover:text-[#0F2D59] hover:underline">Manage &rarr;</a>
+                                @endif
+                            @endauth
+                        </div>
                     </div>
                     <div id="pycCalDayEvents" class="space-y-1.5 max-h-24 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Liturgical Readings & Day Details Modal -->
+            <div id="pycCalDetailModal"
+                 onclick="if (event.target === this) pycCalCloseModal();"
+                 class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+                <div class="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+                    <div class="bg-[#0B2545] text-white px-5 py-4 flex items-start justify-between gap-3 border-b-2 border-[#F5C542]">
+                        <div>
+                            <p id="pycCalModalMeta" class="text-[10px] font-bold uppercase tracking-wider text-[#F5C542]"></p>
+                            <h3 id="pycCalModalTitle" class="text-base font-extrabold mt-0.5"></h3>
+                        </div>
+                        <button type="button" onclick="pycCalCloseModal()" class="rounded-lg p-1 text-sky-200 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close modal">
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <div id="pycCalModalBody" class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs text-slate-700"></div>
                 </div>
             </div>
 
             <script>
                 (function () {
                     const events = @json($calendarPayload);
+                    const liturgicalMap = @json($liturgicalDays ?? []);
+                    const loadedMonths = new Set();
                     const todayStr = @json(now('Africa/Accra')->format('Y-m-d'));
                     let viewDate = new Date({{ now('Africa/Accra')->year }}, {{ now('Africa/Accra')->month - 1 }}, 1);
                     let selectedDate = todayStr;
 
                     const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                    const colorDotMap = {
+                        violet: 'bg-purple-600',
+                        white: 'bg-amber-400',
+                        red: 'bg-rose-600',
+                        green: 'bg-emerald-600',
+                        rose: 'bg-pink-500',
+                    };
+                    const colorBadgeMap = {
+                        violet: 'bg-purple-100 text-purple-800 border-purple-200',
+                        white: 'bg-amber-50 text-amber-800 border-amber-200',
+                        red: 'bg-rose-100 text-rose-800 border-rose-200',
+                        green: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                        rose: 'bg-pink-100 text-pink-800 border-pink-200',
+                    };
 
                     function pad(n) { return n < 10 ? '0' + n : '' + n; }
+                    function esc(str) {
+                        return String(str ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+                    }
+
+                    // Mark preloaded months
+                    Object.keys(liturgicalMap).forEach(d => loadedMonths.add(d.slice(0, 7)));
+
+                    async function ensureMonthLoaded(year, monthIndex) {
+                        const key = `${year}-${pad(monthIndex + 1)}`;
+                        if (loadedMonths.has(key)) return;
+                        try {
+                            const res = await fetch(`{{ route('liturgical-calendar.month') }}?year=${year}&month=${monthIndex + 1}`);
+                            if (!res.ok) return;
+                            const data = await res.json();
+                            if (data.liturgical) {
+                                Object.assign(liturgicalMap, data.liturgical);
+                            }
+                            if (Array.isArray(data.events)) {
+                                data.events.forEach(ev => {
+                                    if (!events.some(existing => existing.id === ev.id)) {
+                                        events.push(ev);
+                                    }
+                                });
+                            }
+                            loadedMonths.add(key);
+                        } catch (_) {}
+                    }
 
                     function renderDayPanel(dateStr) {
+                        const litBox = document.getElementById('pycCalLiturgicalBox');
                         const list = document.getElementById('pycCalDayEvents');
                         const label = document.getElementById('pycCalSelectedLabel');
+                        const lit = liturgicalMap[dateStr];
                         const dayEvents = events.filter(e => e.date === dateStr);
+
+                        if (lit) {
+                            const dotCls = colorDotMap[lit.color] || 'bg-emerald-600';
+                            const badgeCls = colorBadgeMap[lit.color] || 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                            const r = lit.readings || {};
+                            const readingBits = [
+                                r.first ? `<span><strong class="text-slate-700">1st:</strong> ${esc(r.first)}</span>` : '',
+                                r.psalm ? `<span><strong class="text-slate-700">Ps:</strong> ${esc(r.psalm)}</span>` : '',
+                                r.second ? `<span><strong class="text-slate-700">2nd:</strong> ${esc(r.second)}</span>` : '',
+                                r.gospel ? `<span><strong class="text-[#0F2D59]">Gospel:</strong> ${esc(r.gospel)}</span>` : '',
+                            ].filter(Boolean).join('');
+
+                            litBox.innerHTML = `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                                        <span class="h-2 w-2 rounded-full ${dotCls}"></span>
+                                        ${esc(lit.season)} &bull; Yr ${esc(lit.sundayCycle)}
+                                    </span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-md border text-[9px] font-bold ${badgeCls}">
+                                        ${esc(lit.rank)} &bull; ${esc(lit.colorLabel)}
+                                    </span>
+                                </div>
+                                <p class="text-[11px] font-extrabold text-[#0B2545] leading-snug">${esc(lit.title)}</p>
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] text-slate-500 pt-0.5">${readingBits}</div>
+                            `;
+                        } else {
+                            litBox.innerHTML = `<p class="text-[11px] text-slate-400">Liturgical details loading…</p>`;
+                        }
+
                         label.textContent = dateStr === todayStr ? 'Today (' + dateStr + ')' : 'Activities · ' + dateStr;
 
                         if (dayEvents.length === 0) {
                             const nextEv = events.find(e => e.date >= todayStr);
                             if (nextEv && dateStr === todayStr) {
-                                list.innerHTML = `<a href="${nextEv.url}" class="block rounded-xl bg-sky-50/80 border border-sky-100 px-3 py-2 text-[11px] hover:bg-sky-100/70 transition"><span class="font-bold text-[#0F2D59]">Next: ${nextEv.title}</span><span class="block text-[10px] text-slate-500">${nextEv.dateLabel} • ${nextEv.time} • ${nextEv.venue}</span></a>`;
+                                list.innerHTML = `<a href="${nextEv.url}" class="block rounded-xl bg-sky-50/80 border border-sky-100 px-3 py-2 text-[11px] hover:bg-sky-100/70 transition"><span class="font-bold text-[#0F2D59]">Next: ${esc(nextEv.title)}</span><span class="block text-[10px] text-slate-500">${esc(nextEv.eventTypeLabel)} &bull; ${esc(nextEv.dateLabel)} &bull; ${esc(nextEv.time)}</span></a>`;
                             } else {
-                                list.innerHTML = '<p class="text-[11px] text-slate-400 py-1">No parish youth activities scheduled on this date.</p>';
+                                list.innerHTML = '<p class="text-[11px] text-slate-400 py-0.5">No parish activities scheduled on this date.</p>';
                             }
                             return;
                         }
 
-                        list.innerHTML = dayEvents.map(ev =>
-                            `<a href="${ev.url}" class="block rounded-xl bg-[#0F2D59] text-white px-3 py-2 text-[11px] hover:bg-[#16407B] transition">
-                                <span class="font-bold text-[#F5C542] block truncate">${ev.title}</span>
-                                <span class="text-[10px] text-sky-100/90">${ev.time} &bull; ${ev.venue}</span>
-                            </a>`
-                        ).join('');
+                        list.innerHTML = dayEvents.map(ev => {
+                            const isCelebration = ev.eventType === 'celebration' || ev.eventType === 'liturgy';
+                            const cardCls = isCelebration
+                                ? 'bg-amber-50 border border-amber-200 text-[#0B2545] hover:bg-amber-100/70'
+                                : 'bg-[#0F2D59] text-white hover:bg-[#16407B]';
+                            const titleCls = isCelebration ? 'text-[#0B2545]' : 'text-[#F5C542]';
+                            const subCls = isCelebration ? 'text-amber-800/80' : 'text-sky-100/90';
+
+                            return `<a href="${ev.url}" class="block rounded-xl ${cardCls} px-3 py-2 text-[11px] transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold ${titleCls} truncate">${esc(ev.title)}</span>
+                                    <span class="text-[9px] font-bold uppercase opacity-80 shrink-0">${esc(ev.eventTypeLabel)}</span>
+                                </div>
+                                <span class="text-[10px] ${subCls}">${esc(ev.time)} &bull; ${esc(ev.venue)}</span>
+                            </a>`;
+                        }).join('');
                     }
 
                     function renderCalendar() {
@@ -233,7 +351,11 @@
 
                         for (let d = 1; d <= daysInMonth; d++) {
                             const dateStr = `${y}-${pad(m + 1)}-${pad(d)}`;
-                            const hasEvent = events.some(e => e.date === dateStr);
+                            const dayEvs = events.filter(e => e.date === dateStr);
+                            const hasEvent = dayEvs.length > 0;
+                            const hasCelebration = dayEvs.some(e => e.eventType === 'celebration' || e.eventType === 'liturgy' || e.eventType === 'sacrament');
+                            const lit = liturgicalMap[dateStr];
+                            const isFeast = lit && ['Solemnity', 'Feast', 'Patronal Feast', 'Memorial'].includes(lit.rank);
                             const isToday = dateStr === todayStr;
                             const isSelected = dateStr === selectedDate;
 
@@ -242,20 +364,30 @@
                                 cls += 'bg-[#0F2D59] text-white font-bold shadow-xs';
                             } else if (isToday) {
                                 cls += 'bg-[#F5C542]/25 text-[#0B2545] font-extrabold ring-1 ring-[#F5C542]';
-                            } else if (hasEvent) {
-                                cls += 'bg-sky-50 text-[#0F2D59] font-bold hover:bg-sky-100';
+                            } else if (hasEvent || isFeast) {
+                                cls += 'bg-sky-50/90 text-[#0F2D59] font-bold hover:bg-sky-100';
                             } else {
                                 cls += 'text-slate-600 hover:bg-slate-100';
                             }
 
-                            const dot = hasEvent
-                                ? `<span class="h-1 w-1 rounded-full ${isSelected ? 'bg-[#F5C542]' : 'bg-[#1E549F]'} mt-0.5"></span>`
+                            const litDotCls = lit ? (colorDotMap[lit.color] || 'bg-emerald-600') : 'bg-slate-400';
+                            const dots = [];
+                            if (isFeast) {
+                                dots.push(`<span class="h-1 w-1 rounded-full ${isSelected ? 'bg-white' : litDotCls}" title="${esc(lit.title)}"></span>`);
+                            }
+                            if (hasEvent) {
+                                dots.push(`<span class="h-1 w-1 rounded-full ${isSelected ? 'bg-[#F5C542]' : (hasCelebration ? 'bg-amber-500' : 'bg-[#1E549F]')}"></span>`);
+                            }
+
+                            const dotRow = dots.length
+                                ? `<span class="flex items-center gap-0.5 mt-0.5">${dots.join('')}</span>`
                                 : '';
 
                             const btn = document.createElement('button');
                             btn.type = 'button';
                             btn.className = cls;
-                            btn.innerHTML = `<span>${d}</span>${dot}`;
+                            btn.title = lit ? lit.title : dateStr;
+                            btn.innerHTML = `<span>${d}</span>${dotRow}`;
                             btn.onclick = () => {
                                 selectedDate = dateStr;
                                 renderCalendar();
@@ -265,15 +397,66 @@
                         }
                     }
 
-                    window.pycCalShift = function (delta) {
+                    window.pycCalOpenModal = function () {
+                        const lit = liturgicalMap[selectedDate];
+                        const dayEvs = events.filter(e => e.date === selectedDate);
+                        const meta = document.getElementById('pycCalModalMeta');
+                        const title = document.getElementById('pycCalModalTitle');
+                        const body = document.getElementById('pycCalModalBody');
+
+                        meta.textContent = lit
+                            ? `${selectedDate} • ${lit.season} (Year ${lit.sundayCycle} / Weekday ${lit.weekdayCycle}) • ${lit.rank} • ${lit.colorLabel}`
+                            : selectedDate;
+                        title.textContent = lit ? lit.title : 'Parish & Liturgical Day';
+
+                        const r = (lit && lit.readings) ? lit.readings : {};
+                        const readingsHtml = `
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Daily Mass Readings</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    ${r.first ? `<div class="rounded-lg bg-white border border-slate-200 p-2"><span class="block text-[10px] font-bold text-slate-400 uppercase">First Reading</span><span class="font-bold text-slate-900">${esc(r.first)}</span></div>` : ''}
+                                    ${r.psalm ? `<div class="rounded-lg bg-white border border-slate-200 p-2"><span class="block text-[10px] font-bold text-slate-400 uppercase">Responsorial Psalm</span><span class="font-bold text-slate-900">${esc(r.psalm)}</span></div>` : ''}
+                                    ${r.second ? `<div class="rounded-lg bg-white border border-slate-200 p-2"><span class="block text-[10px] font-bold text-slate-400 uppercase">Second Reading</span><span class="font-bold text-slate-900">${esc(r.second)}</span></div>` : ''}
+                                    ${r.gospel ? `<div class="rounded-lg bg-white border border-sky-200 p-2"><span class="block text-[10px] font-bold text-[#1E549F] uppercase">Gospel</span><span class="font-bold text-[#0B2545]">${esc(r.gospel)}</span></div>` : ''}
+                                </div>
+                                ${lit && lit.note ? `<p class="text-[11px] text-slate-600 italic pt-1">${esc(lit.note)}</p>` : ''}
+                            </div>
+                        `;
+
+                        const eventsHtml = dayEvs.length > 0
+                            ? `<div class="space-y-2">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#0B2545]">Parish Activities &amp; Celebrations</p>
+                                ${dayEvs.map(ev => `
+                                    <a href="${ev.url}" class="block rounded-xl border border-slate-200 p-3 hover:bg-sky-50 transition">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-bold text-[#0B2545]">${esc(ev.title)}</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-sky-100 text-[#1E549F] text-[10px] font-bold">${esc(ev.eventTypeLabel)}</span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">${esc(ev.time)} &bull; ${esc(ev.venue)}</p>
+                                    </a>
+                                `).join('')}
+                               </div>`
+                            : '<p class="text-slate-400">No parish youth activities or special celebrations scheduled for this date.</p>';
+
+                        body.innerHTML = readingsHtml + eventsHtml;
+                        document.getElementById('pycCalDetailModal').classList.remove('hidden');
+                    };
+
+                    window.pycCalCloseModal = function () {
+                        document.getElementById('pycCalDetailModal').classList.add('hidden');
+                    };
+
+                    window.pycCalShift = async function (delta) {
                         viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+                        await ensureMonthLoaded(viewDate.getFullYear(), viewDate.getMonth());
                         renderCalendar();
                     };
 
-                    window.pycCalToday = function () {
+                    window.pycCalToday = async function () {
                         const parts = todayStr.split('-');
                         viewDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, 1);
                         selectedDate = todayStr;
+                        await ensureMonthLoaded(viewDate.getFullYear(), viewDate.getMonth());
                         renderCalendar();
                         renderDayPanel(todayStr);
                     };

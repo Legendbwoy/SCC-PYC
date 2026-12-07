@@ -18,6 +18,7 @@ class PycEvent extends Model
     protected $fillable = [
         'reference',
         'title',
+        'event_type',
         'description',
         'venue',
         'banner_image_path',
@@ -89,5 +90,15 @@ class PycEvent extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function eventTypeLabel(): string
+    {
+        return match ($this->event_type ?? 'activity') {
+            'celebration' => 'Parish Celebration / Feast',
+            'liturgy' => 'Liturgical / Retreat',
+            'sacrament' => 'Sacramental Celebration',
+            default => 'Youth Activity',
+        };
     }
 }

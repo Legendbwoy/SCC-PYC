@@ -26,9 +26,12 @@ use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
 use App\Http\Controllers\PublicGalleryController;
 use App\Modules\Events\Models\PycEvent;
+use App\Modules\Events\Services\LiturgicalCalendarService;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Support\Media\Models\ExecutiveProfile;
 use App\Support\Media\Models\MediaAsset;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -79,14 +82,59 @@ Route::get('/', static function () {
             ->get()
         : collect();
 
+    $liturgicalDays = app(LiturgicalCalendarService::class)
+        ->forMonthRange(now('Africa/Accra')->toImmutable()->startOfMonth()->subMonth(), 8);
+
     return view('welcome', [
         'upcomingEvents' => $upcomingEvents,
         'calendarEvents' => $calendarEvents,
+        'liturgicalDays' => $liturgicalDays,
         'ministries' => $ministries,
         'publicGalleryPhotos' => $publicGalleryPhotos,
         'executives' => $executives,
     ]);
 })->name('home');
+
+Route::get('/api/liturgical-calendar', static function (Request $request, LiturgicalCalendarService $liturgical) {
+    $now = now('Africa/Accra');
+    $year = max(1970, min(2100, (int) $request->integer('year', $now->year)));
+    $month = max(1, min(12, (int) $request->integer('month', $now->month)));
+
+    $start = CarbonImmutable::create($year, $month, 1, 0, 0, 0, 'Africa/Accra')->startOfMonth();
+    $end = $start->endOfMonth();
+
+    $events = Schema::hasTable('events')
+        ? PycEvent::query()
+            ->where('status', '!=', 'cancelled')
+            ->whereBetween('starts_at', [$start, $end])
+            ->orderBy('starts_at')
+            ->get()
+            ->map(static function (PycEvent $ev): array {
+                $local = $ev->starts_at->timezone('Africa/Accra');
+
+                return [
+                    'id' => $ev->id,
+                    'title' => $ev->title,
+                    'eventType' => $ev->event_type ?? 'activity',
+                    'eventTypeLabel' => $ev->eventTypeLabel(),
+                    'date' => $local->format('Y-m-d'),
+                    'dateLabel' => $local->format('D, M j'),
+                    'time' => $local->format('g:i A'),
+                    'venue' => $ev->venue,
+                    'url' => auth()->check()
+                        ? (auth()->user()->canAccessEventsAdmin() ? route('events.show', $ev) : route('member.events'))
+                        : route('login'),
+                ];
+            })->values()
+        : collect();
+
+    return response()->json([
+        'year' => $year,
+        'month' => $month,
+        'liturgical' => $liturgical->forMonth($year, $month),
+        'events' => $events,
+    ]);
+})->name('liturgical-calendar.month');
 
 Route::get('/gallery', PublicGalleryController::class)->name('gallery');
 

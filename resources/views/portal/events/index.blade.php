@@ -49,6 +49,15 @@
                         <input type="text" name="title" required placeholder="Youth Retreat 2026" class="pyc-input">
                     </div>
                     <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Calendar Category</label>
+                        <select name="event_type" class="pyc-input">
+                            <option value="activity">Youth Activity</option>
+                            <option value="celebration">Parish Celebration / Feast</option>
+                            <option value="liturgy">Special Liturgy / Retreat</option>
+                            <option value="sacrament">Sacramental Celebration</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Venue *</label>
                         <input type="text" name="venue" required placeholder="St. Cecilia Parish Hall" class="pyc-input">
                     </div>

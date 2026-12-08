@@ -1,6 +1,6 @@
 @component('layouts.app', [
-    'title' => 'Parish Youth Events',
-    'heading' => 'Parish Youth Events',
+    'title' => 'Church Youth Events',
+    'heading' => 'Church Youth Events',
     'subheading' => 'Register for St. Cecilia Church Youth Council retreats, fellowships, and outreach programs.',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

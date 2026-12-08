@@ -24,7 +24,7 @@ class LiturgicalCalendarService
     ];
 
     /**
-     * Fixed General Roman Calendar & Parish Patronal celebrations (MM-DD).
+     * Fixed General Roman Calendar & Church Patronal celebrations (MM-DD).
      *
      * @var array<string, array{title: string, rank: string, color: string, readings?: array<string, string>, note?: string}>
      */
@@ -222,7 +222,7 @@ class LiturgicalCalendarService
             'readings' => ['first' => 'Ez 47:1–2, 8–9, 12', 'psalm' => 'Ps 46:2–3, 5–6, 8–9', 'second' => '1 Cor 3:9c–11, 16–17', 'gospel' => 'Jn 2:13–22'],
         ],
         '11-22' => [
-            'title' => 'Saint Cecilia, Virgin and Martyr (Parish Patroness)',
+            'title' => 'Saint Cecilia, Virgin and Martyr (Church Patroness)',
             'rank' => 'Patronal Feast',
             'color' => 'red',
             'readings' => ['first' => 'Hos 2:16bc, 17cd, 21–22', 'psalm' => 'Ps 45:11–12, 14–17', 'gospel' => 'Mt 25:1–13'],
@@ -738,7 +738,7 @@ class LiturgicalCalendarService
                 'rank' => 'Solemnity',
                 'color' => 'white',
                 'note' => $date->format('m-d') === '11-22'
-                    ? 'Parish Patronal Feast (Saint Cecilia, Virgin and Martyr) is commemorated.'
+                    ? 'Church Patronal Feast (Saint Cecilia, Virgin and Martyr) is commemorated.'
                     : null,
                 'readings' => match ($sundayCycle) {
                     'A' => ['first' => 'Ez 34:11–12, 15–17', 'psalm' => 'Ps 23:1–3, 5–6', 'second' => '1 Cor 15:20–26, 28', 'gospel' => 'Mt 25:31–46'],

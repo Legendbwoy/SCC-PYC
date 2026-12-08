@@ -34,7 +34,7 @@ class LiturgicalCalendarTest extends TestCase
         $this->assertSame('Solemnity', $christTheKing['rank']);
 
         $stCecilia = $service->forDate(CarbonImmutable::create(2027, 11, 22, 0, 0, 0, 'Africa/Accra'));
-        $this->assertSame('Saint Cecilia, Virgin and Martyr (Parish Patroness)', $stCecilia['title']);
+        $this->assertSame('Saint Cecilia, Virgin and Martyr (Church Patroness)', $stCecilia['title']);
         $this->assertSame('Patronal Feast', $stCecilia['rank']);
     }
 
@@ -42,7 +42,7 @@ class LiturgicalCalendarTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Parish &amp; Liturgical Calendar', false)
+            ->assertSee('Church &amp; Liturgical Calendar', false)
             ->assertSee('Readings &amp; Details', false);
 
         $this->getJson('/api/liturgical-calendar?year=2026&month=12')

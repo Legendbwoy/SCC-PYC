@@ -36,7 +36,7 @@ class MemberValidationService
         'marshal' => 'Church Marshals',
         'marshals' => 'Church Marshals',
         'church marshals' => 'Church Marshals',
-        'cpc' => 'CPC — Parish Council / Committees',
+        'cpc' => 'CPC — Church Council / Committees',
         'youth soccer team' => 'PYC Sports & Soccer Team',
         'soccer' => 'PYC Sports & Soccer Team',
         'sunday school teaching' => 'Sunday School Teaching',

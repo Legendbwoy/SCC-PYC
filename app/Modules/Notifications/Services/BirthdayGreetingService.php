@@ -138,7 +138,7 @@ class BirthdayGreetingService
                 name: 'Member Birthday Greeting',
                 category: 'general',
                 channel: 'email',
-                body: "Dear {{preferred_name}},\n\nHappy Birthday from the entire St. Cecilia Catholic Church Parish Youth Council (Fafraha)!\n\nMay the Lord bless your new age with wisdom, grace, good health, and joy as you continue to grow in faith and service.\n\nCatholic Youth! Action in Christ!\nSt. Cecilia Parish Youth Council",
+                body: "Dear {{preferred_name}},\n\nHappy Birthday from the entire St. Cecilia Catholic Church Church Youth Council (Fafraha)!\n\nMay the Lord bless your new age with wisdom, grace, good health, and joy as you continue to grow in faith and service.\n\nCatholic Youth! Action in Christ!\nSt. Cecilia Church Youth Council",
                 subject: 'Happy Birthday, {{preferred_name}}! — St. Cecilia PYC',
                 requiredVariables: ['preferred_name'],
                 isTransactional: false,

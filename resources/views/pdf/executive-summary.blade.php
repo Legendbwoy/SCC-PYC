@@ -309,10 +309,10 @@
 
     <h2 class="section-title" style="margin-top: 2px;">1. Executive Vision &amp; Strategic Purpose</h2>
     <p>
-        The <strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }})</strong> platform is a purpose-built parish governance, membership administration, financial stewardship, event coordination, and pastoral communications system. Designed around the real operational life of St. Cecilia Youth Council in Fafraha, it replaces fragmented spreadsheets and manual paper records with a single, transparent, auditable, and member-friendly digital platform.
+        The <strong>{{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }})</strong> platform is a purpose-built church governance, membership administration, financial stewardship, event coordination, and pastoral communications system. Designed around the real operational life of St. Cecilia Youth Council in Fafraha, it replaces fragmented spreadsheets and manual paper records with a single, transparent, auditable, and member-friendly digital platform.
     </p>
     <p>
-        Every workflow upholds Catholic parish stewardship principles: <strong>accurate youth records, constitutional separation of duties, dual officer financial verification, immutable accounting books, member self-service transparency, and strict personal data protection</strong>.
+        Every workflow upholds Catholic church stewardship principles: <strong>accurate youth records, constitutional separation of duties, dual officer financial verification, immutable accounting books, member self-service transparency, and strict personal data protection</strong>.
     </p>
 
     <table class="kpi-grid">
@@ -336,34 +336,34 @@
         </tr>
     </table>
 
-    <h2 class="section-title">2. Public Parish Presence, Know Your Executives (KYE) &amp; Media Showcase</h2>
+    <h2 class="section-title">2. Public Church Presence, Know Your Executives (KYE) &amp; Media Showcase</h2>
     <table class="two-col">
         <tr>
             <td class="panel panel-navy">
-                <p class="panel-title">Official Parish Youth Landing Experience</p>
+                <p class="panel-title">Official Church Youth Landing Experience</p>
                 <ul>
-                    <li><strong>Welcoming Parish Showcase:</strong> Presents the Church Youth Council mission, motto, upcoming retreats, Bible studies, and general youth meetings in the official St. Cecilia royal-navy and gold identity with the official Church Youth Council crest.</li>
-                    <li><strong>Know Your Executives (KYE):</strong> Public leadership showcase displaying the Parish Youth Chaplain and Executive Council Officers with official portraits, portfolios, council tenure, and pastoral biographies—managed directly from the administration console.</li>
+                    <li><strong>Welcoming Church Showcase:</strong> Presents the Church Youth Council mission, motto, upcoming retreats, Bible studies, and general youth meetings in the official St. Cecilia royal-navy and gold identity with the official Church Youth Council crest.</li>
+                    <li><strong>Know Your Executives (KYE):</strong> Public leadership showcase displaying the Church Youth Chaplain and Executive Council Officers with official portraits, portfolios, council tenure, and pastoral biographies—managed directly from the administration console.</li>
                 </ul>
             </td>
             <td class="panel panel-gold">
-                <p class="panel-title">Event Gallery &amp; Parish Visual Branding</p>
+                <p class="panel-title">Event Gallery &amp; Church Visual Branding</p>
                 <ul>
-                    <li><strong>Parish &amp; Event Photo Galleries:</strong> Curated photo albums capturing youth retreats, liturgical celebrations, outreach, and sports fellowships, with featured highlights showcased on the public homepage.</li>
-                    <li><strong>Configurable Visual Identity:</strong> Authorized administrators can update the parish crest, homepage hero photography, sign-in backdrop, event cover flyers, executive portraits, and member profile photos without technical intervention.</li>
+                    <li><strong>Church &amp; Event Photo Galleries:</strong> Curated photo albums capturing youth retreats, liturgical celebrations, outreach, and sports fellowships, with featured highlights showcased on the public homepage.</li>
+                    <li><strong>Configurable Visual Identity:</strong> Authorized administrators can update the church crest, homepage hero photography, sign-in backdrop, event cover flyers, executive portraits, and member profile photos without technical intervention.</li>
                 </ul>
             </td>
         </tr>
     </table>
 
     <div class="callout-box">
-        <p class="callout-title">Key Pastoral &amp; Administrative Impact for St. Cecilia Parish</p>
+        <p class="callout-title">Key Pastoral &amp; Administrative Impact for St. Cecilia Church</p>
         <p style="margin: 0; font-size: 8.8px; color: #334155;">
             <strong>1) Complete Continuity Across Council Handovers:</strong> Institutional memory—membership history, sacramental records, financial ledgers, receipts, and event archives—remains intact across executive tenures.
             &nbsp;&bull;&nbsp;
             <strong>2) Member Trust &amp; Participation:</strong> Every youth member can verify their own dues balance and download official church-crested receipts anytime from their phone.
             &nbsp;&bull;&nbsp;
-            <strong>3) Audit-Ready Accountability:</strong> The Parish Chaplain, Pastoral Council, and Auditor have verifiable, tamper-proof financial statements at any moment.
+            <strong>3) Audit-Ready Accountability:</strong> The Church Chaplain, Pastoral Council, and Auditor have verifiable, tamper-proof financial statements at any moment.
         </p>
     </div>
 
@@ -386,10 +386,10 @@
 
     <h2 class="section-title" style="margin-top: 2px;">3. Membership Register &amp; Google Form Data Integration</h2>
     <p>
-        Rather than allowing unverified strangers to self-register into internal parish systems, SCC-CYC enforces a structured, Secretary-reviewed onboarding pipeline aligned directly with the Parish's live Google Form registration workflow:
+        Rather than allowing unverified strangers to self-register into internal church systems, SCC-CYC enforces a structured, Secretary-reviewed onboarding pipeline aligned directly with the Church's live Google Form registration workflow:
     </p>
     <ul>
-        <li><strong>Complete 28-Field Parish Profile Alignment:</strong> Captures Full Name, Preferred Name to Be Called, Gender, Birthday (safely preserving birth month and day for birthday wishes even when birth year is omitted), Marital Status, Standardized Ghana/International Phone &amp; WhatsApp Numbers, Email Address, Residential Area, Current Educational/Employment Status, School/Institution/Workplace, Course/Programme/Occupation, Length of Parish Membership, Sacraments Received (<em>Baptism, First Holy Communion, Confirmation</em>), Skills &amp; Talents, Participation Frequency &amp; Challenges, Preferred Youth Activities, Announcement Channel Preferences, Official WhatsApp Group Status, and Direct Feedback to Youth Leadership.</li>
+        <li><strong>Complete 28-Field Church Profile Alignment:</strong> Captures Full Name, Preferred Name to Be Called, Gender, Birthday (safely preserving birth month and day for birthday wishes even when birth year is omitted), Marital Status, Standardized Ghana/International Phone &amp; WhatsApp Numbers, Email Address, Residential Area, Current Educational/Employment Status, School/Institution/Workplace, Course/Programme/Occupation, Length of Church Membership, Sacraments Received (<em>Baptism, First Holy Communion, Confirmation</em>), Skills &amp; Talents, Participation Frequency &amp; Challenges, Preferred Youth Activities, Announcement Channel Preferences, Official WhatsApp Group Status, and Direct Feedback to Youth Leadership.</li>
         <li><strong>Live Spreadsheet Synchronization &amp; Direct CSV Import:</strong> Supports both scheduled/on-demand Google Sheet synchronization and direct CSV file uploads from the St. Cecilia registration sheet—preserving existing Youth IDs alongside official sequential Council Member Numbers while automatically preventing duplicate imports on repeat runs.</li>
         <li><strong>Intelligent Duplicate Flagging &amp; Secretary Review:</strong> Automatically detects potential duplicate submissions across phone, email, or full name and flags them for human verification by the General Secretary before approval or rejection.</li>
         <li><strong>Automatic Portal Account &amp; Temporary Password Provisioning:</strong> Upon onboarding or Secretary approval, the system automatically creates the member's Portal Account with a secure generated temporary password, sends their sign-in details (Email, Phone Number, or Member Number) via available <strong>SMS and/or Email</strong>, and enforces a <strong>mandatory password change upon first sign-in</strong>.</li>
@@ -404,7 +404,7 @@
             <span class="ministry-pill">Youth Ushers &amp; Hospitality</span>
             <span class="ministry-pill">KNOLTA — Knights &amp; Ladies of the Altar</span>
             <span class="ministry-pill">Church Marshals</span>
-            <span class="ministry-pill">CPC — Parish Council / Committees</span>
+            <span class="ministry-pill">CPC — Church Council / Committees</span>
             <span class="ministry-pill">CYC Sports &amp; Soccer Team</span>
             <span class="ministry-pill">Sunday School Teaching</span>
             <span class="ministry-pill">CYO — Catholic Youth Organization</span>
@@ -420,7 +420,7 @@
             <td class="panel panel-navy">
                 <p class="panel-title">Personal Dashboard &amp; Official Member Card</p>
                 <ul>
-                    <li><strong>Digital Membership Card:</strong> Displays active membership status, official Council Member Number, Form Youth ID, joined date, portrait photo, and assigned parish youth ministries.</li>
+                    <li><strong>Digital Membership Card:</strong> Displays active membership status, official Council Member Number, Form Youth ID, joined date, portrait photo, and assigned church youth ministries.</li>
                     <li><strong>At-a-Glance Standing:</strong> Summarizes next upcoming youth event, current monthly dues standing, unread notifications, and recent payment/registration activity.</li>
                     <li><strong>Governed Full-Profile Updates:</strong> Members can submit updates across all onboarding fields (identity, sacraments, school/workplace, ministries, talents, contact &amp; portrait photo), which take effect on the official register only after Admin / Secretary review and approval.</li>
                 </ul>
@@ -430,7 +430,7 @@
                 <ul>
                     <li><strong>Itemized Dues Statement:</strong> Full personal ledger showing total billed dues (GHS 10.00/month), campaign obligations, allocated payments, arrears due, and net balance.</li>
                     <li><strong>Instant Receipt Access:</strong> Anytime online preview, printing, and PDF download of every official receipt issued to the member.</li>
-                    <li><strong>Events &amp; Communication Controls:</strong> One-click registration for parish youth retreats and meetings, plus personal toggles for SMS, Email, and event announcements.</li>
+                    <li><strong>Events &amp; Communication Controls:</strong> One-click registration for church youth retreats and meetings, plus personal toggles for SMS, Email, and event announcements.</li>
                 </ul>
             </td>
         </tr>
@@ -467,7 +467,7 @@
             <td class="panel panel-gold">
                 <p class="panel-title">Cash Maker-Checker &amp; Official Branded Receipts</p>
                 <ul>
-                    <li><strong>Dual-Verified Parish Cash Collection:</strong> Physical cash collected after Mass or at meetings is recorded by the Financial Secretary or Treasurer and <em>must</em> be independently verified and approved by a second authorized officer before posting—self-approval is strictly blocked.</li>
+                    <li><strong>Dual-Verified Church Cash Collection:</strong> Physical cash collected after Mass or at meetings is recorded by the Financial Secretary or Treasurer and <em>must</em> be independently verified and approved by a second authorized officer before posting—self-approval is strictly blocked.</li>
                     <li><strong>Previewable &amp; Downloadable Official Receipts:</strong> Every verified payment automatically issues a permanent, sequentially numbered Official Receipt bearing the <strong>St. Cecilia Catholic Church Youth Council crest</strong>, itemized obligation breakdown, ledger journal reference, and verification code—both previewable online and downloadable as PDF.</li>
                 </ul>
             </td>
@@ -482,7 +482,7 @@
         <li><strong>Executive &amp; Auditor Reports (Branded PDF &amp; Excel CSV):</strong> Instant generation and export of the <em>Trial Balance, Income &amp; Expenditure Statement, Balance Sheet, Cash Book, Bank Book, Membership Register, Member Arrears Statement, and Expenses Register</em>.</li>
     </ul>
 
-    <h2 class="section-title">7. Parish Events, Pastoral Communications &amp; Occasion Messaging</h2>
+    <h2 class="section-title">7. Church Events, Pastoral Communications &amp; Occasion Messaging</h2>
     <ul>
         <li><strong>Youth Events &amp; Attendance Management:</strong> Complete coordination of retreats, Bible studies, general meetings, and rallies with event cover flyers, optional campaign contribution links, capacity limits, member registration, attendance roll-call, and event photo albums.</li>
         <li><strong>Governed SMS, Email &amp; In-App Communications Hub:</strong> Centralized broadcast console for youth announcements and event reminders using approved, versioned message templates, delivery tracking, and historical broadcast logs while honoring member communication preferences.</li>
@@ -522,12 +522,12 @@
         <tbody>
             <tr>
                 <td><span class="role-badge">Super Administrator</span></td>
-                <td>Manages officer accounts, role assignments, parish identity &amp; branding settings, media library, KYE profiles, system health, and audit logs.</td>
+                <td>Manages officer accounts, role assignments, church identity &amp; branding settings, media library, KYE profiles, system health, and audit logs.</td>
                 <td>Cannot self-approve financial entries or bypass accounting and maker-checker rules.</td>
             </tr>
             <tr>
                 <td><span class="role-badge">PYC President</span></td>
-                <td>Council oversight, independent approval of cash payments, expenses &amp; refunds, financial period closing, events, KYE, and parish broadcasts.</td>
+                <td>Council oversight, independent approval of cash payments, expenses &amp; refunds, financial period closing, events, KYE, and church broadcasts.</td>
                 <td>Cannot unilaterally record and self-approve the same cash or expense transaction.</td>
             </tr>
             <tr>
@@ -560,7 +560,7 @@
 
     <h2 class="section-title">9. Cybersecurity, Data Privacy &amp; OWASP Protection Framework</h2>
     <p>
-        The platform incorporates defense-in-depth security controls aligned with international <strong>OWASP Application Security</strong> standards to protect youth personal data, parish funds, and officer accounts:
+        The platform incorporates defense-in-depth security controls aligned with international <strong>OWASP Application Security</strong> standards to protect youth personal data, church funds, and officer accounts:
     </p>
 
     <table class="two-col">
@@ -591,7 +591,7 @@
             Operational Readiness &amp; Stewardship Assurance
         </p>
         <p style="font-size: 8.6px; color: #f1f5f9; margin: 0; text-align: left;">
-            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }}) platform is complete, verified across automated functional, accounting, and cybersecurity assurance suites, and ready for full parish deployment.
+            The {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church Church Youth Council' }} ({{ $branding['short_name'] ?? 'SCC-CYC' }}) platform is complete, verified across automated functional, accounting, and cybersecurity assurance suites, and ready for full church deployment.
         </p>
     </div>
 

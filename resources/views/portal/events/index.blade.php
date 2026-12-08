@@ -25,7 +25,7 @@
     @endslot
 
     @can('notifications.send')
-        <!-- Slide-Over Drawer: Create New Parish Youth Event -->
+        <!-- Slide-Over Drawer: Create New Church Youth Event -->
         <div id="pycCreateEventDrawer"
              onclick="if (event.target === this) this.classList.add('hidden');"
              class="{{ $errors->any() ? '' : 'hidden' }} fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end">
@@ -33,7 +33,7 @@
                 <div class="bg-[#0B2545] text-white px-6 py-4 flex items-center justify-between border-b-2 border-[#F5C542]">
                     <div>
                         <p class="text-[11px] font-bold uppercase tracking-wider text-[#F5C542]">Events Calendar</p>
-                        <h2 class="text-base font-extrabold">Create New Parish Youth Event</h2>
+                        <h2 class="text-base font-extrabold">Create New Church Youth Event</h2>
                     </div>
                     <button type="button"
                             onclick="document.getElementById('pycCreateEventDrawer').classList.add('hidden');"
@@ -52,14 +52,14 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Calendar Category</label>
                         <select name="event_type" class="pyc-input">
                             <option value="activity">Youth Activity</option>
-                            <option value="celebration">Parish Celebration / Feast</option>
+                            <option value="celebration">Church Celebration / Feast</option>
                             <option value="liturgy">Special Liturgy / Retreat</option>
                             <option value="sacrament">Sacramental Celebration</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Venue *</label>
-                        <input type="text" name="venue" required placeholder="St. Cecilia Parish Hall" class="pyc-input">
+                        <input type="text" name="venue" required placeholder="St. Cecilia Church Hall" class="pyc-input">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>

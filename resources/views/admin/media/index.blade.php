@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Media & Event Gallery',
     'heading' => 'Event Gallery & Image Management',
-    'subheading' => 'Upload and curate parish youth event photo galleries, homepage featured moments, and official site branding images.',
+    'subheading' => 'Upload and curate church youth event photo galleries, homepage featured moments, and official site branding images.',
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2">
@@ -23,7 +23,7 @@
             </div>
             <p class="text-xs font-medium text-slate-500">Total Gallery Photos</p>
             <p class="mt-1 text-2xl font-extrabold text-slate-900">{{ number_format($stats['total_photos']) }}</p>
-            <p class="mt-1 text-xs font-semibold text-blue-700">Events &amp; parish fellowship</p>
+            <p class="mt-1 text-xs font-semibold text-blue-700">Events &amp; church fellowship</p>
         </div>
 
         <div class="pyc-kpi-green">
@@ -54,13 +54,13 @@
         </div>
     </div>
 
-    <!-- Upload Event & Parish Gallery Photos -->
+    <!-- Upload Event & Church Gallery Photos -->
     @if($canManageGallery)
         <div class="pyc-card p-6 sm:p-7 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">Upload Parish &amp; Event Photos or Videos</h2>
-                    <p class="text-xs text-slate-500">Select up to 12 photos (JPG, PNG, WEBP) or videos (MP4, WEBM, MOV — max 25 MB each). Publish to the general parish media gallery or link to a specific CYC event.</p>
+                    <h2 class="text-lg font-extrabold text-slate-900">Upload Church &amp; Event Photos or Videos</h2>
+                    <p class="text-xs text-slate-500">Select up to 12 photos (JPG, PNG, WEBP) or videos (MP4, WEBM, MOV — max 25 MB each). Publish to the general church media gallery or link to a specific CYC event.</p>
                 </div>
             </div>
 
@@ -85,7 +85,7 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Linked CYC Event (Optional)</label>
                     <select name="event_id" class="pyc-input py-2.5 bg-white">
-                        <option value="">— General Parish Youth Gallery —</option>
+                        <option value="">— General Church Youth Gallery —</option>
                         @foreach($events as $ev)
                             <option value="{{ $ev->id }}" @selected((string) old('event_id', $filters['event_id']) === (string) $ev->id)>
                                 {{ $ev->title }} ({{ $ev->starts_at->format('M Y') }})
@@ -134,7 +134,7 @@
             <form method="GET" action="{{ route('admin.media.index') }}" class="flex flex-wrap items-center gap-2.5">
                 <select name="event_id" class="pyc-input w-auto py-2 text-xs bg-white">
                     <option value="">All Events &amp; Collections</option>
-                    <option value="general" @selected($filters['event_id'] === 'general')>General Parish Youth Gallery</option>
+                    <option value="general" @selected($filters['event_id'] === 'general')>General Church Youth Gallery</option>
                     @foreach($events as $ev)
                         <option value="{{ $ev->id }}" @selected($filters['event_id'] === (string) $ev->id)>
                             {{ $ev->title }}
@@ -159,7 +159,7 @@
         @if($assets->isEmpty())
             <div class="py-12 text-center space-y-2">
                 <p class="text-sm font-semibold text-slate-600">No gallery photos found for the selected filter.</p>
-                <p class="text-xs text-slate-400">Upload event moments or parish fellowship photos using the form above.</p>
+                <p class="text-xs text-slate-400">Upload event moments or church fellowship photos using the form above.</p>
             </div>
         @else
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -207,14 +207,14 @@
 
                             <div class="p-3.5 space-y-1">
                                 <p class="text-xs font-bold text-slate-900 truncate">
-                                    {{ $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship') }}
+                                    {{ $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship') }}
                                 </p>
                                 @if($asset->event)
                                     <a href="{{ route('events.show', $asset->event) }}" class="block text-[11px] font-semibold text-[#1E549F] hover:underline truncate">
                                         Event: {{ $asset->event->title }}
                                     </a>
                                 @else
-                                    <p class="text-[11px] text-slate-400">General Parish Gallery</p>
+                                    <p class="text-[11px] text-slate-400">General Church Gallery</p>
                                 @endif
                                 @if($asset->caption)
                                     <p class="text-[11px] text-slate-600 line-clamp-2">{{ $asset->caption }}</p>
@@ -257,7 +257,7 @@
 
                                     <form method="POST"
                                           action="{{ route('admin.media.gallery.destroy', $asset) }}"
-                                          data-swal-confirm="Permanently delete this photo from the parish gallery?"
+                                          data-swal-confirm="Permanently delete this photo from the church gallery?"
                                           data-swal-title="Delete Gallery Photo"
                                           data-swal-confirm-text="Yes, Delete Photo"
                                           data-swal-variant="danger">

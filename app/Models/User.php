@@ -89,7 +89,7 @@ class User extends Authenticatable
 
     /**
      * Media & Event Gallery management is scoped to Super Administrator (branding + media)
-     * and General Secretary (event & parish photo galleries).
+     * and General Secretary (event & church photo galleries).
      */
     public function canAccessMediaLibrary(): bool
     {

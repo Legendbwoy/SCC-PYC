@@ -232,7 +232,7 @@ class CatholicPrayersCatalog
                         'title' => 'St. Cecilia CYC Youth Prayer',
                         'latinTitle' => 'Oratio Iuventutis',
                         'occasion' => 'CYC meetings & youth fellowship',
-                        'english' => 'Heavenly Father, bless the youth of St. Cecilia Catholic Church. Grant us the faith to follow Christ, the courage to serve our parish with joy, and the wisdom to lead with humility and love, through the intercession of St. Cecilia. Amen.',
+                        'english' => 'Heavenly Father, bless the youth of St. Cecilia Catholic Church. Grant us the faith to follow Christ, the courage to serve our church with joy, and the wisdom to lead with humility and love, through the intercession of St. Cecilia. Amen.',
                         'latin' => 'Pater caelestis, benedic iuventutem Ecclesiae Sanctae Caeciliae. Da nobis fidem, caritatem et fortitudinem ad serviendum Deo et Ecclesiae. Amen.',
                     ],
                 ],

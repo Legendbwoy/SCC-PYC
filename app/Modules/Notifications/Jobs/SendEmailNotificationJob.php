@@ -64,7 +64,7 @@ class SendEmailNotificationJob implements ShouldQueue
             $emailProvider->send(new EmailMessage(
                 recipientEmail: $delivery->recipient_address,
                 recipientName: $delivery->recipient_name ?? 'PYC Member',
-                subject: $delivery->rendered_subject ?? 'St. Cecilia Parish Youth Council Notice',
+                subject: $delivery->rendered_subject ?? 'St. Cecilia Church Youth Council Notice',
                 htmlBody: $delivery->rendered_body,
                 textBody: trim(strip_tags($delivery->rendered_body)),
                 idempotencyKey: ($delivery->log?->idempotency_key ?? 'delivery-'.$delivery->id).':email',

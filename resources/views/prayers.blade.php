@@ -696,7 +696,7 @@
 
                 let parishHtml = '';
                 if (parishVoices.length > 0) {
-                    parishHtml = `<optgroup label="★ Parish Recorded Human Voices">` +
+                    parishHtml = `<optgroup label="★ Church Recorded Human Voices">` +
                         parishVoices.map(pv => `<option value="${pv.id}">★ ${pv.label}</option>`).join('') +
                         `</optgroup>`;
                 }
@@ -836,7 +836,7 @@
             async function speakSegment(text, voiceURI, langCode, rate, token, prayerKey = null) {
                 if (!isPlaying || token !== playToken) return false;
 
-                if (voiceURI && voiceURI.startsWith('parish:') && prayerKey) {
+                if (voiceURI && voiceURI.startsWith('church:') && prayerKey) {
                     const profile = voiceURI.split(':')[1];
                     const shortLang = langCode.startsWith('la') ? 'la' : 'en';
                     const url = parishRecordings[`${profile}:${shortLang}:${prayerKey}`];

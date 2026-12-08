@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Serves uploaded parish human Rosary recordings, cached studio neural TTS MP3s,
+ * Serves uploaded church human Rosary recordings, cached studio neural TTS MP3s,
  * and available voice metadata with graceful fallback.
  */
 class PublicRosaryAudioController extends Controller
@@ -58,10 +58,10 @@ class PublicRosaryAudioController extends Controller
 
         $parishVoices = [];
         if ($hasLeader) {
-            $parishVoices[] = ['id' => 'parish:leader', 'label' => 'Parish Leader Voice (Recorded)'];
+            $parishVoices[] = ['id' => 'church:leader', 'label' => 'Church Leader Voice (Recorded)'];
         }
         if ($hasResponse) {
-            $parishVoices[] = ['id' => 'parish:response', 'label' => 'Parish Response Voice (Recorded)'];
+            $parishVoices[] = ['id' => 'church:response', 'label' => 'Church Response Voice (Recorded)'];
         }
 
         $voices = [];

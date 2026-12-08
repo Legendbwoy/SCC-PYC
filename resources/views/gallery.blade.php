@@ -35,8 +35,8 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">St. Cecilia CYC Moments</span>
-                <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Parish &amp; Event Media Gallery</h1>
-                <p class="mt-1 text-sm text-slate-600">Photos and videos from parish youth fellowships, retreats, liturgies, and outreach.</p>
+                <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Church &amp; Event Media Gallery</h1>
+                <p class="mt-1 text-sm text-slate-600">Photos and videos from church youth fellowships, retreats, liturgies, and outreach.</p>
             </div>
 
             <!-- Filter Bar -->
@@ -49,7 +49,7 @@
 
                 <select name="event_id" class="pyc-input w-auto py-2 text-xs bg-white">
                     <option value="">All Collections</option>
-                    <option value="general" @selected($filters['event_id'] === 'general')>General Parish Gallery</option>
+                    <option value="general" @selected($filters['event_id'] === 'general')>General Church Gallery</option>
                     @foreach($events as $ev)
                         <option value="{{ $ev->id }}" @selected($filters['event_id'] === (string) $ev->id)>
                             {{ $ev->title }} ({{ $ev->starts_at->format('M Y') }})
@@ -76,11 +76,11 @@
                     'embedUrl' => $asset->embedUrl(),
                     'thumb' => $asset->thumbnailUrl(),
                     'isVideo' => $asset->isVideo(),
-                    'title' => $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship'),
+                    'title' => $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship'),
                     'caption' => $asset->caption ?? '',
                 ])->values();
 
-                $albums = $assets->groupBy(fn ($asset) => $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship'));
+                $albums = $assets->groupBy(fn ($asset) => $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship'));
             @endphp
 
             <!-- Albums Quick Strip (When albums exist) -->
@@ -164,7 +164,7 @@
 
                         <div class="p-4 space-y-1">
                             <h2 class="text-sm font-extrabold text-slate-900 truncate">
-                                {{ $asset->title ?: ($asset->event?->title ?: 'Parish Youth Fellowship') }}
+                                {{ $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship') }}
                             </h2>
                             @if($asset->caption)
                                 <p class="text-xs text-slate-500 line-clamp-2">{{ $asset->caption }}</p>

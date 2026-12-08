@@ -17,7 +17,7 @@
 
     $dashboardFocus = match ($primaryRole) {
         'Super Administrator' => 'Technical Configuration, Users, Branding & Gateways',
-        'General Secretary' => 'Manage membership, events, and parish communications',
+        'General Secretary' => 'Manage membership, events, and church communications',
         'Treasurer' => 'Ledger Custody, Settlements, Approvals & Disbursements',
         'Financial Secretary' => 'Dues Generation, Collections, Receipts & Vouchers',
         'PYC President' => 'Council Governance, Approvals & Official Broadcasts',
@@ -360,7 +360,7 @@
                     </div>
                     <div class="py-3 flex items-center gap-3">
                         <span class="h-6 w-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold shrink-0">&check;</span>
-                        <span class="text-slate-700"><strong class="text-slate-900">Role Provisioning:</strong> Manage officer accounts, 2FA status, and parish branding settings safely.</span>
+                        <span class="text-slate-700"><strong class="text-slate-900">Role Provisioning:</strong> Manage officer accounts, 2FA status, and church branding settings safely.</span>
                     </div>
                     <div class="py-3 flex items-center gap-3">
                         <span class="h-6 w-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold shrink-0">&check;</span>
@@ -391,7 +391,7 @@
                         <div class="py-3 flex items-center gap-3">
                             <span class="h-6 w-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold shrink-0">&check;</span>
                             <span class="text-slate-700">
-                                <strong class="text-slate-900">{{ number_format($stats['active_members']) }}</strong> approved youth members on the parish register
+                                <strong class="text-slate-900">{{ number_format($stats['active_members']) }}</strong> approved youth members on the church register
                             </span>
                         </div>
                     @endcan
@@ -419,7 +419,7 @@
 
                     @can('settings.manage')
                         <a href="{{ route('admin.settings.index') }}" class="btn-pyc-outline w-full justify-start px-4 py-2.5 text-xs">
-                            <span>Organization &amp; Parish Branding</span>
+                            <span>Organization &amp; Church Branding</span>
                         </a>
                     @endcan
 
@@ -443,7 +443,7 @@
 
                     @if($user->canAccessEventsAdmin())
                         <a href="{{ route('events.index') }}" class="btn-pyc-outline w-full justify-start px-4 py-2.5 text-xs">
-                            <span>Manage Parish Youth Events</span>
+                            <span>Manage Church Youth Events</span>
                         </a>
                     @endif
 

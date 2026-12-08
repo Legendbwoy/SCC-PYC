@@ -57,7 +57,7 @@ class MediaManagementService
     ) {}
 
     /**
-     * Upload one or more gallery photos (linked to an event or general parish gallery).
+     * Upload one or more gallery photos (linked to an event or general church gallery).
      *
      * @param  list<UploadedFile>  $files
      * @param  array<string, mixed>  $metadata

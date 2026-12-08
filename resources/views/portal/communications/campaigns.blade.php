@@ -22,7 +22,7 @@
                         <label class="block text-xs font-semibold text-slate-700">Purpose Category</label>
                         <select name="category" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
                             <option value="announcements">General Announcements</option>
-                            <option value="events">Parish Youth Events</option>
+                            <option value="events">Church Youth Events</option>
                         </select>
                     </div>
                 </div>

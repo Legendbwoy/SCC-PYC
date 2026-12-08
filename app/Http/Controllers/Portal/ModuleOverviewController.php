@@ -84,7 +84,7 @@ class ModuleOverviewController extends Controller
             'title' => 'Expense Management & Dual Authorization',
             'sprint' => 'Sprint 6',
             'permission' => PycPermission::ExpensesView->value,
-            'summary' => 'Record parish youth council expenses by category, submit for dual authorization by an independent officer, and post disbursements through AccountingPostingService.',
+            'summary' => 'Record church youth council expenses by category, submit for dual authorization by an independent officer, and post disbursements through AccountingPostingService.',
             'deliverables' => [
                 'Expense categories mapped to 5000–5400 expense accounts',
                 'Draft, submission, independent approval/rejection, and payment lifecycle',
@@ -96,7 +96,7 @@ class ModuleOverviewController extends Controller
             ],
         ],
         'events' => [
-            'title' => 'Parish Youth Events & Registrations',
+            'title' => 'Church Youth Events & Registrations',
             'sprint' => 'Sprint 7',
             'permission' => PycPermission::DashboardView->value,
             'summary' => 'Publish PYC events, manage member registrations and attendance, link optional event contributions to the shared obligation engine, and dispatch reminders.',

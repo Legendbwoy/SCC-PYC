@@ -66,7 +66,7 @@
         <p class="text-xs text-slate-500">
             Don't have an account?
             <a href="{{ route('home') }}#membership" class="font-semibold text-[#0F2D59] underline hover:text-[#1E549F]">
-                Contact the Parish Office
+                Contact the Church Office
             </a>
         </p>
         <p class="text-[11px] text-slate-400 leading-relaxed">

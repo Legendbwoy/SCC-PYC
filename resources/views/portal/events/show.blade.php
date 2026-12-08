@@ -228,7 +228,7 @@
                 <x-pyc-event-banner :src="$event->bannerUrl()" :alt="$event->title" class="h-44 w-full" />
 
                 <p class="text-xs text-slate-500">
-                    {{ $event->contributionCampaign ? 'Contribution: ' . $event->contributionCampaign->amountMoney()->format() : 'Free Parish Event' }}
+                    {{ $event->contributionCampaign ? 'Contribution: ' . $event->contributionCampaign->amountMoney()->format() : 'Free Church Event' }}
                 </p>
 
                 @if($canManageEventFlyer)

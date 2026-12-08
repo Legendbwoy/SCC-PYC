@@ -18,7 +18,7 @@
 </head>
 <body class="relative min-h-screen font-sans antialiased text-slate-900 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 overflow-x-hidden bg-gradient-to-b from-[#D9E6F7] via-[#E8F0FB] to-[#C8DCF4]">
 
-    <!-- Subtle Atmospheric Clouds & Parish Church Horizon Silhouette (or Custom Login Backdrop) -->
+    <!-- Subtle Atmospheric Clouds & Church Church Horizon Silhouette (or Custom Login Backdrop) -->
     <div class="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
         @if(!empty($pycBranding['login_bg_url']))
             <img src="{{ $pycBranding['login_bg_url'] }}" alt="" class="h-full w-full object-cover opacity-30">
@@ -42,7 +42,7 @@
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
             <span>Back to Home</span>
         </a>
-        <span class="text-[11px] font-semibold text-[#0F2D59]/70">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Parish' }}</span>
+        <span class="text-[11px] font-semibold text-[#0F2D59]/70">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Church' }}</span>
     </div>
 
     <!-- Centered Auth Card -->

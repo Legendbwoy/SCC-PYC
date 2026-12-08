@@ -95,7 +95,7 @@ class PycEvent extends Model
     public function eventTypeLabel(): string
     {
         return match ($this->event_type ?? 'activity') {
-            'celebration' => 'Parish Celebration / Feast',
+            'celebration' => 'Church Celebration / Feast',
             'liturgy' => 'Liturgical / Retreat',
             'sacrament' => 'Sacramental Celebration',
             default => 'Youth Activity',

@@ -80,7 +80,7 @@
 
                 <div class="sm:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Short Bio / Ministry Note (Optional)</label>
-                    <input type="text" name="bio" value="{{ old('bio') }}" placeholder="e.g. Guiding St. Cecilia youth in faith, liturgy, and parish service."
+                    <input type="text" name="bio" value="{{ old('bio') }}" placeholder="e.g. Guiding St. Cecilia youth in faith, liturgy, and church service."
                            class="pyc-input">
                 </div>
 

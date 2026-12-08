@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ExecutiveProfileController;
 use App\Http\Controllers\Admin\MediaGalleryController;
 use App\Http\Controllers\Admin\RolePermissionController;
+use App\Http\Controllers\Admin\RosaryStudioController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Api\V1\ApiTokenController;
@@ -350,6 +351,11 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::put('/settings', [SystemSettingController::class, 'update'])->name('settings.update');
             Route::post('/settings/rosary-audio', [SystemSettingController::class, 'storeRosaryAudio'])->name('settings.rosary-audio.store');
             Route::delete('/settings/rosary-audio', [SystemSettingController::class, 'destroyRosaryAudio'])->name('settings.rosary-audio.destroy');
+
+            Route::get('/rosary-studio', [RosaryStudioController::class, 'index'])->name('rosary-studio.index');
+            Route::put('/rosary-studio/settings', [RosaryStudioController::class, 'updateSettings'])->name('rosary-studio.settings');
+            Route::post('/rosary-studio/audio', [RosaryStudioController::class, 'storeAudio'])->name('rosary-studio.audio.store');
+            Route::delete('/rosary-studio/audio', [RosaryStudioController::class, 'destroyAudio'])->name('rosary-studio.audio.destroy');
 
             Route::get('/media', [MediaGalleryController::class, 'index'])->name('media.index');
             Route::post('/media/gallery', [MediaGalleryController::class, 'storeGallery'])->name('media.gallery.store');

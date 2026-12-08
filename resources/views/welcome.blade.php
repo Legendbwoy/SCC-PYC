@@ -110,7 +110,7 @@
             </div>
         </div>
 
-        <!-- Right 4 Columns: Interactive Parish Events & Liturgical Calendar -->
+        <!-- Right 4 Columns: Interactive Church Events & Liturgical Calendar -->
         <div class="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between bg-gradient-to-b from-[#F5F8FD] to-[#E4EDF8]">
             @php
                 $calendarPayload = ($calendarEvents ?? collect())->map(function ($ev) {
@@ -136,7 +136,7 @@
             <div class="rounded-2xl bg-white/95 border border-slate-200/80 shadow-xs p-4 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <div>
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#1E549F]">Parish &amp; Liturgical Calendar</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#1E549F]">Church &amp; Liturgical Calendar</p>
                         <h2 id="pycCalMonthLabel" class="text-sm sm:text-base font-extrabold text-[#0B2545]">
                             {{ now('Africa/Accra')->format('F Y') }}
                         </h2>
@@ -170,11 +170,11 @@
                 <!-- Legend -->
                 <div class="flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-500 pt-0.5">
                     <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-purple-600"></span>Feast / Liturgy</span>
-                    <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#1E549F]"></span>Parish Activity</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[#1E549F]"></span>Church Activity</span>
                     <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Celebration</span>
                 </div>
 
-                <!-- Selected Day Liturgical & Parish Details -->
+                <!-- Selected Day Liturgical & Church Details -->
                 <div class="pt-2 border-t border-slate-100 space-y-2">
                     <div id="pycCalLiturgicalBox" class="rounded-xl border border-slate-200/80 bg-slate-50/90 p-2.5 space-y-1.5"></div>
 
@@ -309,7 +309,7 @@
                             if (nextEv && dateStr === todayStr) {
                                 list.innerHTML = `<a href="${nextEv.url}" class="block rounded-xl bg-sky-50/80 border border-sky-100 px-3 py-2 text-[11px] hover:bg-sky-100/70 transition"><span class="font-bold text-[#0F2D59]">Next: ${esc(nextEv.title)}</span><span class="block text-[10px] text-slate-500">${esc(nextEv.eventTypeLabel)} &bull; ${esc(nextEv.dateLabel)} &bull; ${esc(nextEv.time)}</span></a>`;
                             } else {
-                                list.innerHTML = '<p class="text-[11px] text-slate-400 py-0.5">No parish activities scheduled on this date.</p>';
+                                list.innerHTML = '<p class="text-[11px] text-slate-400 py-0.5">No church activities scheduled on this date.</p>';
                             }
                             return;
                         }
@@ -404,7 +404,7 @@
                         meta.textContent = lit
                             ? `${selectedDate} • ${lit.season} (Year ${lit.sundayCycle} / Weekday ${lit.weekdayCycle}) • ${lit.rank} • ${lit.colorLabel}`
                             : selectedDate;
-                        title.textContent = lit ? lit.title : 'Parish & Liturgical Day';
+                        title.textContent = lit ? lit.title : 'Church & Liturgical Day';
 
                         const r = (lit && lit.readings) ? lit.readings : {};
                         const readingsHtml = `
@@ -422,7 +422,7 @@
 
                         const eventsHtml = dayEvs.length > 0
                             ? `<div class="space-y-2">
-                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#0B2545]">Parish Activities &amp; Celebrations</p>
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#0B2545]">Church Activities &amp; Celebrations</p>
                                 ${dayEvs.map(ev => `
                                     <a href="${ev.url}" class="block rounded-xl border border-slate-200 p-3 hover:bg-sky-50 transition">
                                         <div class="flex items-center justify-between gap-2">
@@ -433,7 +433,7 @@
                                     </a>
                                 `).join('')}
                                </div>`
-                            : '<p class="text-slate-400">No parish youth activities or special celebrations scheduled for this date.</p>';
+                            : '<p class="text-slate-400">No church youth activities or special celebrations scheduled for this date.</p>';
 
                         const rosaryHtml = lit && lit.rosaryMysteryKey
                             ? `<div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -488,10 +488,10 @@
     <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6">
         <!-- Middle Row: 3 Columns (Events Cards + Ministries Grid + Photo/Video Gallery) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Left 4 Columns: Upcoming Parish Events & Liturgical Calendar -->
+            <!-- Left 4 Columns: Upcoming Church Events & Liturgical Calendar -->
             <section id="events" class="lg:col-span-4 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-base font-extrabold text-[#0B2545]">Upcoming Parish Events &amp; Calendar</h2>
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Upcoming Church Events &amp; Calendar</h2>
                     <a href="{{ auth()->check() ? route('member.events') : route('login') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
                         View All &rarr;
                     </a>
@@ -589,10 +589,10 @@
                 @endif
             </section>
 
-            <!-- Right 4 Columns: Parish & Event Photo/Video Gallery -->
+            <!-- Right 4 Columns: Church & Event Photo/Video Gallery -->
             <section id="gallery" class="lg:col-span-4 space-y-3">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-base font-extrabold text-[#0B2545]">Parish &amp; Event Media Gallery</h2>
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Church &amp; Event Media Gallery</h2>
                     <div class="flex items-center gap-3">
                         <a href="{{ route('gallery') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
                             Browse All &rarr;
@@ -651,7 +651,7 @@
                     </div>
                 @else
                     <div class="grid grid-cols-2 gap-2.5">
-                        @foreach(['Youth Fellowship', 'Liturgical Choir', 'Parish Outreach', 'CYC Sports Day'] as $album)
+                        @foreach(['Youth Fellowship', 'Liturgical Choir', 'Church Outreach', 'CYC Sports Day'] as $album)
                             <div class="aspect-[4/3] rounded-xl bg-gradient-to-br from-[#0F2D59]/10 to-[#1E549F]/20 border border-slate-200/80 flex items-center justify-center p-3 text-center">
                                 <span class="text-xs font-bold text-[#0F2D59]">{{ $album }}</span>
                             </div>
@@ -819,7 +819,7 @@
                         <span class="hidden sm:inline text-[11px]">{{ $platform }}</span>
                     </a>
                 @empty
-                    <span class="text-[11px] text-sky-300/70">Follow {{ $pycBranding['short_name'] ?? 'SCC-CYC' }} on parish channels</span>
+                    <span class="text-[11px] text-sky-300/70">Follow {{ $pycBranding['short_name'] ?? 'SCC-CYC' }} on church channels</span>
                 @endforelse
             </div>
         </div>

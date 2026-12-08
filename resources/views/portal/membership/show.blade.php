@@ -159,7 +159,7 @@
                         <dd class="font-medium text-slate-900">{{ $member->occupation ?? '—' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-500">Tenure at St. Cecilia Parish</dt>
+                        <dt class="text-xs text-slate-500">Tenure at St. Cecilia Church</dt>
                         <dd class="font-medium text-slate-900">{{ $member->parish_tenure ?? '—' }}</dd>
                     </div>
                     <div class="sm:col-span-2">
@@ -400,7 +400,7 @@
                               data-swal-text="State the reason for archiving {{ $member->fullName() }} from the active register."
                               data-swal-confirm-text="Archive Member">
                             @csrf
-                            <input type="text" name="reason" placeholder="Reason (e.g. relocated from parish)"
+                            <input type="text" name="reason" placeholder="Reason (e.g. relocated from church)"
                                    class="block w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                             <button type="submit" class="w-full rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
                                 Archive Member Record

@@ -52,7 +52,7 @@
                         </div>
                         <div class="min-w-0">
                             <p class="text-sm font-bold text-slate-900">Event Announcements</p>
-                            <p class="text-xs text-slate-500 truncate">Parish youth retreats, fellowships &amp; activities</p>
+                            <p class="text-xs text-slate-500 truncate">Church youth retreats, fellowships &amp; activities</p>
                         </div>
                     </div>
                     <span class="relative inline-flex items-center shrink-0">

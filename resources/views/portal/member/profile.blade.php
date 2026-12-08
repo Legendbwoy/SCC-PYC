@@ -251,7 +251,7 @@
                                 <input type="text" name="occupation" value="{{ $val('occupation', $member->occupation) }}" class="pyc-input">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">How Long at St. Cecilia Parish?</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">How Long at St. Cecilia Church?</label>
                                 <input type="text" name="parish_tenure" value="{{ $val('parish_tenure', $member->parish_tenure) }}" placeholder="e.g. more than 10 years, 3-5 years" class="pyc-input">
                             </div>
                             <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -276,7 +276,7 @@
                     <!-- 4. Ministries, Skills & Engagement -->
                     <div class="space-y-3">
                         <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F] border-b border-slate-100 pb-1.5">
-                            4. Parish Ministries, Skills &amp; Youth Engagement
+                            4. Church Ministries, Skills &amp; Youth Engagement
                         </h3>
                         <input type="hidden" name="groups_submitted" value="1">
                         <div>

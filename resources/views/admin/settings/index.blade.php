@@ -1,11 +1,11 @@
 @component('layouts.app', [
     'title' => 'Organization & Branding',
     'heading' => 'Organization & Configurable Branding Settings',
-    'subheading' => 'Manage non-secret identity and parish branding settings (Spec Section 18.1 & 18.3).',
+    'subheading' => 'Manage non-secret identity and church branding settings (Spec Section 18.1 & 18.3).',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 pyc-card p-6">
-            <h2 class="text-base font-extrabold text-slate-900 mb-4">Parish &amp; Youth Council Identity</h2>
+            <h2 class="text-base font-extrabold text-slate-900 mb-4">Church &amp; Youth Council Identity</h2>
 
             <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-4">
                 @csrf
@@ -25,7 +25,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700">Parish Name</label>
+                        <label class="block text-xs font-semibold text-slate-700">Church Name</label>
                         <input type="text" name="parish_name" value="{{ old('parish_name', $branding['parish_name']) }}" required
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                     </div>
@@ -49,7 +49,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700">Parish Address</label>
+                        <label class="block text-xs font-semibold text-slate-700">Church Address</label>
                         <input type="text" name="address" value="{{ old('address', $branding['address']) }}"
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                     </div>
@@ -185,13 +185,13 @@
         </div>
     </div>
 
-    <!-- Parish Rosary Human Voice Recordings -->
+    <!-- Church Rosary Human Voice Recordings -->
     <div class="pyc-card p-6 space-y-5 mt-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">Parish Rosary Voice Recordings (Real Human Audio)</h2>
+                <h2 class="text-base font-extrabold text-slate-900">Church Rosary Voice Recordings (Real Human Audio)</h2>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Upload MP3/WAV/M4A recordings by parish priests, choir members, or youth leaders. Uploaded prayers play automatically on the Interactive Rosary with zero external API needed.
+                    Upload MP3/WAV/M4A recordings by church priests, choir members, or youth leaders. Uploaded prayers play automatically on the Interactive Rosary with zero external API needed.
                 </p>
             </div>
             <a href="{{ route('prayers') }}" target="_blank" class="btn-pyc-outline py-2 px-4 text-xs">
@@ -205,8 +205,8 @@
             <div class="md:col-span-3">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Role</label>
                 <select name="profile" class="pyc-input py-2 text-xs bg-white">
-                    <option value="leader">Parish Leader Voice</option>
-                    <option value="response">Parish Response Voice</option>
+                    <option value="leader">Church Leader Voice</option>
+                    <option value="response">Church Response Voice</option>
                 </select>
             </div>
             <div class="md:col-span-2">
@@ -245,7 +245,7 @@
                             <div>
                                 <p class="text-xs font-extrabold text-[#0B2545]">{{ $pTitle }}</p>
                                 <p class="text-[10px] font-semibold text-[#1E549F] uppercase">
-                                    {{ $rec['profile'] === 'response' ? 'Parish Response' : 'Parish Leader' }} &bull; {{ strtoupper($rec['lang']) }}
+                                    {{ $rec['profile'] === 'response' ? 'Church Response' : 'Church Leader' }} &bull; {{ strtoupper($rec['lang']) }}
                                 </p>
                             </div>
                             <form method="POST" action="{{ route('admin.settings.rosary-audio.destroy') }}">
@@ -260,7 +260,7 @@
                 @endforeach
             </div>
         @else
-            <p class="text-xs text-slate-400">No parish voice recordings uploaded yet. Upload your first MP3 above to enable authentic parish voices on the Rosary.</p>
+            <p class="text-xs text-slate-400">No church voice recordings uploaded yet. Upload your first MP3 above to enable authentic church voices on the Rosary.</p>
         @endif
     </div>
 @endcomponent

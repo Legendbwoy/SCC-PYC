@@ -19,7 +19,7 @@ class SendScheduledRemindersCommand extends Command
 {
     protected $signature = 'pyc:send-reminders {--hours=48 : Lookahead hours for upcoming event reminders}';
 
-    protected $description = 'Sends automated idempotent reminders for upcoming parish events and outstanding monthly dues';
+    protected $description = 'Sends automated idempotent reminders for upcoming church events and outstanding monthly dues';
 
     public function handle(NotificationOrchestrator $orchestrator): int
     {

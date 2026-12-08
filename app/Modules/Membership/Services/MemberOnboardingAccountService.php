@@ -258,7 +258,7 @@ class MemberOnboardingAccountService
                 category: 'security',
                 channel: 'email',
                 body: '<p>Dear {{member_name}},</p>'
-                    .'<p>Welcome to the <strong>St. Cecilia Catholic Church — Parish Youth Council (SCC-PYC)</strong>! Your membership ({{member_number}}) has been onboarded and your Member Portal account is ready.</p>'
+                    .'<p>Welcome to the <strong>St. Cecilia Catholic Church — Church Youth Council (SCC-PYC)</strong>! Your membership ({{member_number}}) has been onboarded and your Member Portal account is ready.</p>'
                     .'<ul>'
                     .'<li><strong>Official Member Number:</strong> {{member_number}}</li>'
                     .'<li><strong>Portal Sign-In URL:</strong> <a href="{{login_url}}">{{login_url}}</a></li>'

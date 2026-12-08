@@ -46,7 +46,7 @@ class MemberProfileChangeService
         'employment_status' => 'Current Status',
         'institution_or_workplace' => 'School / Institution / Workplace',
         'occupation' => 'Course / Programme / Occupation',
-        'parish_tenure' => 'Parish Membership Tenure',
+        'parish_tenure' => 'Church Membership Tenure',
         'is_baptized' => 'Baptized',
         'is_first_communion' => 'First Holy Communion',
         'is_confirmed' => 'Confirmed',

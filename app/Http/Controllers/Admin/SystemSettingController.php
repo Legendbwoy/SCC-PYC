@@ -116,7 +116,7 @@ class SystemSettingController extends Controller
             'profile' => ['required', 'in:leader,response'],
             'lang' => ['required', 'in:en,la'],
             'prayer_key' => ['required', 'in:'.implode(',', $coreKeys)],
-            'audio_file' => ['required', 'file', 'mimes:mp3,wav,m4a,ogg', 'max:10240'],
+            'audio_file' => ['required', 'file', 'mimes:mp3,wav,m4a,ogg,webm', 'max:10240'],
         ]);
 
         /** @var User $actor */
@@ -157,7 +157,7 @@ class SystemSettingController extends Controller
 
         return redirect()
             ->route('admin.settings.index')
-            ->with('status', 'Saved parish Rosary voice recording.');
+            ->with('status', 'Saved church Rosary voice recording.');
     }
 
     public function destroyRosaryAudio(Request $request): RedirectResponse
@@ -189,7 +189,7 @@ class SystemSettingController extends Controller
 
         return redirect()
             ->route('admin.settings.index')
-            ->with('status', 'Removed parish Rosary voice recording.');
+            ->with('status', 'Removed church Rosary voice recording.');
     }
 
     /**

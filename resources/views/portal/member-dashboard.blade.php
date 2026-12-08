@@ -99,7 +99,7 @@
                         </div>
 
                         <div>
-                            <p class="text-[11px] text-sky-200/75 mb-1.5">Parish Ministries</p>
+                            <p class="text-[11px] text-sky-200/75 mb-1.5">Church Ministries</p>
                             <div class="flex flex-wrap justify-center sm:justify-start gap-1.5">
                                 @forelse($memberGroups->take(3) as $grp)
                                     <span class="px-2.5 py-0.5 rounded-full bg-[#081F3F]/75 border border-white/15 text-[11px] font-semibold text-white">
@@ -131,7 +131,7 @@
                             <p class="font-bold text-slate-900">{{ now()->startOfYear()->format('M') }} – {{ now()->format('M Y') }}</p>
                         </div>
                         <div>
-                            <p class="text-[11px] text-slate-500">Parish</p>
+                            <p class="text-[11px] text-slate-500">Church</p>
                             <p class="font-semibold text-slate-800">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</p>
                         </div>
                         <div>
@@ -196,13 +196,13 @@
                     <a href="{{ route('member.events') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">All &rarr;</a>
                 </div>
                 <p class="mt-2 text-base font-extrabold text-slate-900 truncate">
-                    {{ $nextEvent?->title ?? 'Parish Youth Fellowship' }}
+                    {{ $nextEvent?->title ?? 'Church Youth Fellowship' }}
                 </p>
                 <p class="mt-1 text-xs text-slate-500">
                     Date: <strong class="text-slate-700">{{ $nextEvent ? $nextEvent->starts_at->timezone('Africa/Accra')->format('M j, Y') : 'Check Calendar' }}</strong>
                 </p>
                 <p class="text-xs text-slate-500 truncate">
-                    Location: {{ $nextEvent?->venue ?? 'St. Cecilia Parish Hall' }}
+                    Location: {{ $nextEvent?->venue ?? 'St. Cecilia Church Hall' }}
                 </p>
             </div>
             @if($nextEvent)

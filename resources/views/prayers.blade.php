@@ -211,6 +211,16 @@
                                     <input type="checkbox" id="pycDecadeChime" checked onchange="pycSaveRosaryState()" class="rounded border-slate-300 text-[#0F2D59]">
                                     <span>Decade Bell</span>
                                 </label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" id="pycBgBells" onchange="pycToggleBgBells(); pycSaveRosaryState();" class="rounded border-slate-300 text-[#0F2D59]">
+                                    <span>Church Bells</span>
+                                </label>
+                                <select id="pycBgBellsVol" onchange="pycSaveRosaryState()" title="Church Bells Volume"
+                                        class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                    <option value="0.04">Soft</option>
+                                    <option value="0.08" selected>Gentle</option>
+                                    <option value="0.14">Present</option>
+                                </select>
                             </div>
                         </div>
 
@@ -231,9 +241,10 @@
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-500 mb-0.5">Response Voice (2nd Half)</label>
-                                <select id="pycVoiceResponse" onchange="pycSaveRosaryState()" class="pyc-input py-1.5 text-xs bg-white">
+                                <select id="pycVoiceResponse" onchange="pycUpdateVoiceHint(); pycSaveRosaryState();" class="pyc-input py-1.5 text-xs bg-white">
                                     <option value="solo">Same as Leader (Solo)</option>
                                 </select>
+                                <p id="pycVoiceEngineHint" class="text-[10px] text-slate-500 mt-0.5 leading-tight"></p>
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-500 mb-0.5">Prayer Pace</label>
@@ -634,9 +645,12 @@
             const studioAudioCache = new Map();
             let parishVoices = [];
             let parishRecordings = {};
+            let neuralVoices = [];
+            let neuralEnabled = false;
             let studioVoices = [];
             let studioEnabled = false;
             let activeAudioEl = null;
+            let activeChorusEls = [];
             let isPlaying = false;
             let playToken = 0;
             let availableVoices = [];
@@ -670,16 +684,112 @@
                 } catch (_) {}
             }
 
-            function voiceHumanScore(v) {
+            let bgBellsTimer = null;
+            let bgBellsStep = 0;
+            const BELL_NOTES = [293.66, 369.99, 440.00]; // D4, F#4, A4 warm cathedral triad
+
+            function ringChurchBell(fundamental) {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const master = parseFloat(document.getElementById('pycBgBellsVol')?.value || '0.08');
+                    const partials = [
+                        { ratio: 1.0, amp: 1.0, dur: 4.2 },
+                        { ratio: 2.0, amp: 0.55, dur: 3.1 },
+                        { ratio: 2.4, amp: 0.42, dur: 2.4 },
+                        { ratio: 3.0, amp: 0.28, dur: 1.8 },
+                        { ratio: 4.0, amp: 0.16, dur: 1.3 },
+                    ];
+
+                    partials.forEach(p => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(fundamental * p.ratio, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                        gain.gain.linearRampToValueAtTime(master * p.amp, ctx.currentTime + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + p.dur);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + p.dur + 0.05);
+                    });
+
+                    setTimeout(() => { ctx.close().catch(() => {}); }, 4500);
+                } catch (_) {}
+            }
+
+            window.pycToggleBgBells = function () {
+                const enabled = !!document.getElementById('pycBgBells')?.checked;
+                if (bgBellsTimer) {
+                    clearInterval(bgBellsTimer);
+                    bgBellsTimer = null;
+                }
+                if (!enabled) return;
+
+                ringChurchBell(BELL_NOTES[bgBellsStep % BELL_NOTES.length]);
+                bgBellsStep++;
+
+                bgBellsTimer = setInterval(() => {
+                    if (!document.getElementById('pycBgBells')?.checked) {
+                        clearInterval(bgBellsTimer);
+                        bgBellsTimer = null;
+                        return;
+                    }
+                    ringChurchBell(BELL_NOTES[bgBellsStep % BELL_NOTES.length]);
+                    bgBellsStep++;
+                }, 12000);
+            };
+
+            function voiceHumanScore(v, targetLang = 'en') {
                 const name = (v.name || '').toLowerCase();
+                const lang = (v.lang || '').toLowerCase();
                 let score = 0;
                 if (name.includes('natural') || name.includes('neural') || name.includes('online')) score += 100;
                 if (name.includes('google')) score += 75;
-                if (['samantha', 'daniel', 'karen', 'moira', 'serena', 'aria', 'jenny', 'guy', 'ryan', 'sonia', 'libby'].some(n => name.includes(n))) score += 50;
+                if (['samantha', 'daniel', 'karen', 'moira', 'serena', 'aria', 'jenny', 'guy', 'ryan', 'sonia', 'libby', 'elsa', 'diego', 'isabella', 'alice', 'luca'].some(n => name.includes(n))) score += 50;
                 if (name.includes('enhanced') || name.includes('premium')) score += 45;
-                if ((v.lang || '').toLowerCase().startsWith('en')) score += 20;
+
+                if (targetLang === 'la') {
+                    if (lang.startsWith('la')) score += 90;
+                    else if (lang.startsWith('it')) score += 80; // Ecclesiastical Roman Latin pronunciation
+                    else if (lang.startsWith('es')) score += 40;
+                    else if (lang.startsWith('en')) score += 10;
+                } else {
+                    if (lang.startsWith('en')) score += 25;
+                }
+
                 if (name.includes('espeak') || name.includes('desktop')) score -= 25;
                 return score;
+            }
+
+            function resolveBestVoiceForLang(langCode, preferredURI) {
+                if (!availableVoices.length) return null;
+                const isLatin = langCode.startsWith('la');
+
+                if (preferredURI && preferredURI !== 'solo' && preferredURI !== 'chorus:congregation' && !preferredURI.startsWith('studio:') && !preferredURI.startsWith('church:')) {
+                    const exact = availableVoices.find(v => v.voiceURI === preferredURI);
+                    if (exact) {
+                        // If praying Latin and user's selected voice is English-only, use best Latin/Italian natural voice if available
+                        if (isLatin && (exact.lang || '').toLowerCase().startsWith('en')) {
+                            const latinBest = [...availableVoices].sort((a, b) => voiceHumanScore(b, 'la') - voiceHumanScore(a, 'la'))[0];
+                            if (latinBest && voiceHumanScore(latinBest, 'la') > voiceHumanScore(exact, 'la')) {
+                                return latinBest;
+                            }
+                        }
+                        return exact;
+                    }
+                }
+
+                if (preferredURI === 'chorus:congregation') {
+                    const leaderURI = document.getElementById('pycVoiceLeader')?.value || '';
+                    const sorted = [...availableVoices].sort((a, b) => voiceHumanScore(b, isLatin ? 'la' : 'en') - voiceHumanScore(a, isLatin ? 'la' : 'en'));
+                    return sorted.find(v => v.voiceURI !== leaderURI) || sorted[0];
+                }
+
+                const sorted = [...availableVoices].sort((a, b) => voiceHumanScore(b, isLatin ? 'la' : 'en') - voiceHumanScore(a, isLatin ? 'la' : 'en'));
+                return sorted[0];
             }
 
             function populateVoices() {
@@ -691,7 +801,7 @@
                 const prevResp = respEl.value;
 
                 availableVoices = ('speechSynthesis' in window)
-                    ? [...(window.speechSynthesis.getVoices() || [])].sort((a, b) => voiceHumanScore(b) - voiceHumanScore(a))
+                    ? [...(window.speechSynthesis.getVoices() || [])].sort((a, b) => voiceHumanScore(b, 'en') - voiceHumanScore(a, 'en'))
                     : [];
 
                 let parishHtml = '';
@@ -708,11 +818,18 @@
                         `</optgroup>`;
                 }
 
-                const naturalVoices = availableVoices.filter(v => voiceHumanScore(v) >= 60);
-                const standardVoices = availableVoices.filter(v => voiceHumanScore(v) < 60);
+                let neuralHtml = '';
+                if (neuralEnabled && neuralVoices.length > 0) {
+                    neuralHtml = `<optgroup label="★ Natural Neural Human Voices (EN &amp; Latin)">` +
+                        neuralVoices.map(nv => `<option value="${nv.id}">★ ${nv.label}</option>`).join('') +
+                        `</optgroup>`;
+                }
+
+                const naturalVoices = availableVoices.filter(v => voiceHumanScore(v, 'en') >= 60 || voiceHumanScore(v, 'la') >= 120);
+                const standardVoices = availableVoices.filter(v => !naturalVoices.includes(v));
 
                 const naturalHtml = naturalVoices.length > 0
-                    ? `<optgroup label="★ Natural Neural Voices">` +
+                    ? `<optgroup label="★ Browser Neural Voices (EN &amp; Latin)">` +
                       naturalVoices.map(v => `<option value="${v.voiceURI}">★ ${v.name} (${v.lang})</option>`).join('') +
                       `</optgroup>`
                     : '';
@@ -723,13 +840,17 @@
                       `</optgroup>`
                     : '';
 
-                leaderEl.innerHTML = `${parishHtml}${studioHtml}${naturalHtml}${standardHtml}` || '<option value="">Default System Voice</option>';
-                respEl.innerHTML = `<option value="solo">Same as Leader (Solo)</option>${parishHtml}${studioHtml}${naturalHtml}${standardHtml}`;
+                const chorusOption = `<option value="chorus:congregation">★ Choir / Congregation Chorus (3-Voice Unison)</option>`;
+
+                leaderEl.innerHTML = `${parishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}` || '<option value="">Default System Voice</option>';
+                respEl.innerHTML = `${chorusOption}<option value="solo">Same as Leader (Solo)</option>${parishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}`;
 
                 if (prevLeader && [...leaderEl.options].some(o => o.value === prevLeader)) {
                     leaderEl.value = prevLeader;
                 } else if (parishVoices.length > 0) {
                     leaderEl.value = parishVoices[0].id;
+                } else if (neuralEnabled && neuralVoices.length > 0) {
+                    leaderEl.value = neuralVoices[0].id;
                 } else if (studioEnabled && studioVoices.length > 0) {
                     leaderEl.value = studioVoices[0].id;
                 } else if (naturalVoices.length > 0) {
@@ -740,18 +861,36 @@
                     respEl.value = prevResp;
                 } else if (parishVoices.length > 1) {
                     respEl.value = parishVoices[1].id;
-                } else if (studioEnabled && studioVoices.length > 1) {
-                    respEl.value = studioVoices[1].id;
-                } else if (naturalVoices.length > 1) {
-                    respEl.value = naturalVoices[1].voiceURI;
+                } else {
+                    respEl.value = 'chorus:congregation';
                 }
+                pycUpdateVoiceHint();
             }
+
+            window.pycUpdateVoiceHint = function () {
+                const hintEl = document.getElementById('pycVoiceEngineHint');
+                const respVal = document.getElementById('pycVoiceResponse')?.value || '';
+                if (!hintEl) return;
+                if (respVal === 'chorus:congregation') {
+                    hintEl.textContent = neuralEnabled
+                        ? '★ 3 Distinct Human Neural Voices (Male + Female Stereo Unison) active.'
+                        : ((parishVoices.length > 0 || studioEnabled)
+                            ? '★ 5-Voice Stereo Choir & Sanctuary Reverb active.'
+                            : '★ Choir Pad active.');
+                } else if (respVal.startsWith('church:') || respVal.startsWith('studio:') || respVal.startsWith('neural:')) {
+                    hintEl.textContent = '★ Realistic Human Neural / Recorded voice active.';
+                } else {
+                    hintEl.textContent = '';
+                }
+            };
 
             async function loadStudioVoices() {
                 try {
                     const res = await fetch('{{ route('rosary.voices') }}');
                     if (!res.ok) return;
                     const data = await res.json();
+                    neuralEnabled = !!data.neuralEnabled;
+                    neuralVoices = Array.isArray(data.neuralVoices) ? data.neuralVoices : [];
                     studioEnabled = !!data.studioEnabled;
                     studioVoices = Array.isArray(data.voices) ? data.voices : [];
                     parishVoices = Array.isArray(data.parishVoices) ? data.parishVoices : [];
@@ -768,8 +907,8 @@
 
             function splitCallAndResponse(text, isLatin) {
                 const markers = isLatin
-                    ? ['Sancta Maria,', 'Panem nostrum', 'Sicut erat']
-                    : ['Holy Mary,', 'Give us this day', 'As it was in the beginning'];
+                    ? ['Sancta Maria,', 'Panem nostrum', 'Sicut erat', 'ascendit ad caelos', 'conduc in caelum', 'Eia, ergo, advocata', 'concede, quaesumus']
+                    : ['Holy Mary,', 'Give us this day', 'As it was in the beginning', 'He ascended into heaven', 'lead all souls to Heaven', 'Turn then, most gracious advocate', 'grant, we beseech Thee'];
                 for (const m of markers) {
                     const idx = text.indexOf(m);
                     if (idx > 0) {
@@ -779,47 +918,210 @@
                 return [text];
             }
 
-            async function speakWithStudio(text, voiceId, rate, token) {
-                const cacheKey = `${voiceId}|${rate}|${text}`;
-                let audioUrl = studioAudioCache.get(cacheKey);
-                if (!audioUrl) {
+            function attachChoirChorusEffect(audioEl) {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const src = ctx.createMediaElementSource(audioEl);
+                    const dry = ctx.createGain();
+                    dry.gain.value = 0.72;
+                    src.connect(dry);
+                    dry.connect(ctx.destination);
+
+                    // 5-Voice Stereo Congregation Chorus with LFO Pitch Drift
+                    const voices = [
+                        { delay: 0.014, pan: -0.70, lfoHz: 1.7, depth: 0.0022, gain: 0.34 },
+                        { delay: 0.027, pan: -0.35, lfoHz: 2.3, depth: 0.0028, gain: 0.32 },
+                        { delay: 0.041, pan:  0.35, lfoHz: 1.9, depth: 0.0025, gain: 0.32 },
+                        { delay: 0.056, pan:  0.70, lfoHz: 2.6, depth: 0.0031, gain: 0.30 },
+                    ];
+
+                    voices.forEach(v => {
+                        const delay = ctx.createDelay(0.2);
+                        delay.delayTime.value = v.delay;
+
+                        const lfo = ctx.createOscillator();
+                        lfo.frequency.value = v.lfoHz;
+                        const lfoGain = ctx.createGain();
+                        lfoGain.gain.value = v.depth;
+                        lfo.connect(lfoGain);
+                        lfoGain.connect(delay.delayTime);
+                        lfo.start();
+
+                        const voiceGain = ctx.createGain();
+                        voiceGain.gain.value = v.gain;
+
+                        if (typeof ctx.createStereoPanner === 'function') {
+                            const panner = ctx.createStereoPanner();
+                            panner.pan.value = v.pan;
+                            src.connect(delay);
+                            delay.connect(voiceGain);
+                            voiceGain.connect(panner);
+                            panner.connect(ctx.destination);
+                        } else {
+                            src.connect(delay);
+                            delay.connect(voiceGain);
+                            voiceGain.connect(ctx.destination);
+                        }
+                    });
+
+                    // Warm Sanctuary Reverb tail
+                    const convolver = ctx.createConvolver();
+                    const len = ctx.sampleRate * 1.4;
+                    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const data = ir.getChannelData(ch);
+                        for (let i = 0; i < len; i++) {
+                            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+                        }
+                    }
+                    convolver.buffer = ir;
+                    const reverbGain = ctx.createGain();
+                    reverbGain.gain.value = 0.22;
+                    src.connect(convolver);
+                    convolver.connect(reverbGain);
+                    reverbGain.connect(ctx.destination);
+
+                    audioEl.addEventListener('ended', () => { ctx.close().catch(() => {}); }, { once: true });
+                } catch (_) {}
+            }
+
+            let choirPadState = null;
+            function startChoirPad() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 480;
+
+                    const master = ctx.createGain();
+                    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+                    master.gain.linearRampToValueAtTime(0.025, ctx.currentTime + 0.6);
+
+                    filter.connect(master);
+                    master.connect(ctx.destination);
+
+                    // Soft warm C-major liturgical organ/choir triad (C3, G3, E4)
+                    const freqs = [130.81, 196.00, 329.63];
+                    const oscs = freqs.map(f => {
+                        const o = ctx.createOscillator();
+                        o.type = 'triangle';
+                        o.frequency.value = f;
+                        o.connect(filter);
+                        o.start();
+                        return o;
+                    });
+                    choirPadState = { ctx, master, oscs };
+                } catch (_) {}
+            }
+
+            function stopChoirPad() {
+                if (!choirPadState) return;
+                const { ctx, master, oscs } = choirPadState;
+                choirPadState = null;
+                try {
+                    master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+                    setTimeout(() => {
+                        oscs.forEach(o => { try { o.stop(); } catch (_) {} });
+                        ctx.close().catch(() => {});
+                    }, 400);
+                } catch (_) {}
+            }
+
+            async function playChorusEnsemble(urls, token) {
+                if (!isPlaying || token !== playToken || !urls.length) return false;
+                const pans = [-0.55, 0.0, 0.55];
+                const delays = [0, 26, 52];
+
+                let ctx = null;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) ctx = new AudioCtx();
+                } catch (_) {}
+
+                const audios = urls.map((url, idx) => {
+                    const a = new Audio(url);
+                    a.crossOrigin = 'anonymous';
+                    a.volume = idx === 0 ? 0.85 : 0.72;
+                    if (ctx && typeof ctx.createStereoPanner === 'function') {
+                        try {
+                            const src = ctx.createMediaElementSource(a);
+                            const panner = ctx.createStereoPanner();
+                            panner.pan.value = pans[idx % pans.length];
+                            src.connect(panner);
+                            panner.connect(ctx.destination);
+                        } catch (_) {}
+                    }
+                    return a;
+                });
+
+                activeChorusEls = audios;
+
+                return new Promise(resolve => {
+                    let settled = 0;
+                    const finishOne = () => {
+                        settled++;
+                        if (settled >= audios.length) {
+                            activeChorusEls = [];
+                            if (ctx) ctx.close().catch(() => {});
+                            resolve(isPlaying && token === playToken);
+                        }
+                    };
+
+                    audios.forEach((a, idx) => {
+                        a.onended = finishOne;
+                        a.onerror = finishOne;
+                        setTimeout(() => {
+                            if (!isPlaying || token !== playToken) {
+                                finishOne();
+                                return;
+                            }
+                            a.play().catch(finishOne);
+                        }, delays[idx] || 0);
+                    });
+                });
+            }
+
+            async function speakWithBackend(text, voiceId, shortLang, rate, token, withChoir = false) {
+                const cacheKey = `${voiceId}|${shortLang}|${rate}|${text}`;
+                let cached = studioAudioCache.get(cacheKey);
+                if (!cached) {
                     const res = await fetch('{{ route('rosary.speak') }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         },
-                        body: JSON.stringify({ text, voice: voiceId, speed: rate }),
+                        body: JSON.stringify({ text, voice: voiceId, lang: shortLang, speed: rate }),
                     });
                     if (!res.ok) return null;
                     const data = await res.json();
-                    if (!data.available || !data.url) return null;
-                    audioUrl = data.url;
-                    studioAudioCache.set(cacheKey, audioUrl);
+                    if (!data.available) return null;
+                    cached = { url: data.url, urls: Array.isArray(data.urls) ? data.urls : null };
+                    studioAudioCache.set(cacheKey, cached);
                 }
 
-                if (!isPlaying || token !== playToken) return false;
-
-                return new Promise(resolve => {
-                    const audio = new Audio(audioUrl);
-                    activeAudioEl = audio;
-                    audio.onended = () => {
-                        activeAudioEl = null;
-                        resolve(isPlaying && token === playToken);
-                    };
-                    audio.onerror = () => {
-                        activeAudioEl = null;
-                        resolve(false);
-                    };
-                    audio.play().catch(() => resolve(false));
-                });
+                if (cached.urls && cached.urls.length > 1) {
+                    return await playChorusEnsemble(cached.urls, token);
+                }
+                if (cached.url) {
+                    return await playRecordedUrl(cached.url, 1.0, token, withChoir);
+                }
+                return null;
             }
 
-            async function playRecordedUrl(url, rate, token) {
+            async function playRecordedUrl(url, rate, token, withChoir = false) {
                 if (!isPlaying || token !== playToken) return false;
                 return new Promise(resolve => {
                     const audio = new Audio(url);
+                    audio.crossOrigin = 'anonymous';
                     audio.playbackRate = Math.min(1.5, Math.max(0.7, rate));
+                    if (withChoir) {
+                        attachChoirChorusEffect(audio);
+                    }
                     activeAudioEl = audio;
                     audio.onended = () => {
                         activeAudioEl = null;
@@ -833,20 +1135,30 @@
                 });
             }
 
-            async function speakSegment(text, voiceURI, langCode, rate, token, prayerKey = null) {
+            async function speakSegment(text, voiceURI, langCode, rate, token, prayerKey = null, isChorusResponse = false) {
                 if (!isPlaying || token !== playToken) return false;
+                const shortLang = langCode.startsWith('la') ? 'la' : 'en';
 
                 if (voiceURI && voiceURI.startsWith('church:') && prayerKey) {
                     const profile = voiceURI.split(':')[1];
-                    const shortLang = langCode.startsWith('la') ? 'la' : 'en';
                     const url = parishRecordings[`${profile}:${shortLang}:${prayerKey}`];
                     if (url) {
-                        return await playRecordedUrl(url, rate, token);
+                        return await playRecordedUrl(url, rate, token, isChorusResponse || profile === 'response');
                     }
                 }
 
+                if (voiceURI === 'chorus:congregation' && neuralEnabled) {
+                    const chorusResult = await speakWithBackend(text, 'chorus:congregation', shortLang, rate, token, true);
+                    if (chorusResult !== null) return chorusResult;
+                }
+
+                if (voiceURI && voiceURI.startsWith('neural:') && neuralEnabled) {
+                    const neuralResult = await speakWithBackend(text, voiceURI, shortLang, rate, token, isChorusResponse);
+                    if (neuralResult !== null) return neuralResult;
+                }
+
                 if (voiceURI && voiceURI.startsWith('studio:') && studioEnabled) {
-                    const studioResult = await speakWithStudio(text, voiceURI, rate, token);
+                    const studioResult = await speakWithBackend(text, voiceURI, shortLang, rate, token, isChorusResponse);
                     if (studioResult !== null) return studioResult;
                 }
 
@@ -856,16 +1168,30 @@
                         return;
                     }
                     const utter = new SpeechSynthesisUtterance(text);
-                    utter.rate = rate;
+                    utter.rate = isChorusResponse ? Math.max(0.75, rate * 0.94) : rate;
+                    utter.pitch = isChorusResponse ? 0.94 : 1.02;
                     utter.lang = langCode;
-                    if (voiceURI && voiceURI !== 'solo' && !voiceURI.startsWith('studio:')) {
-                        const found = availableVoices.find(v => v.voiceURI === voiceURI);
-                        if (found) utter.voice = found;
-                    } else if (availableVoices.length > 0) {
-                        utter.voice = availableVoices[0];
+
+                    const bestVoice = resolveBestVoiceForLang(langCode, voiceURI);
+                    if (bestVoice) {
+                        utter.voice = bestVoice;
+                        if (langCode.startsWith('la') && (bestVoice.lang || '').toLowerCase().startsWith('it')) {
+                            utter.lang = bestVoice.lang;
+                        }
                     }
-                    utter.onend = () => resolve(isPlaying && token === playToken);
-                    utter.onerror = () => resolve(false);
+
+                    if (isChorusResponse) {
+                        startChoirPad();
+                    }
+
+                    utter.onend = () => {
+                        stopChoirPad();
+                        resolve(isPlaying && token === playToken);
+                    };
+                    utter.onerror = () => {
+                        stopChoirPad();
+                        resolve(false);
+                    };
                     window.speechSynthesis.speak(utter);
                 });
             }
@@ -902,12 +1228,14 @@
                         : splitCallAndResponse(track.text, track.isLatin);
 
                     for (let i = 0; i < parts.length; i++) {
-                        const voice = i === 0 ? leaderVoice : respVoice;
+                        const isResp = i > 0;
+                        const isChorus = isResp && (respSetting === 'chorus:congregation' || respSetting === 'church:response' || respSetting === 'studio:alloy');
+                        const voice = isResp ? (respSetting === 'chorus:congregation' && studioEnabled ? 'studio:alloy' : respVoice) : leaderVoice;
                         document.getElementById('pycAudioStatus').textContent =
                             parts.length > 1
-                                ? (i === 0 ? 'Leader speaking...' : 'Response speaking...')
+                                ? (isResp ? (isChorus ? 'Congregation / Choir responding...' : 'Response speaking...') : 'Leader speaking...')
                                 : 'Praying...';
-                        const ok = await speakSegment(parts[i], voice, track.lang, rate, token, b.prayerKey);
+                        const ok = await speakSegment(parts[i], voice, track.lang, rate, token, b.prayerKey, isChorus);
                         if (!ok) return;
                     }
                 }
@@ -930,9 +1258,14 @@
 
             window.pycRosaryStopAudio = function (statusText = 'Paused') {
                 playToken++;
+                stopChoirPad();
                 if (activeAudioEl) {
                     activeAudioEl.pause();
                     activeAudioEl = null;
+                }
+                if (activeChorusEls.length > 0) {
+                    activeChorusEls.forEach(a => { try { a.pause(); } catch (_) {} });
+                    activeChorusEls = [];
                 }
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
@@ -941,7 +1274,7 @@
             };
 
             window.pycRosaryTogglePlay = function () {
-                if (parishVoices.length === 0 && !studioEnabled && !('speechSynthesis' in window)) {
+                if (parishVoices.length === 0 && !neuralEnabled && !studioEnabled && !('speechSynthesis' in window)) {
                     updatePlayUI(false, 'Audio unsupported in this browser');
                     return;
                 }
@@ -955,6 +1288,9 @@
                 }
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
+                }
+                if (document.getElementById('pycBgBells')?.checked && !bgBellsTimer) {
+                    pycToggleBgBells();
                 }
                 const token = ++playToken;
                 updatePlayUI(true, 'Starting...');
@@ -973,6 +1309,8 @@
                         rate: document.getElementById('pycAudioRate')?.value || '0.95',
                         autoAdvance: !!document.getElementById('pycAutoAdvance')?.checked,
                         decadeChime: !!document.getElementById('pycDecadeChime')?.checked,
+                        bgBells: !!document.getElementById('pycBgBells')?.checked,
+                        bgBellsVol: document.getElementById('pycBgBellsVol')?.value || '0.08',
                     };
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
                 } catch (_) {}
@@ -1007,6 +1345,8 @@
                     if (s.rate) document.getElementById('pycAudioRate').value = s.rate;
                     if (typeof s.autoAdvance === 'boolean') document.getElementById('pycAutoAdvance').checked = s.autoAdvance;
                     if (typeof s.decadeChime === 'boolean') document.getElementById('pycDecadeChime').checked = s.decadeChime;
+                    if (s.bgBellsVol) document.getElementById('pycBgBellsVol').value = s.bgBellsVol;
+                    if (typeof s.bgBells === 'boolean') document.getElementById('pycBgBells').checked = s.bgBells;
                     setTimeout(() => {
                         if (s.leaderVoice) document.getElementById('pycVoiceLeader').value = s.leaderVoice;
                         if (s.responseVoice) document.getElementById('pycVoiceResponse').value = s.responseVoice;

@@ -47,10 +47,11 @@ class PrayersPageTest extends TestCase
             ->assertSee('pycVoiceLeader')
             ->assertSee('pycVoiceResponse')
             ->assertSee('pycRosaryResumeBanner')
+            ->assertSee('pycBgBells')
             ->assertSee('Start Over');
 
         $this->getJson('/api/rosary/voices')
             ->assertOk()
-            ->assertJsonStructure(['studioEnabled', 'voices', 'parishVoices', 'parishRecordings']);
+            ->assertJsonStructure(['neuralEnabled', 'neuralVoices', 'studioEnabled', 'voices', 'parishVoices', 'parishRecordings']);
     }
 }

@@ -675,5 +675,6 @@
     </script>
 @endif
     <x-pyc-command-palette />
+    <x-pyc-rosary-loader overlay />
 </body>
 </html>

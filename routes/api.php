@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AccountingApiController;
 use App\Http\Controllers\Api\V1\ContributionsApiController;
 use App\Http\Controllers\Api\V1\EventsApiController;
+use App\Http\Controllers\Api\V1\HubtelWebhookController;
 use App\Http\Controllers\Api\V1\MembershipApiController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
 use App\Http\Controllers\Api\V1\NotificationWebhookController;
@@ -34,6 +35,10 @@ Route::middleware(['throttle:api'])->group(function (): void {
     Route::post('/webhooks/paystack', PaystackWebhookController::class)
         ->middleware('throttle:webhooks')
         ->name('api.v1.webhooks.paystack');
+
+    Route::post('/webhooks/hubtel', HubtelWebhookController::class)
+        ->middleware('throttle:webhooks')
+        ->name('api.v1.webhooks.hubtel');
 
     Route::post('/webhooks/notifications/{provider}', NotificationWebhookController::class)
         ->whereAlphaNumeric('provider')

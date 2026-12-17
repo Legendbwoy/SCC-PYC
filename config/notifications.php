@@ -54,8 +54,8 @@ return [
                 'sender' => env('SMS_SENDER_FIELD', 'sender'),
             ],
             'response_mapping' => [
-                'reference_paths' => ['message_id', 'data.message_id', 'id', 'data.id', 'reference'],
-                'status_paths' => ['status', 'data.status', 'state'],
+                'reference_paths' => ['message_id', 'messageId', 'MessageId', 'data.message_id', 'data.messageId', 'id', 'data.id', 'reference'],
+                'status_paths' => ['status', 'Status', 'data.status', 'state'],
                 'cost_pesewas_path' => 'cost_pesewas',
             ],
             'delivery_reports' => (bool) env('SMS_DELIVERY_REPORTS', false),

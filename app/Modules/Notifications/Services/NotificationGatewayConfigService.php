@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Services;
 
 use App\Models\User;
+use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Shared\SystemSettingService;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
@@ -23,17 +23,19 @@ class NotificationGatewayConfigService
      */
     public function currentConfig(): array
     {
-        $smsTokenEnc = (string) $this->settingService->get('notifications_gateway.sms_api_token', '');
-        $smsBasicPassEnc = (string) $this->settingService->get('notifications_gateway.sms_basic_password', '');
-        $mailPassEnc = (string) $this->settingService->get('notifications_gateway.mail_password', '');
-        $paystackSecretEnc = (string) $this->settingService->get('payment_gateway.paystack_secret_key', '');
-        $paystackWebhookEnc = (string) $this->settingService->get('payment_gateway.paystack_webhook_secret', '');
-
         $envSmsToken = (string) config('notifications.sms.generic_http.api_token', '');
         $envSmsBasicPass = (string) config('notifications.sms.generic_http.basic_password', '');
         $envMailPass = (string) config('mail.mailers.smtp.password', '');
         $envPaystackSecret = (string) config('pyc.payments.paystack.secret_key', '');
         $envPaystackWebhook = (string) config('pyc.payments.paystack.webhook_secret', '');
+        $envHubtelSecret = (string) config('pyc.payments.hubtel.api_secret', '');
+
+        $hasSmsToken = GatewayCredential::hasSecret('notifications_gateway.sms_api_token');
+        $hasSmsBasicPass = GatewayCredential::hasSecret('notifications_gateway.sms_basic_password');
+        $hasMailPass = GatewayCredential::hasSecret('notifications_gateway.mail_password');
+        $hasPaystackSecret = GatewayCredential::hasSecret('payment_gateway.paystack_secret_key');
+        $hasPaystackWebhook = GatewayCredential::hasSecret('payment_gateway.paystack_webhook_secret');
+        $hasHubtelSecret = GatewayCredential::hasSecret('payment_gateway.hubtel_api_secret');
 
         return [
             'sms_enabled' => $this->boolSetting('notifications_gateway.sms_enabled', (bool) config('notifications.sms.enabled', true)),
@@ -47,8 +49,8 @@ class NotificationGatewayConfigService
             'sms_recipient_field' => (string) $this->settingService->get('notifications_gateway.sms_recipient_field', (string) config('notifications.sms.generic_http.fields.recipient', 'to')),
             'sms_message_field' => (string) $this->settingService->get('notifications_gateway.sms_message_field', (string) config('notifications.sms.generic_http.fields.message', 'message')),
             'sms_sender_field' => (string) $this->settingService->get('notifications_gateway.sms_sender_field', (string) config('notifications.sms.generic_http.fields.sender', 'sender')),
-            'has_sms_api_token' => $smsTokenEnc !== '' || $envSmsToken !== '',
-            'has_sms_basic_password' => $smsBasicPassEnc !== '' || $envSmsBasicPass !== '',
+            'has_sms_api_token' => $hasSmsToken || $envSmsToken !== '',
+            'has_sms_basic_password' => $hasSmsBasicPass || $envSmsBasicPass !== '',
 
             'email_enabled' => $this->boolSetting('notifications_gateway.email_enabled', (bool) config('notifications.email.enabled', true)),
             'mail_mailer' => (string) $this->settingService->get('notifications_gateway.mail_mailer', (string) config('notifications.email.mailer', config('mail.default', 'smtp'))),
@@ -59,13 +61,21 @@ class NotificationGatewayConfigService
             'mail_from_address' => (string) $this->settingService->get('notifications_gateway.mail_from_address', (string) config('mail.from.address', '')),
             'mail_from_name' => (string) $this->settingService->get('notifications_gateway.mail_from_name', (string) config('mail.from.name', config('app.name'))),
             'mail_reply_to' => (string) $this->settingService->get('notifications_gateway.mail_reply_to', (string) config('notifications.email.reply_to', '')),
-            'has_mail_password' => $mailPassEnc !== '' || $envMailPass !== '',
+            'has_mail_password' => $hasMailPass || $envMailPass !== '',
 
             'paystack_enabled' => $this->boolSetting('payment_gateway.paystack_enabled', (bool) config('pyc.payments.paystack_enabled', true)),
             'paystack_public_key' => (string) $this->settingService->get('payment_gateway.paystack_public_key', (string) config('pyc.payments.paystack.public_key', '')),
             'paystack_base_url' => (string) $this->settingService->get('payment_gateway.paystack_base_url', (string) config('pyc.payments.paystack.base_url', 'https://api.paystack.co')),
-            'has_paystack_secret_key' => $paystackSecretEnc !== '' || $envPaystackSecret !== '',
-            'has_paystack_webhook_secret' => $paystackWebhookEnc !== '' || $envPaystackWebhook !== '',
+            'has_paystack_secret_key' => $hasPaystackSecret || $envPaystackSecret !== '',
+            'has_paystack_webhook_secret' => $hasPaystackWebhook || $envPaystackWebhook !== '',
+
+            'active_payment_gateway' => (string) $this->settingService->get('payment_gateway.active_gateway', (string) config('pyc.payments.gateway', 'paystack')),
+            'hubtel_enabled' => $this->boolSetting('payment_gateway.hubtel_enabled', (bool) config('pyc.payments.hubtel.enabled', true)),
+            'hubtel_api_id' => (string) $this->settingService->get('payment_gateway.hubtel_api_id', (string) config('pyc.payments.hubtel.api_id', '')),
+            'hubtel_merchant_account' => (string) $this->settingService->get('payment_gateway.hubtel_merchant_account', (string) config('pyc.payments.hubtel.merchant_account', '')),
+            'hubtel_base_url' => (string) $this->settingService->get('payment_gateway.hubtel_base_url', (string) config('pyc.payments.hubtel.base_url', 'https://payproxyapi.hubtel.com')),
+            'hubtel_status_base_url' => (string) $this->settingService->get('payment_gateway.hubtel_status_base_url', (string) config('pyc.payments.hubtel.status_base_url', 'https://api-txnstatus.hubtel.com')),
+            'has_hubtel_api_secret' => $hasHubtelSecret || $envHubtelSecret !== '',
         ];
     }
 
@@ -89,33 +99,26 @@ class NotificationGatewayConfigService
         ];
 
         foreach ($pairs as $key => $meta) {
-            $this->settingService->set($key, $meta['val'], self::GROUP, $meta['type'], false, $actor);
+            $this->settingService->set(
+                key: $key,
+                value: $meta['val'],
+                group: self::GROUP,
+                type: $meta['type'],
+                isPublic: false,
+                actor: $actor,
+            );
         }
 
         if (! empty($data['clear_sms_api_token'])) {
-            $this->settingService->set('notifications_gateway.sms_api_token', '', self::GROUP, 'encrypted', false, $actor);
+            GatewayCredential::setSecret('notifications_gateway.sms_api_token', '', $actor);
         } elseif (! empty($data['sms_api_token'])) {
-            $this->settingService->set(
-                'notifications_gateway.sms_api_token',
-                Crypt::encryptString((string) $data['sms_api_token']),
-                self::GROUP,
-                'encrypted',
-                false,
-                $actor,
-            );
+            GatewayCredential::setSecret('notifications_gateway.sms_api_token', (string) $data['sms_api_token'], $actor);
         }
 
         if (! empty($data['clear_sms_basic_password'])) {
-            $this->settingService->set('notifications_gateway.sms_basic_password', '', self::GROUP, 'encrypted', false, $actor);
+            GatewayCredential::setSecret('notifications_gateway.sms_basic_password', '', $actor);
         } elseif (! empty($data['sms_basic_password'])) {
-            $this->settingService->set(
-                'notifications_gateway.sms_basic_password',
-                Crypt::encryptString((string) $data['sms_basic_password']),
-                self::GROUP,
-                'encrypted',
-                false,
-                $actor,
-            );
+            GatewayCredential::setSecret('notifications_gateway.sms_basic_password', (string) $data['sms_basic_password'], $actor);
         }
 
         $this->applyRuntimeConfig();
@@ -139,20 +142,20 @@ class NotificationGatewayConfigService
         ];
 
         foreach ($pairs as $key => $meta) {
-            $this->settingService->set($key, $meta['val'], self::GROUP, $meta['type'], false, $actor);
+            $this->settingService->set(
+                key: $key,
+                value: $meta['val'],
+                group: self::GROUP,
+                type: $meta['type'],
+                isPublic: false,
+                actor: $actor,
+            );
         }
 
         if (! empty($data['clear_mail_password'])) {
-            $this->settingService->set('notifications_gateway.mail_password', '', self::GROUP, 'encrypted', false, $actor);
+            GatewayCredential::setSecret('notifications_gateway.mail_password', '', $actor);
         } elseif (! empty($data['mail_password'])) {
-            $this->settingService->set(
-                'notifications_gateway.mail_password',
-                Crypt::encryptString((string) $data['mail_password']),
-                self::GROUP,
-                'encrypted',
-                false,
-                $actor,
-            );
+            GatewayCredential::setSecret('notifications_gateway.mail_password', (string) $data['mail_password'], $actor);
         }
 
         $this->applyRuntimeConfig();
@@ -171,33 +174,65 @@ class NotificationGatewayConfigService
         ];
 
         foreach ($pairs as $key => $meta) {
-            $this->settingService->set($key, $meta['val'], 'payment_gateway', $meta['type'], false, $actor);
+            $this->settingService->set(
+                key: $key,
+                value: $meta['val'],
+                group: 'payment_gateway',
+                type: $meta['type'],
+                isPublic: false,
+                actor: $actor,
+            );
         }
 
         if (! empty($data['clear_paystack_secret_key'])) {
-            $this->settingService->set('payment_gateway.paystack_secret_key', '', 'payment_gateway', 'encrypted', false, $actor);
+            GatewayCredential::setSecret('payment_gateway.paystack_secret_key', '', $actor);
         } elseif (! empty($data['paystack_secret_key'])) {
-            $this->settingService->set(
-                'payment_gateway.paystack_secret_key',
-                Crypt::encryptString(trim((string) $data['paystack_secret_key'])),
-                'payment_gateway',
-                'encrypted',
-                false,
-                $actor,
-            );
+            GatewayCredential::setSecret('payment_gateway.paystack_secret_key', (string) $data['paystack_secret_key'], $actor);
         }
 
         if (! empty($data['clear_paystack_webhook_secret'])) {
-            $this->settingService->set('payment_gateway.paystack_webhook_secret', '', 'payment_gateway', 'encrypted', false, $actor);
+            GatewayCredential::setSecret('payment_gateway.paystack_webhook_secret', '', $actor);
         } elseif (! empty($data['paystack_webhook_secret'])) {
+            GatewayCredential::setSecret('payment_gateway.paystack_webhook_secret', (string) $data['paystack_webhook_secret'], $actor);
+        }
+
+        $this->applyRuntimeConfig();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function saveHubtelConfig(array $data, User $actor): void
+    {
+        $gateway = strtolower((string) ($data['active_payment_gateway'] ?? 'hubtel'));
+        if (! in_array($gateway, ['paystack', 'hubtel'], true)) {
+            $gateway = 'paystack';
+        }
+
+        $pairs = [
+            'payment_gateway.active_gateway' => ['val' => $gateway, 'type' => 'string'],
+            'payment_gateway.hubtel_enabled' => ['val' => ! empty($data['hubtel_enabled']) ? '1' : '0', 'type' => 'boolean'],
+            'payment_gateway.hubtel_api_id' => ['val' => trim((string) ($data['hubtel_api_id'] ?? '')), 'type' => 'string'],
+            'payment_gateway.hubtel_merchant_account' => ['val' => trim((string) ($data['hubtel_merchant_account'] ?? '')), 'type' => 'string'],
+            'payment_gateway.hubtel_base_url' => ['val' => rtrim(trim((string) ($data['hubtel_base_url'] ?? 'https://payproxyapi.hubtel.com')), '/'), 'type' => 'string'],
+            'payment_gateway.hubtel_status_base_url' => ['val' => rtrim(trim((string) ($data['hubtel_status_base_url'] ?? 'https://api-txnstatus.hubtel.com')), '/'), 'type' => 'string'],
+        ];
+
+        foreach ($pairs as $key => $meta) {
             $this->settingService->set(
-                'payment_gateway.paystack_webhook_secret',
-                Crypt::encryptString(trim((string) $data['paystack_webhook_secret'])),
-                'payment_gateway',
-                'encrypted',
-                false,
-                $actor,
+                key: $key,
+                value: $meta['val'],
+                group: 'payment_gateway',
+                type: $meta['type'],
+                isPublic: false,
+                actor: $actor,
             );
+        }
+
+        if (! empty($data['clear_hubtel_api_secret'])) {
+            GatewayCredential::setSecret('payment_gateway.hubtel_api_secret', '', $actor);
+        } elseif (! empty($data['hubtel_api_secret'])) {
+            GatewayCredential::setSecret('payment_gateway.hubtel_api_secret', (string) $data['hubtel_api_secret'], $actor);
         }
 
         $this->applyRuntimeConfig();
@@ -211,7 +246,8 @@ class NotificationGatewayConfigService
             }
 
             $all = $this->settingService->all();
-            if ($all === []) {
+            $secrets = GatewayCredential::allDecrypted();
+            if ($all === [] && $secrets === []) {
                 return;
             }
 
@@ -227,8 +263,8 @@ class NotificationGatewayConfigService
             $this->applyIfPresent($all, 'notifications_gateway.sms_message_field', fn ($v) => config(['notifications.sms.generic_http.fields.message' => (string) $v]));
             $this->applyIfPresent($all, 'notifications_gateway.sms_sender_field', fn ($v) => config(['notifications.sms.generic_http.fields.sender' => (string) $v]));
 
-            $this->applyEncrypted($all, 'notifications_gateway.sms_api_token', 'notifications.sms.generic_http.api_token');
-            $this->applyEncrypted($all, 'notifications_gateway.sms_basic_password', 'notifications.sms.generic_http.basic_password');
+            $this->applyIfPresent($secrets, 'notifications_gateway.sms_api_token', fn ($v) => config(['notifications.sms.generic_http.api_token' => (string) $v]));
+            $this->applyIfPresent($secrets, 'notifications_gateway.sms_basic_password', fn ($v) => config(['notifications.sms.generic_http.basic_password' => (string) $v]));
 
             $this->applyIfPresent($all, 'notifications_gateway.email_enabled', fn ($v) => config(['notifications.email.enabled' => filter_var($v, FILTER_VALIDATE_BOOLEAN)]));
             $this->applyIfPresent($all, 'notifications_gateway.mail_mailer', function ($v): void {
@@ -246,7 +282,7 @@ class NotificationGatewayConfigService
             }
 
             $this->applyIfPresent($all, 'notifications_gateway.mail_username', fn ($v) => config(['mail.mailers.smtp.username' => (string) $v]));
-            $this->applyEncrypted($all, 'notifications_gateway.mail_password', 'mail.mailers.smtp.password');
+            $this->applyIfPresent($secrets, 'notifications_gateway.mail_password', fn ($v) => config(['mail.mailers.smtp.password' => (string) $v]));
             $this->applyIfPresent($all, 'notifications_gateway.mail_from_address', fn ($v) => config(['mail.from.address' => (string) $v]));
             $this->applyIfPresent($all, 'notifications_gateway.mail_from_name', fn ($v) => config(['mail.from.name' => (string) $v]));
             $this->applyIfPresent($all, 'notifications_gateway.mail_reply_to', fn ($v) => config(['notifications.email.reply_to' => (string) $v]));
@@ -254,8 +290,16 @@ class NotificationGatewayConfigService
             $this->applyIfPresent($all, 'payment_gateway.paystack_enabled', fn ($v) => config(['pyc.payments.paystack_enabled' => filter_var($v, FILTER_VALIDATE_BOOLEAN)]));
             $this->applyIfPresent($all, 'payment_gateway.paystack_public_key', fn ($v) => config(['pyc.payments.paystack.public_key' => (string) $v]));
             $this->applyIfPresent($all, 'payment_gateway.paystack_base_url', fn ($v) => config(['pyc.payments.paystack.base_url' => (string) $v]));
-            $this->applyEncrypted($all, 'payment_gateway.paystack_secret_key', 'pyc.payments.paystack.secret_key');
-            $this->applyEncrypted($all, 'payment_gateway.paystack_webhook_secret', 'pyc.payments.paystack.webhook_secret');
+            $this->applyIfPresent($secrets, 'payment_gateway.paystack_secret_key', fn ($v) => config(['pyc.payments.paystack.secret_key' => (string) $v]));
+            $this->applyIfPresent($secrets, 'payment_gateway.paystack_webhook_secret', fn ($v) => config(['pyc.payments.paystack.webhook_secret' => (string) $v]));
+
+            $this->applyIfPresent($all, 'payment_gateway.active_gateway', fn ($v) => config(['pyc.payments.gateway' => (string) $v]));
+            $this->applyIfPresent($all, 'payment_gateway.hubtel_enabled', fn ($v) => config(['pyc.payments.hubtel.enabled' => filter_var($v, FILTER_VALIDATE_BOOLEAN)]));
+            $this->applyIfPresent($all, 'payment_gateway.hubtel_api_id', fn ($v) => config(['pyc.payments.hubtel.api_id' => (string) $v]));
+            $this->applyIfPresent($all, 'payment_gateway.hubtel_merchant_account', fn ($v) => config(['pyc.payments.hubtel.merchant_account' => (string) $v]));
+            $this->applyIfPresent($all, 'payment_gateway.hubtel_base_url', fn ($v) => config(['pyc.payments.hubtel.base_url' => (string) $v]));
+            $this->applyIfPresent($all, 'payment_gateway.hubtel_status_base_url', fn ($v) => config(['pyc.payments.hubtel.status_base_url' => (string) $v]));
+            $this->applyIfPresent($secrets, 'payment_gateway.hubtel_api_secret', fn ($v) => config(['pyc.payments.hubtel.api_secret' => (string) $v]));
         } catch (\Throwable) {
             // Safe no-op during early boot or migrations
         }

@@ -135,6 +135,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'payments' => [
+        'gateway' => env('PAYMENT_GATEWAY', 'paystack'), // paystack | hubtel
         'paystack_enabled' => (bool) env('PAYSTACK_ENABLED', true),
         'cash_enabled' => true,
         'webhook_verification' => true,
@@ -144,6 +145,14 @@ return [
             'secret_key' => env('PAYSTACK_SECRET_KEY'),
             'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
             'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+        ],
+        'hubtel' => [
+            'enabled' => (bool) env('HUBTEL_ENABLED', true),
+            'api_id' => env('HUBTEL_API_ID'),
+            'api_secret' => env('HUBTEL_API_SECRET'),
+            'merchant_account' => env('HUBTEL_MERCHANT_ACCOUNT'),
+            'base_url' => env('HUBTEL_BASE_URL', 'https://payproxyapi.hubtel.com'),
+            'status_base_url' => env('HUBTEL_STATUS_BASE_URL', 'https://api-txnstatus.hubtel.com'),
         ],
     ],
 

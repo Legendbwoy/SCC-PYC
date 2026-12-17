@@ -126,11 +126,11 @@ class CommunicationsController extends Controller
         $template->delete();
 
         $this->auditLogger->log(
-            eventType: 'notifications.template_deleted',
+            event: 'notifications.template_deleted',
+            category: 'notifications',
+            description: "Deleted notification template [{$code}] ({$channel}).",
+            oldValues: ['code' => $code, 'channel' => $channel],
             actor: $actor,
-            targetType: 'notification_template',
-            targetId: null,
-            metadata: ['code' => $code, 'channel' => $channel],
         );
 
         return redirect()
@@ -236,16 +236,16 @@ class CommunicationsController extends Controller
         $this->gatewayConfigService->saveSmsConfig($validated, $actor);
 
         $this->auditLogger->log(
-            eventType: 'notifications.sms_gateway_updated',
-            actor: $actor,
-            targetType: 'system_setting',
-            targetId: null,
-            metadata: [
+            event: 'notifications.sms_gateway_updated',
+            category: 'notifications',
+            description: 'Updated SMS API gateway configuration.',
+            newValues: [
                 'sms_enabled' => $validated['sms_enabled'],
                 'sms_endpoint' => $validated['sms_endpoint'] ?? '',
                 'sms_auth_type' => $validated['sms_auth_type'],
                 'sms_sender_id' => $validated['sms_sender_id'],
             ],
+            actor: $actor,
         );
 
         return redirect()
@@ -279,17 +279,17 @@ class CommunicationsController extends Controller
         $this->gatewayConfigService->saveEmailConfig($validated, $actor);
 
         $this->auditLogger->log(
-            eventType: 'notifications.email_gateway_updated',
-            actor: $actor,
-            targetType: 'system_setting',
-            targetId: null,
-            metadata: [
+            event: 'notifications.email_gateway_updated',
+            category: 'notifications',
+            description: 'Updated Email SMTP gateway configuration.',
+            newValues: [
                 'email_enabled' => $validated['email_enabled'],
                 'mail_mailer' => $validated['mail_mailer'],
                 'mail_host' => $validated['mail_host'] ?? '',
                 'mail_port' => $validated['mail_port'],
                 'mail_from_address' => $validated['mail_from_address'],
             ],
+            actor: $actor,
         );
 
         return redirect()
@@ -320,20 +320,60 @@ class CommunicationsController extends Controller
         $this->gatewayConfigService->savePaystackConfig($validated, $actor);
 
         $this->auditLogger->log(
-            eventType: 'payments.paystack_gateway_updated',
-            actor: $actor,
-            targetType: 'system_setting',
-            targetId: null,
-            metadata: [
+            event: 'payments.paystack_gateway_updated',
+            category: 'payments',
+            description: 'Updated Paystack payment gateway configuration.',
+            newValues: [
                 'paystack_enabled' => $validated['paystack_enabled'],
                 'paystack_base_url' => $validated['paystack_base_url'],
                 'has_public_key' => ! empty($validated['paystack_public_key']),
             ],
+            actor: $actor,
         );
 
         return redirect()
             ->route('communications.index')
             ->with('status', 'Paystack payment gateway configuration updated and applied.');
+    }
+
+    public function updateHubtelGateway(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::SettingsManage->value), 403);
+
+        $validated = $request->validate([
+            'active_payment_gateway' => ['required', 'string', Rule::in(['paystack', 'hubtel'])],
+            'hubtel_enabled' => ['nullable', 'boolean'],
+            'hubtel_api_id' => ['nullable', 'string', 'max:120'],
+            'hubtel_api_secret' => ['nullable', 'string', 'max:255'],
+            'hubtel_merchant_account' => ['nullable', 'string', 'max:60'],
+            'hubtel_base_url' => ['required', 'url', 'max:255'],
+            'hubtel_status_base_url' => ['required', 'url', 'max:255'],
+            'clear_hubtel_api_secret' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['hubtel_enabled'] = $request->boolean('hubtel_enabled');
+        $validated['clear_hubtel_api_secret'] = $request->boolean('clear_hubtel_api_secret');
+
+        $this->gatewayConfigService->saveHubtelConfig($validated, $actor);
+
+        $this->auditLogger->log(
+            event: 'payments.hubtel_gateway_updated',
+            category: 'payments',
+            description: 'Updated Hubtel payment gateway configuration.',
+            newValues: [
+                'active_payment_gateway' => $validated['active_payment_gateway'],
+                'hubtel_enabled' => $validated['hubtel_enabled'],
+                'hubtel_merchant_account' => $validated['hubtel_merchant_account'] ?? '',
+                'hubtel_base_url' => $validated['hubtel_base_url'],
+            ],
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('communications.index')
+            ->with('status', 'Hubtel payment gateway configuration updated (Active gateway: '.strtoupper($validated['active_payment_gateway']).').');
     }
 
     public function deliveries(Request $request): View

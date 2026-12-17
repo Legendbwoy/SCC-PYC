@@ -109,12 +109,22 @@
                         <h2 class="text-base font-extrabold text-slate-900">SMS API Gateway Configuration</h2>
                         <p class="text-xs text-slate-500">Configure any HTTP/REST SMS provider (Hubtel, Arkesel, mNotify, Twilio, Termii, etc.) without editing code.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ !empty($gatewayConfig['sms_endpoint']) && $gatewayConfig['sms_enabled'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                        {{ !empty($gatewayConfig['sms_endpoint']) && $gatewayConfig['sms_enabled'] ? 'Configured' : 'Awaiting Endpoint' }}
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="pycApplyHubtelPreset('sandbox')"
+                                class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[11px] font-bold text-[#0F2D59] cursor-pointer transition">
+                            Hubtel Sandbox Preset
+                        </button>
+                        <button type="button" onclick="pycApplyHubtelPreset('live')"
+                                class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-800 cursor-pointer transition">
+                            Hubtel Live Preset
+                        </button>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ !empty($gatewayConfig['sms_endpoint']) && $gatewayConfig['sms_enabled'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                            {{ !empty($gatewayConfig['sms_endpoint']) && $gatewayConfig['sms_enabled'] ? 'Configured' : 'Awaiting Endpoint' }}
+                        </span>
+                    </div>
                 </div>
 
-                <form method="POST" action="{{ route('communications.gateway.sms') }}" class="space-y-3.5 text-xs">
+                <form id="pycSmsGatewayForm" method="POST" action="{{ route('communications.gateway.sms') }}" class="space-y-3.5 text-xs">
                     @csrf
                     <label class="inline-flex items-center gap-2 font-semibold text-slate-700">
                         <input type="checkbox" name="sms_enabled" value="1" @checked($gatewayConfig['sms_enabled'] ?? true) class="rounded border-slate-300 text-[#0F2D59]">
@@ -214,6 +224,24 @@
                         Save SMS Gateway Settings
                     </button>
                 </form>
+                <script>
+                    window.pycApplyHubtelPreset = function (mode) {
+                        const f = document.getElementById('pycSmsGatewayForm');
+                        if (!f) return;
+                        f.querySelector('[name="sms_enabled"]').checked = true;
+                        f.querySelector('[name="sms_endpoint"]').value = mode === 'sandbox'
+                            ? 'https://developers.hubtel.com/sandbox/v1/messages/send'
+                            : 'https://smsc.hubtel.com/v1/messages/send';
+                        f.querySelector('[name="sms_method"]').value = 'POST';
+                        f.querySelector('[name="sms_encoding"]').value = 'json';
+                        f.querySelector('[name="sms_auth_type"]').value = 'basic';
+                        f.querySelector('[name="sms_recipient_field"]').value = 'To';
+                        f.querySelector('[name="sms_message_field"]').value = 'Content';
+                        f.querySelector('[name="sms_sender_field"]').value = 'From';
+                        const userEl = f.querySelector('[name="sms_basic_username"]');
+                        if (userEl) userEl.focus();
+                    };
+                </script>
             </div>
 
             <!-- Email SMTP Configuration -->
@@ -369,6 +397,104 @@
                     Save Paystack Settings
                 </button>
             </form>
+        </div>
+
+        <!-- Hubtel Online Checkout Payment Gateway Configuration -->
+        <div class="pyc-card p-6 space-y-4 mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Hubtel Online Checkout Configuration</h2>
+                    <p class="text-xs text-slate-500">Use Hubtel Online Checkout for dues &amp; contributions (or switch between Paystack and Hubtel live).</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="pycApplyHubtelPayPreset('sandbox')"
+                            class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[11px] font-bold text-[#0F2D59] cursor-pointer transition">
+                        Hubtel Pay Sandbox
+                    </button>
+                    <button type="button" onclick="pycApplyHubtelPayPreset('live')"
+                            class="px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-800 cursor-pointer transition">
+                        Hubtel Pay Live
+                    </button>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ ($gatewayConfig['active_payment_gateway'] ?? 'paystack') === 'hubtel' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700' }}">
+                        Active: {{ strtoupper((string) ($gatewayConfig['active_payment_gateway'] ?? 'paystack')) }}
+                    </span>
+                </div>
+            </div>
+
+            <form id="pycHubtelPayForm" method="POST" action="{{ route('communications.gateway.hubtel') }}" class="space-y-3.5 text-xs">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Active Online Payment Gateway</label>
+                        <select name="active_payment_gateway" class="pyc-input py-2 bg-white">
+                            <option value="paystack" @selected(old('active_payment_gateway', $gatewayConfig['active_payment_gateway'] ?? 'paystack') === 'paystack')>Paystack</option>
+                            <option value="hubtel" @selected(old('active_payment_gateway', $gatewayConfig['active_payment_gateway'] ?? 'paystack') === 'hubtel')>Hubtel Online Checkout</option>
+                        </select>
+                    </div>
+                    <label class="inline-flex items-center gap-2 font-semibold text-slate-700 pt-4">
+                        <input type="checkbox" name="hubtel_enabled" value="1" @checked($gatewayConfig['hubtel_enabled'] ?? true) class="rounded border-slate-300 text-[#0F2D59]">
+                        <span>Enable Hubtel Checkout</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Hubtel API ID</label>
+                        <input type="text" name="hubtel_api_id" value="{{ old('hubtel_api_id', $gatewayConfig['hubtel_api_id'] ?? '') }}" placeholder="z5ozaudv" class="pyc-input py-2 font-mono">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block font-semibold text-slate-700">Hubtel Secret Key (Encrypted)</label>
+                            @if(!empty($gatewayConfig['has_hubtel_api_secret']))
+                                <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold">
+                                    <input type="checkbox" name="clear_hubtel_api_secret" value="1" class="rounded border-slate-300">
+                                    <span>Clear saved</span>
+                                </label>
+                            @endif
+                        </div>
+                        <input type="password" name="hubtel_api_secret" autocomplete="new-password" placeholder="{{ !empty($gatewayConfig['has_hubtel_api_secret']) ? '•••••••• (saved — leave blank to keep)' : 'sk_test_... or live secret' }}" class="pyc-input py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Collection Account Number</label>
+                        <input type="text" name="hubtel_merchant_account" value="{{ old('hubtel_merchant_account', $gatewayConfig['hubtel_merchant_account'] ?? '') }}" placeholder="2017366" class="pyc-input py-2 font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Checkout Initiate Base URL</label>
+                        <input type="url" name="hubtel_base_url" required value="{{ old('hubtel_base_url', $gatewayConfig['hubtel_base_url'] ?? 'https://payproxyapi.hubtel.com') }}" class="pyc-input py-2 font-mono">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Transaction Status Base URL</label>
+                        <input type="url" name="hubtel_status_base_url" required value="{{ old('hubtel_status_base_url', $gatewayConfig['hubtel_status_base_url'] ?? 'https://api-txnstatus.hubtel.com') }}" class="pyc-input py-2 font-mono">
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-slate-500">
+                    Hubtel Webhook Callback URL: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">{{ route('api.v1.webhooks.hubtel') }}</code>
+                </p>
+
+                <button type="submit" class="btn-pyc-primary py-2.5 px-5 text-xs">
+                    Save Hubtel Payment Settings
+                </button>
+            </form>
+            <script>
+                window.pycApplyHubtelPayPreset = function (mode) {
+                    const f = document.getElementById('pycHubtelPayForm');
+                    if (!f) return;
+                    f.querySelector('[name="active_payment_gateway"]').value = 'hubtel';
+                    f.querySelector('[name="hubtel_enabled"]').checked = true;
+                    f.querySelector('[name="hubtel_base_url"]').value = mode === 'sandbox'
+                        ? 'https://developers.hubtel.com/sandbox'
+                        : 'https://payproxyapi.hubtel.com';
+                    f.querySelector('[name="hubtel_status_base_url"]').value = mode === 'sandbox'
+                        ? 'https://developers.hubtel.com/sandbox'
+                        : 'https://api-txnstatus.hubtel.com';
+                    const idEl = f.querySelector('[name="hubtel_api_id"]');
+                    if (idEl) idEl.focus();
+                };
+            </script>
         </div>
     @endcan
 @endcomponent

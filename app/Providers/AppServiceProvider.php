@@ -28,6 +28,7 @@ use App\Modules\Notifications\Services\NotificationGatewayConfigService;
 use App\Modules\Payments\Contracts\PaymentGatewayInterface;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Policies\PaymentPolicy;
+use App\Modules\Payments\Services\HubtelPaymentService;
 use App\Modules\Payments\Services\PaystackService;
 use App\Modules\Reporting\Contracts\FinancialReportQueryInterface;
 use App\Policies\AuditLogPolicy;
@@ -56,7 +57,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AccountingPostingServiceInterface::class, JournalPostingService::class);
         $this->app->bind(FinancialReportQueryInterface::class, FinancialReportingService::class);
         $this->app->bind(ExpenseApprovalServiceInterface::class, ExpenseService::class);
-        $this->app->bind(PaymentGatewayInterface::class, PaystackService::class);
+        $this->app->bind(PaymentGatewayInterface::class, static function ($app): PaymentGatewayInterface {
+            $gateway = strtolower((string) config('pyc.payments.gateway', 'paystack'));
+
+            return $gateway === 'hubtel'
+                ? $app->make(HubtelPaymentService::class)
+                : $app->make(PaystackService::class);
+        });
         $this->app->bind(EventRegistrationServiceInterface::class, EventService::class);
     }
 

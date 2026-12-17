@@ -50,11 +50,11 @@ class ApplySecurityHeaders
             "font-src 'self' data: https://fonts.bunny.net https://fonts.gstatic.com",
             "img-src 'self' data: blob: https://api.qrserver.com {$storageSrc}",
             "media-src 'self' data: blob: {$storageSrc}",
-            "frame-src 'self' https://checkout.paystack.com https://standard.paystack.co {$storageSrc}",
-            "connect-src 'self' https://api.paystack.co {$storageSrc}",
+            "frame-src 'self' https://checkout.paystack.com https://standard.paystack.co https://*.hubtel.com {$storageSrc}",
+            "connect-src 'self' https://api.paystack.co https://*.hubtel.com {$storageSrc}",
             "frame-ancestors 'self'",
             "base-uri 'self'",
-            "form-action 'self' https://checkout.paystack.com https://standard.paystack.co",
+            "form-action 'self' https://checkout.paystack.com https://standard.paystack.co https://*.hubtel.com",
             "object-src 'none'",
         ]);
 

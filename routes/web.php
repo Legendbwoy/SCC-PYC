@@ -350,6 +350,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
                 ->name('gateway.email');
             Route::post('/gateway/paystack', [CommunicationsController::class, 'updatePaystackGateway'])
                 ->name('gateway.paystack');
+            Route::post('/gateway/hubtel', [CommunicationsController::class, 'updateHubtelGateway'])
+                ->name('gateway.hubtel');
             Route::get('/deliveries', [CommunicationsController::class, 'deliveries'])->name('deliveries');
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');

@@ -6,6 +6,7 @@ namespace App\Modules\Membership\Services;
 
 use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Membership\Contracts\GoogleSheetsClientInterface;
+use App\Modules\Notifications\Models\GatewayCredential;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -33,7 +34,7 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
         }
 
         $accessToken = $this->resolveServiceAccountAccessToken();
-        $apiKey = trim((string) config('pyc.membership.google_sheets.api_key', ''));
+        $apiKey = trim((string) (config('pyc.membership.google_sheets.api_key') ?: GatewayCredential::getSecret('google_sheets.api_key')));
 
         if ($accessToken !== null || $apiKey !== '') {
             $encodedRange = rawurlencode($range);
@@ -238,7 +239,11 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
     private function resolveServiceAccountAccessToken(): ?string
     {
         $jsonPath = trim((string) config('pyc.membership.google_sheets.service_account_json_path', ''));
-        if ($jsonPath === '' || ! is_file($jsonPath)) {
+        $rawJson = ($jsonPath !== '' && is_file($jsonPath))
+            ? (string) file_get_contents($jsonPath)
+            : GatewayCredential::getSecret('google_sheets.service_account_json');
+
+        if ($rawJson === '') {
             return null;
         }
 
@@ -248,7 +253,7 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
             return $cached;
         }
 
-        $credentials = json_decode((string) file_get_contents($jsonPath), true);
+        $credentials = json_decode($rawJson, true);
         if (! is_array($credentials) || empty($credentials['client_email']) || empty($credentials['private_key'])) {
             throw new RuntimeException('Invalid Google service account JSON file structure.');
         }

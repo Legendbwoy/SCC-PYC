@@ -10,6 +10,7 @@ use App\Modules\Integrations\Models\IntegrationConnection;
 use App\Modules\Integrations\Models\SyncLog;
 use App\Modules\Membership\Models\MemberSubmission;
 use App\Modules\Membership\Services\MemberSyncService;
+use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Audit\AuditLogger;
 use App\Support\Security\PycPermission;
 use Illuminate\Contracts\View\View;
@@ -59,8 +60,14 @@ class GoogleSyncController extends Controller
                 ->latest('id')
                 ->limit(15)
                 ->get(),
+            'hasGoogleApiKey' => trim((string) config('pyc.membership.google_sheets.api_key', '')) !== ''
+                || GatewayCredential::hasSecret('google_sheets.api_key'),
+            'hasServiceAccountJson' => trim((string) config('pyc.membership.google_sheets.service_account_json_path', '')) !== ''
+                || GatewayCredential::hasSecret('google_sheets.service_account_json'),
             'credentialsConfigured' => trim((string) config('pyc.membership.google_sheets.service_account_json_path', '')) !== ''
-                || trim((string) config('pyc.membership.google_sheets.api_key', '')) !== '',
+                || trim((string) config('pyc.membership.google_sheets.api_key', '')) !== ''
+                || GatewayCredential::hasSecret('google_sheets.api_key')
+                || GatewayCredential::hasSecret('google_sheets.service_account_json'),
         ]);
     }
 
@@ -73,7 +80,29 @@ class GoogleSyncController extends Controller
         $validated = $request->validate([
             'spreadsheet_id' => ['required', 'string', 'max:160'],
             'sheet_range' => ['required', 'string', 'max:120'],
+            'google_api_key' => ['nullable', 'string', 'max:255'],
+            'google_service_account_json' => ['nullable', 'string', 'max:16000'],
+            'clear_google_api_key' => ['nullable', 'boolean'],
+            'clear_google_service_account_json' => ['nullable', 'boolean'],
         ]);
+
+        if (! empty($validated['google_service_account_json'])) {
+            $decoded = json_decode((string) $validated['google_service_account_json'], true);
+            if (! is_array($decoded) || empty($decoded['client_email']) || empty($decoded['private_key'])) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['google_service_account_json' => 'Invalid Google Service Account JSON: must include client_email and private_key.']);
+            }
+            GatewayCredential::setSecret('google_sheets.service_account_json', (string) $validated['google_service_account_json'], $actor);
+        } elseif ($request->boolean('clear_google_service_account_json')) {
+            GatewayCredential::setSecret('google_sheets.service_account_json', '', $actor);
+        }
+
+        if (! empty($validated['google_api_key'])) {
+            GatewayCredential::setSecret('google_sheets.api_key', (string) $validated['google_api_key'], $actor);
+        } elseif ($request->boolean('clear_google_api_key')) {
+            GatewayCredential::setSecret('google_sheets.api_key', '', $actor);
+        }
 
         $connection = IntegrationConnection::query()->updateOrCreate(
             ['provider' => 'google_sheets'],

@@ -10,7 +10,7 @@
             <div class="flex items-center justify-between">
                 <h2 class="text-base font-bold text-slate-900">Linked Response Spreadsheet</h2>
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $credentialsConfigured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
-                    {{ $credentialsConfigured ? 'Credentials Ready' : 'Set GOOGLE_SERVICE_ACCOUNT_JSON_PATH in .env' }}
+                    {{ $credentialsConfigured ? 'Credentials Ready' : 'Public Link or Add Credentials Below' }}
                 </span>
             </div>
 
@@ -30,9 +30,41 @@
                                class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
                     </div>
                 </div>
+
                 @can('google_sync.run')
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label class="block text-xs font-semibold text-slate-700">Google Sheets API Key (optional, Encrypted)</label>
+                                @if(!empty($hasGoogleApiKey))
+                                    <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold">
+                                        <input type="checkbox" name="clear_google_api_key" value="1" class="rounded border-slate-300">
+                                        <span>Clear</span>
+                                    </label>
+                                @endif
+                            </div>
+                            <input type="password" name="google_api_key" autocomplete="new-password"
+                                   placeholder="{{ !empty($hasGoogleApiKey) ? '•••••••• (saved — leave blank to keep)' : 'AIza... (for link-shared sheets)' }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label class="block text-xs font-semibold text-slate-700">Service Account JSON (for private sheets, Encrypted)</label>
+                                @if(!empty($hasServiceAccountJson))
+                                    <label class="inline-flex items-center gap-1 text-[11px] text-rose-600 font-semibold">
+                                        <input type="checkbox" name="clear_google_service_account_json" value="1" class="rounded border-slate-300">
+                                        <span>Clear</span>
+                                    </label>
+                                @endif
+                            </div>
+                            <textarea name="google_service_account_json" rows="2"
+                                      placeholder="{{ !empty($hasServiceAccountJson) ? '•••••••• (Service Account JSON saved — paste new to replace)' : 'Paste full Service Account JSON ({ &quot;type&quot;: &quot;service_account&quot;, ... })' }}"
+                                      class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-mono"></textarea>
+                        </div>
+                    </div>
+
                     <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
-                        Save Spreadsheet Mapping
+                        Save Spreadsheet Mapping &amp; Credentials
                     </button>
                 @endcan
             </form>

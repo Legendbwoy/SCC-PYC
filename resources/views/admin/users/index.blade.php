@@ -16,6 +16,24 @@
         </a>
     </div>
 
+    @if(session('temp_password_flash'))
+        @php $tp = session('temp_password_flash'); @endphp
+        <div class="pyc-card p-4 bg-amber-50 border-amber-300 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-amber-950 space-y-0.5">
+                <p class="font-extrabold">One-Time Temporary Password for {{ $tp['name'] }} ({{ $tp['email'] }})</p>
+                <p class="text-amber-800">Share this directly (e.g. WhatsApp / in-person) when SMS/Email gateways are offline. They must change it upon login.</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <code id="pycTempPwValue" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 font-mono text-sm font-extrabold text-[#0F2D59] select-all">{{ $tp['password'] }}</code>
+                <button type="button"
+                        onclick="navigator.clipboard?.writeText(document.getElementById('pycTempPwValue').textContent); this.textContent='Copied!';"
+                        class="rounded-xl bg-[#0F2D59] text-white px-3 py-1.5 text-xs font-bold cursor-pointer hover:bg-[#1E549F]">
+                    Copy
+                </button>
+            </div>
+        </div>
+    @endif
+
     <!-- Admin Governance Sub-Navigation Tabs -->
     <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
         <a href="{{ route('admin.users.index') }}"
@@ -127,6 +145,18 @@
                                             Save
                                         </button>
                                     </form>
+                                    <details class="mt-2">
+                                        <summary class="text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">Reset Password (Offline / Temp)</summary>
+                                        <form method="POST" action="{{ route('admin.users.reset-password', $managedUser) }}" class="mt-2 flex flex-wrap items-center gap-2">
+                                            @csrf
+                                            <input type="text" name="new_password" autocomplete="off"
+                                                   placeholder="Leave blank to auto-generate"
+                                                   class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-52">
+                                            <button type="submit" class="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer">
+                                                Set Temp Password
+                                            </button>
+                                        </form>
+                                    </details>
                                 </td>
                             </tr>
                         @endforeach

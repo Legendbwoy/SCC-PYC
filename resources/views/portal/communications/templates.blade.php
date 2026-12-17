@@ -131,6 +131,10 @@
                             @can('notifications.manage_templates')
                                 <td class="px-5 py-3.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-2">
+                                        <a href="{{ route('communications.campaigns', ['template_id' => $tpl->id]) }}"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+                                            <span>Use</span>
+                                        </a>
                                         <button type="button"
                                                 onclick="pycOpenEditTemplate(@js(route('communications.templates.update', $tpl)), @js($tpl->code), @js($tpl->name), @js($tpl->category), @js($tpl->channel), @js($ver?->subject ?? ''), @js($ver?->body ?? ''), @js(implode(', ', (array) ($ver?->required_variables ?? []))), @js((bool) $tpl->is_transactional), @js((bool) $tpl->is_active))"
                                                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-xs font-bold text-[#0F2D59] hover:bg-sky-100 cursor-pointer">

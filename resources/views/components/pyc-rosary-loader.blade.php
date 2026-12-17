@@ -73,6 +73,20 @@
                 }, 40);
             });
 
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+                if (!link) return;
+                if (link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-no-loader')) return;
+                const href = (link.getAttribute('href') || '').trim();
+                if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:') || href.startsWith('blob:')) return;
+                setTimeout(() => {
+                    if (!e.defaultPrevented) {
+                        window.pycShowRosaryLoader('Loading page...');
+                    }
+                }, 60);
+            });
+
             window.addEventListener('pageshow', () => window.pycHideRosaryLoader());
         })();
     </script>

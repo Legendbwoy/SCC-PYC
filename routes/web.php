@@ -356,6 +356,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');
             Route::get('/campaigns', [CommunicationsController::class, 'campaigns'])->name('campaigns');
+            Route::get('/campaigns/preview-audience', [CommunicationsController::class, 'previewAudience'])
+                ->name('campaigns.preview-audience');
             Route::post('/campaigns', [CommunicationsController::class, 'storeCampaign'])
                 ->middleware('throttle:notifications-bulk')
                 ->name('campaigns.store');

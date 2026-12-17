@@ -281,5 +281,6 @@
             if (e.key === 'ArrowLeft') pycStepSlide(-1);
         });
     </script>
+    <x-pyc-rosary-loader overlay />
 </body>
 </html>

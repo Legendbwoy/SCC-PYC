@@ -9,6 +9,7 @@
         @php
             $tplPayload = ($templates ?? collect())->map(fn ($t) => [
                 'id' => $t->id,
+                'code' => $t->code,
                 'label' => "[{$t->channel}] {$t->name}",
                 'channel' => $t->channel,
                 'subject' => $t->currentVersion?->subject ?? '',
@@ -63,9 +64,16 @@
                     </div>
                 </div>
 
-                <!-- Admin Communique Mode Selector -->
-                <div class="space-y-2">
-                    <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Select Mode(s) of Communique</p>
+                <!-- Admin Communique Mode Selector (SMS / Email / Both) -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">1. Mode(s) of Communique</p>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold">
+                            <button type="button" onclick="pycSetChannelPreset('sms')" id="pycModeBtnSms" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition">SMS Only</button>
+                            <button type="button" onclick="pycSetChannelPreset('email')" id="pycModeBtnEmail" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition">Email Only</button>
+                            <button type="button" onclick="pycSetChannelPreset('both')" id="pycModeBtnBoth" class="px-3 py-1 rounded-lg bg-[#0F2D59] text-white cursor-pointer transition">Both (SMS + Email)</button>
+                        </div>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label class="rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-[#1E549F]/50 p-3.5 flex items-center justify-between gap-3 cursor-pointer transition">
                             <div class="flex items-center gap-3">
@@ -77,7 +85,7 @@
                                     <p class="text-[11px] text-slate-500">Concise instant text to member phones</p>
                                 </div>
                             </div>
-                            <input type="checkbox" name="channels[]" value="sms" checked class="h-4.5 w-4.5 rounded border-slate-300 text-[#0F2D59]">
+                            <input type="checkbox" id="pycChanSms" name="channels[]" value="sms" checked onchange="pycSyncChannelButtons()" class="h-4.5 w-4.5 rounded border-slate-300 text-[#0F2D59]">
                         </label>
 
                         <label class="rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-[#1E549F]/50 p-3.5 flex items-center justify-between gap-3 cursor-pointer transition">
@@ -90,8 +98,101 @@
                                     <p class="text-[11px] text-slate-500">Formatted HTML notice with church header</p>
                                 </div>
                             </div>
-                            <input type="checkbox" name="channels[]" value="email" checked class="h-4.5 w-4.5 rounded border-slate-300 text-[#0F2D59]">
+                            <input type="checkbox" id="pycChanEmail" name="channels[]" value="email" checked onchange="pycSyncChannelButtons()" class="h-4.5 w-4.5 rounded border-slate-300 text-[#0F2D59]">
                         </label>
+                    </div>
+                </div>
+
+                <!-- Target Scope & Recipient Filtering (Single vs Filtered Bulk) -->
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">2. Target Recipients (Single or Filtered Bulk)</p>
+                            <p class="text-[11px] text-slate-500">Send to a single member or filter by gender, society/ministry, role, marital, or employment status.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="pycAudienceBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                                Matching: {{ ($membersList ?? collect())->count() }} active
+                            </span>
+                            <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 text-[11px] font-bold">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="target_mode" value="bulk" checked onchange="pycToggleTargetMode('bulk')" class="sr-only peer">
+                                    <span class="px-3 py-1 rounded-lg inline-block peer-checked:bg-[#0F2D59] peer-checked:text-white text-slate-600">Bulk / Filtered</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="target_mode" value="single" onchange="pycToggleTargetMode('single')" class="sr-only peer">
+                                    <span class="px-3 py-1 rounded-lg inline-block peer-checked:bg-[#0F2D59] peer-checked:text-white text-slate-600">Single Recipient</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Single Recipient Selector -->
+                    <div id="pycSingleTargetWrap" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Select Member / Recipient *</label>
+                        <select id="pycTargetUserId" name="target_user_id" onchange="pycRefreshAudienceCount()" class="pyc-input text-sm bg-white">
+                            <option value="">Choose a member...</option>
+                            @foreach($membersList ?? collect() as $mUser)
+                                <option value="{{ $mUser->id }}">{{ $mUser->name }} ({{ $mUser->email ?: ($mUser->phone ?: 'No contact') }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Bulk Audience Filters -->
+                    <div id="pycBulkFiltersWrap" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 text-xs">
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Gender</label>
+                            <select id="pycFilterGender" name="filter_gender" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All Genders</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Society / Ministry</label>
+                            <select id="pycFilterSociety" name="filter_society_id" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All Societies</option>
+                                @foreach($societies ?? collect() as $soc)
+                                    <option value="{{ $soc->id }}">{{ $soc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Portal Role</label>
+                            <select id="pycFilterRole" name="filter_role" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All Roles</option>
+                                @foreach($roles ?? collect() as $r)
+                                    <option value="{{ $r->name }}">{{ $r->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Marital Status</label>
+                            <select id="pycFilterMarital" name="filter_marital_status" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All</option>
+                                <option value="single">Single</option>
+                                <option value="married">Married</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Employment</label>
+                            <select id="pycFilterEmployment" name="filter_employment_status" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All</option>
+                                <option value="student">Student</option>
+                                <option value="employed">Employed</option>
+                                <option value="self_employed">Self-Employed</option>
+                                <option value="unemployed">Unemployed</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Member Status</label>
+                            <select id="pycFilterMemberStatus" name="filter_membership_status" onchange="pycRefreshAudienceCount()" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">All</option>
+                                <option value="active">Active</option>
+                                <option value="pending">Pending</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -241,18 +342,97 @@
                     document.getElementById('pycPrevBtnSms').className = 'px-2.5 py-1 rounded-md cursor-pointer ' + (!isEmail ? 'bg-[#F5C542] text-[#0B2545]' : 'text-sky-100');
                 };
 
+                window.pycSetChannelPreset = function (mode) {
+                    const smsCb = document.getElementById('pycChanSms');
+                    const emailCb = document.getElementById('pycChanEmail');
+                    if (mode === 'sms') { smsCb.checked = true; emailCb.checked = false; pycSwitchPreview('sms'); }
+                    else if (mode === 'email') { smsCb.checked = false; emailCb.checked = true; pycSwitchPreview('email'); }
+                    else { smsCb.checked = true; emailCb.checked = true; }
+                    pycSyncChannelButtons();
+                };
+
+                window.pycSyncChannelButtons = function () {
+                    const s = document.getElementById('pycChanSms').checked;
+                    const e = document.getElementById('pycChanEmail').checked;
+                    const active = 'px-3 py-1 rounded-lg bg-[#0F2D59] text-white cursor-pointer transition';
+                    const idle = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition';
+                    document.getElementById('pycModeBtnSms').className = (s && !e) ? active : idle;
+                    document.getElementById('pycModeBtnEmail').className = (!s && e) ? active : idle;
+                    document.getElementById('pycModeBtnBoth').className = (s && e) ? active : idle;
+                };
+
+                window.pycToggleTargetMode = function (mode) {
+                    const isSingle = mode === 'single';
+                    document.getElementById('pycSingleTargetWrap').classList.toggle('hidden', !isSingle);
+                    document.getElementById('pycBulkFiltersWrap').classList.toggle('hidden', isSingle);
+                    pycRefreshAudienceCount();
+                };
+
+                window.pycRefreshAudienceCount = async function () {
+                    const badge = document.getElementById('pycAudienceBadge');
+                    const mode = document.querySelector('input[name="target_mode"]:checked')?.value || 'bulk';
+                    const params = new URLSearchParams({ target_mode: mode });
+                    if (mode === 'single') {
+                        const uid = document.getElementById('pycTargetUserId')?.value || '';
+                        if (!uid) {
+                            badge.textContent = 'Select 1 recipient';
+                            return;
+                        }
+                        params.set('target_user_id', uid);
+                    } else {
+                        const g = document.getElementById('pycFilterGender')?.value || '';
+                        const s = document.getElementById('pycFilterSociety')?.value || '';
+                        const r = document.getElementById('pycFilterRole')?.value || '';
+                        const m = document.getElementById('pycFilterMarital')?.value || '';
+                        const emp = document.getElementById('pycFilterEmployment')?.value || '';
+                        const ms = document.getElementById('pycFilterMemberStatus')?.value || '';
+                        if (g) params.set('gender', g);
+                        if (s) params.set('society_id', s);
+                        if (r) params.set('role', r);
+                        if (m) params.set('marital_status', m);
+                        if (emp) params.set('employment_status', emp);
+                        if (ms) params.set('membership_status', ms);
+                    }
+                    try {
+                        const res = await fetch(`{{ route('communications.campaigns.preview-audience') }}?${params.toString()}`);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        badge.textContent = `Matching: ${data.count} recipient(s)`;
+                    } catch (_) {}
+                };
+
                 window.pycLoadDraftTemplate = function (id) {
                     const found = templates.find(t => String(t.id) === String(id));
                     if (!found) return;
-                    if (found.subject) document.getElementById('pycDraftSubject').value = found.subject;
-                    if (found.channel === 'sms') {
-                        document.getElementById('pycSmsBody').value = found.body;
-                    } else {
+                    const siblings = templates.filter(t => t.code === found.code);
+                    const smsTpl = siblings.find(t => t.channel === 'sms');
+                    const emailTpl = siblings.find(t => t.channel === 'email');
+
+                    if (emailTpl) {
+                        if (emailTpl.subject) document.getElementById('pycDraftSubject').value = emailTpl.subject;
+                        editor.innerHTML = emailTpl.body.replace(/\n/g, '<br>');
+                        pycSyncRichEditor();
+                    }
+                    if (smsTpl) {
+                        document.getElementById('pycSmsBody').value = smsTpl.body;
+                    }
+                    if (!smsTpl && !emailTpl && found.body) {
                         editor.innerHTML = found.body.replace(/\n/g, '<br>');
                         pycSyncRichEditor();
                     }
+                    if (smsTpl && emailTpl) pycSetChannelPreset('both');
+                    else if (smsTpl) pycSetChannelPreset('sms');
+                    else if (emailTpl) pycSetChannelPreset('email');
+
                     pycSyncLivePreview();
                 };
+
+                const preselectedId = @json($preselectedTemplateId ?? null);
+                if (preselectedId) {
+                    const picker = document.getElementById('pycDraftTemplatePicker');
+                    if (picker) picker.value = String(preselectedId);
+                    pycLoadDraftTemplate(preselectedId);
+                }
 
                 document.getElementById('pycCampaignForm').addEventListener('submit', function () {
                     hiddenInput.value = editor.innerHTML;

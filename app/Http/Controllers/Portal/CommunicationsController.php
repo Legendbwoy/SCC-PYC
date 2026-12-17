@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Membership\Models\MemberGroup;
 use App\Modules\Notifications\Models\NotificationCampaign;
 use App\Modules\Notifications\Models\NotificationDelivery;
 use App\Modules\Notifications\Models\NotificationTemplate;
@@ -17,10 +18,12 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Security\PycPermission;
 use App\Support\Shared\Money;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Role;
 
 class CommunicationsController extends Controller
 {
@@ -418,6 +421,36 @@ class CommunicationsController extends Controller
         return view('portal.communications.campaigns', [
             'campaigns' => NotificationCampaign::query()->with('creator')->latest('id')->paginate(15),
             'templates' => NotificationTemplate::query()->with('currentVersion')->where('is_active', true)->orderBy('name')->get(),
+            'societies' => MemberGroup::query()->orderBy('name')->get(['id', 'name']),
+            'roles' => Role::query()->orderBy('name')->get(['name']),
+            'membersList' => User::query()->where('status', 'active')->orderBy('name')->get(['id', 'name', 'email', 'phone']),
+            'preselectedTemplateId' => $request->integer('template_id') ?: null,
+        ]);
+    }
+
+    public function previewAudience(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::NotificationsSend->value) || $actor->can(PycPermission::NotificationsSendBulk->value),
+            403
+        );
+
+        $users = $this->orchestrator->resolveCampaignUsers([
+            'target_mode' => $request->string('target_mode', 'bulk')->toString(),
+            'target_user_id' => $request->integer('target_user_id') ?: null,
+            'gender' => $request->string('gender')->trim()->toString(),
+            'society_id' => $request->integer('society_id') ?: null,
+            'role' => $request->string('role')->trim()->toString(),
+            'marital_status' => $request->string('marital_status')->trim()->toString(),
+            'employment_status' => $request->string('employment_status')->trim()->toString(),
+            'membership_status' => $request->string('membership_status')->trim()->toString(),
+        ]);
+
+        return response()->json([
+            'count' => $users->count(),
+            'sample' => $users->take(5)->pluck('name')->values(),
         ]);
     }
 
@@ -425,18 +458,46 @@ class CommunicationsController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->can(PycPermission::NotificationsSendBulk->value), 403);
+        $targetMode = $request->string('target_mode', 'bulk')->toString();
+
+        if ($targetMode === 'single') {
+            abort_unless(
+                $actor->can(PycPermission::NotificationsSend->value) || $actor->can(PycPermission::NotificationsSendBulk->value),
+                403
+            );
+        } else {
+            abort_unless($actor->can(PycPermission::NotificationsSendBulk->value), 403);
+        }
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'category' => ['required', 'string', Rule::in(['announcements', 'events'])],
             'channels' => ['required', 'array', 'min:1'],
             'channels.*' => ['string', Rule::in(['sms', 'email'])],
+            'target_mode' => ['nullable', 'string', Rule::in(['bulk', 'single'])],
+            'target_user_id' => ['required_if:target_mode,single', 'nullable', 'integer', 'exists:users,id'],
+            'filter_gender' => ['nullable', 'string', Rule::in(['male', 'female'])],
+            'filter_society_id' => ['nullable', 'integer', 'exists:member_groups,id'],
+            'filter_role' => ['nullable', 'string', 'max:80'],
+            'filter_marital_status' => ['nullable', 'string', Rule::in(['single', 'married'])],
+            'filter_employment_status' => ['nullable', 'string', Rule::in(['student', 'employed', 'self_employed', 'unemployed'])],
+            'filter_membership_status' => ['nullable', 'string', Rule::in(['active', 'pending', 'inactive'])],
             'subject' => ['nullable', 'string', 'max:255'],
             'sms_body' => ['nullable', 'string', 'max:640'],
             'email_body' => ['nullable', 'string', 'max:10000'],
             'scheduled_at' => ['nullable', 'date', 'after:now'],
         ]);
+
+        $audienceFilter = array_filter([
+            'target_mode' => $targetMode === 'single' ? 'single' : 'bulk',
+            'target_user_id' => $targetMode === 'single' ? (int) ($validated['target_user_id'] ?? 0) : null,
+            'gender' => $validated['filter_gender'] ?? null,
+            'society_id' => ! empty($validated['filter_society_id']) ? (int) $validated['filter_society_id'] : null,
+            'role' => $validated['filter_role'] ?? null,
+            'marital_status' => $validated['filter_marital_status'] ?? null,
+            'employment_status' => $validated['filter_employment_status'] ?? null,
+            'membership_status' => $validated['filter_membership_status'] ?? null,
+        ], static fn ($v) => $v !== null && $v !== '');
 
         $isScheduled = ! empty($validated['scheduled_at']);
         if ($isScheduled) {
@@ -448,6 +509,7 @@ class CommunicationsController extends Controller
             'title' => $validated['title'],
             'category' => $validated['category'],
             'channels' => array_values($validated['channels']),
+            'audience_filter' => $audienceFilter,
             'subject' => $validated['subject'] ?: $validated['title'],
             'sms_body' => $validated['sms_body'] ?: null,
             'email_body' => $validated['email_body'] ?: null,
@@ -460,7 +522,7 @@ class CommunicationsController extends Controller
             $this->auditLogger->log(
                 event: 'notifications.campaign_scheduled',
                 category: 'notifications',
-                description: "Scheduled bulk campaign [{$campaign->reference}].",
+                description: "Scheduled campaign [{$campaign->reference}].",
                 auditable: $campaign,
                 actor: $actor,
             );
@@ -474,7 +536,7 @@ class CommunicationsController extends Controller
 
         return redirect()
             ->route('communications.campaigns')
-            ->with('status', "Bulk campaign {$dispatched->reference} dispatched to {$dispatched->total_recipients} consenting recipients.");
+            ->with('status', "Communique {$dispatched->reference} dispatched to {$dispatched->total_recipients} consenting recipient(s).");
     }
 
     public function cancelCampaign(Request $request, NotificationCampaign $campaign): RedirectResponse

@@ -230,7 +230,7 @@
                         if (!f) return;
                         f.querySelector('[name="sms_enabled"]').checked = true;
                         f.querySelector('[name="sms_endpoint"]').value = mode === 'sandbox'
-                            ? 'https://developers.hubtel.com/sandbox/v1/messages/send'
+                            ? 'https://developers.hubtel.com/sandbox/v1/smsc/v1/messages/send'
                             : 'https://smsc.hubtel.com/v1/messages/send';
                         f.querySelector('[name="sms_method"]').value = 'POST';
                         f.querySelector('[name="sms_encoding"]').value = 'json';
@@ -486,10 +486,10 @@
                     f.querySelector('[name="active_payment_gateway"]').value = 'hubtel';
                     f.querySelector('[name="hubtel_enabled"]').checked = true;
                     f.querySelector('[name="hubtel_base_url"]').value = mode === 'sandbox'
-                        ? 'https://developers.hubtel.com/sandbox'
+                        ? 'https://developers.hubtel.com/sandbox/v1/payproxyapi'
                         : 'https://payproxyapi.hubtel.com';
                     f.querySelector('[name="hubtel_status_base_url"]').value = mode === 'sandbox'
-                        ? 'https://developers.hubtel.com/sandbox'
+                        ? 'https://developers.hubtel.com/sandbox/v1/api-txnstatus'
                         : 'https://api-txnstatus.hubtel.com';
                     const idEl = f.querySelector('[name="hubtel_api_id"]');
                     if (idEl) idEl.focus();

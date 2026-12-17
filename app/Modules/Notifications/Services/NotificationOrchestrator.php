@@ -17,6 +17,8 @@ use App\Modules\Notifications\Models\NotificationLog;
 use App\Modules\Notifications\Models\NotificationTemplate;
 use App\Modules\Notifications\Notifications\PortalAlertNotification;
 use App\Support\Audit\AuditLogger;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -157,8 +159,9 @@ class NotificationOrchestrator
             'dispatched_at' => now(),
         ]);
 
-        $users = User::query()->where('status', 'active')->get();
+        $users = $this->resolveCampaignUsers((array) ($campaign->audience_filter ?? []));
         $bulkQueue = (string) config('notifications.queues.bulk', 'bulk_notifications');
+        $churchName = (string) config('pyc.organization.parish_name', 'St. Cecilia Catholic Church Youth Council');
         $dispatchedCount = 0;
 
         foreach ($users as $targetUser) {
@@ -168,6 +171,20 @@ class NotificationOrchestrator
             if (NotificationLog::query()->where('idempotency_key', $idempotencyKey)->exists()) {
                 continue;
             }
+
+            $vars = [
+                'member_name' => $recipient->name,
+                'church_name' => $churchName,
+                'email' => (string) ($recipient->email ?? ''),
+                'phone' => (string) ($recipient->phone ?? ''),
+            ];
+            $renderVars = static function (string $text) use ($vars): string {
+                foreach ($vars as $k => $v) {
+                    $text = str_replace('{{'.$k.'}}', $v, $text);
+                }
+
+                return $text;
+            };
 
             $log = NotificationLog::query()->create([
                 'idempotency_key' => $idempotencyKey,
@@ -188,28 +205,35 @@ class NotificationOrchestrator
                 }
 
                 if ($channel === 'sms' && $recipient->phone !== null && ! empty($campaign->sms_body)) {
-                    $gsm = $this->gsmEstimator->estimate($campaign->sms_body);
+                    $smsText = $renderVars($campaign->sms_body);
+                    $gsm = $this->gsmEstimator->estimate($smsText);
                     $delivery = NotificationDelivery::query()->create([
                         'notification_log_id' => $log->id,
                         'channel' => 'sms',
                         'provider' => $this->providerNameForChannel('sms'),
                         'recipient_address' => $recipient->phone,
                         'recipient_name' => $recipient->name,
-                        'rendered_body' => $campaign->sms_body,
+                        'rendered_body' => $smsText,
                         'gsm_segments' => $gsm['segments'],
                         'status' => DeliveryStatus::Queued->value,
                     ]);
                     SendSmsNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
                     $createdForRecipient++;
                 } elseif ($channel === 'email' && $recipient->email !== null && ! empty($campaign->email_body)) {
+                    $rawEmailBody = $renderVars($campaign->email_body);
+                    $renderedEmailBody = preg_match('/<[a-z][\s\S]*>/i', $rawEmailBody) === 1
+                        ? $rawEmailBody
+                        : nl2br(e($rawEmailBody));
+                    $renderedSubject = $renderVars($campaign->subject ?: $campaign->title);
+
                     $delivery = NotificationDelivery::query()->create([
                         'notification_log_id' => $log->id,
                         'channel' => 'email',
                         'provider' => $this->providerNameForChannel('email'),
                         'recipient_address' => $recipient->email,
                         'recipient_name' => $recipient->name,
-                        'rendered_subject' => $campaign->subject ?: $campaign->title,
-                        'rendered_body' => nl2br(e($campaign->email_body)),
+                        'rendered_subject' => $renderedSubject,
+                        'rendered_body' => $renderedEmailBody,
                         'status' => DeliveryStatus::Queued->value,
                     ]);
                     SendEmailNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
@@ -242,6 +266,58 @@ class NotificationOrchestrator
         );
 
         return $campaign->fresh() ?? $campaign;
+    }
+
+    /**
+     * Resolves single or filtered bulk recipient users based on campaign audience_filter.
+     *
+     * @param  array<string, mixed>  $filter
+     * @return EloquentCollection<int, User>
+     */
+    public function resolveCampaignUsers(array $filter): EloquentCollection
+    {
+        $query = User::query()->where('status', 'active');
+
+        if (($filter['target_mode'] ?? 'bulk') === 'single' && ! empty($filter['target_user_id'])) {
+            return $query->whereKey((int) $filter['target_user_id'])->get();
+        }
+
+        if (! empty($filter['role'])) {
+            $roleName = (string) $filter['role'];
+            $query->whereHas('roles', static fn (Builder $q) => $q->where('name', $roleName));
+        }
+
+        $hasMemberFilters = ! empty($filter['gender'])
+            || ! empty($filter['society_id'])
+            || ! empty($filter['marital_status'])
+            || ! empty($filter['employment_status'])
+            || ! empty($filter['membership_status']);
+
+        if ($hasMemberFilters) {
+            $query->whereHas('memberAccount.member', static function (Builder $mq) use ($filter): void {
+                if (! empty($filter['gender'])) {
+                    $gender = strtolower((string) $filter['gender']);
+                    $mq->whereRaw('LOWER(gender) = ?', [$gender]);
+                }
+                if (! empty($filter['marital_status'])) {
+                    $marital = strtolower((string) $filter['marital_status']);
+                    $mq->whereRaw('LOWER(marital_status) = ?', [$marital]);
+                }
+                if (! empty($filter['employment_status'])) {
+                    $emp = strtolower((string) $filter['employment_status']);
+                    $mq->whereRaw('LOWER(employment_status) = ?', [$emp]);
+                }
+                if (! empty($filter['membership_status'])) {
+                    $mq->where('status', (string) $filter['membership_status']);
+                }
+                if (! empty($filter['society_id'])) {
+                    $societyId = (int) $filter['society_id'];
+                    $mq->whereHas('groups', static fn (Builder $gq) => $gq->where('member_groups.id', $societyId));
+                }
+            });
+        }
+
+        return $query->orderBy('name')->get();
     }
 
     public function retryFailedDelivery(NotificationDelivery $delivery, User $actor): void

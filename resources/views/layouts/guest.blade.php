@@ -78,5 +78,6 @@
             {{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }}
         </p>
     </div>
+    <x-pyc-rosary-loader overlay />
 </body>
 </html>

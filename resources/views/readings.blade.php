@@ -387,5 +387,6 @@
             };
         })();
     </script>
+    <x-pyc-rosary-loader overlay />
 </body>
 </html>

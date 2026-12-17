@@ -79,5 +79,6 @@
         </p>
     </div>
     <x-pyc-rosary-loader overlay />
+    <x-pyc-password-toggle />
 </body>
 </html>

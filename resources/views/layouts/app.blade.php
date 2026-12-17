@@ -568,10 +568,10 @@
                 </div>
             @endif
 
-            @if ($errors->any())
+            @if ($errors->any() || $errors->updatePassword->any())
                 <div class="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">
                     <ul class="list-disc pl-5 space-y-1">
-                        @foreach ($errors->all() as $error)
+                        @foreach ($errors->any() ? $errors->all() : $errors->updatePassword->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
@@ -676,5 +676,6 @@
 @endif
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
+    <x-pyc-password-toggle />
 </body>
 </html>

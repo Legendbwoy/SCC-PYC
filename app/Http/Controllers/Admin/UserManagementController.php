@@ -24,13 +24,49 @@ class UserManagementController extends Controller
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', User::class);
 
+        $search = $request->string('q')->trim()->toString();
+        $roleFilter = $request->string('role')->trim()->toString();
+        $statusFilter = $request->string('status')->trim()->toString();
+        $passwordFilter = $request->string('password_status')->trim()->toString();
+
+        $query = User::query()->with('roles')->orderBy('name');
+
+        if ($search !== '') {
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(static function ($q) use ($escaped): void {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%")
+                    ->orWhere('phone', 'like', "%{$escaped}%");
+            });
+        }
+
+        if ($roleFilter !== '') {
+            $query->whereHas('roles', static fn ($q) => $q->where('name', $roleFilter));
+        }
+
+        if ($statusFilter !== '') {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($passwordFilter === 'temp') {
+            $query->where('must_change_password', true);
+        } elseif ($passwordFilter === 'personalized') {
+            $query->where('must_change_password', false);
+        }
+
         return view('admin.users.index', [
-            'users' => User::query()->with('roles')->orderBy('name')->paginate(15),
+            'users' => $query->paginate(15)->withQueryString(),
             'roles' => Role::query()->orderBy('name')->get(),
+            'filters' => [
+                'q' => $search,
+                'role' => $roleFilter,
+                'status' => $statusFilter,
+                'password_status' => $passwordFilter,
+            ],
         ]);
     }
 

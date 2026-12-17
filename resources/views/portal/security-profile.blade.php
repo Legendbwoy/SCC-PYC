@@ -10,10 +10,20 @@
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-amber-950">Mandatory First-Login Password Change</h2>
                     <p class="mt-0.5 text-xs sm:text-sm text-amber-900">
-                        Welcome to the St. Cecilia CYC Portal! You signed in using a temporary onboarding password. Please set your own personal password below (minimum 10 characters with uppercase, lowercase, and numbers) to unlock your portal dashboard.
+                        Welcome to the St. Cecilia CYC Portal! You signed in using a temporary onboarding password. Please set your own personal password below (minimum 10 characters with uppercase, lowercase, numbers, and a symbol) to unlock your portal dashboard.
                     </p>
                 </div>
             </div>
+
+            @if($errors->updatePassword->any())
+                <div class="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800">
+                    <ul class="list-disc pl-5 space-y-1">
+                        @foreach($errors->updatePassword->all() as $pwErr)
+                            <li>{{ $pwErr }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('user-password.update') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                 @csrf

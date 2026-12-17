@@ -46,6 +46,10 @@ class MembershipController extends Controller
         $search = $request->string('q')->trim()->toString();
         $groupId = $request->integer('group_id');
         $duplicatesOnly = $request->boolean('duplicates_only');
+        $gender = $request->string('gender')->trim()->toString();
+        $maritalStatus = $request->string('marital_status')->trim()->toString();
+        $employmentStatus = $request->string('employment_status')->trim()->toString();
+        $accountStatus = $request->string('account_status')->trim()->toString();
 
         $query = Member::query()->with('groups')->latest('created_at');
         if ($status !== '') {
@@ -56,6 +60,22 @@ class MembershipController extends Controller
         }
         if ($duplicatesOnly) {
             $query->where('is_duplicate_flagged', true);
+        }
+        if ($gender !== '') {
+            $query->whereRaw('LOWER(gender) = ?', [strtolower($gender)]);
+        }
+        if ($maritalStatus !== '') {
+            $query->whereRaw('LOWER(marital_status) = ?', [strtolower($maritalStatus)]);
+        }
+        if ($employmentStatus !== '') {
+            $query->whereRaw('LOWER(employment_status) = ?', [strtolower($employmentStatus)]);
+        }
+        if ($accountStatus === 'has_account') {
+            $query->whereHas('account.user');
+        } elseif ($accountStatus === 'no_account') {
+            $query->whereDoesntHave('account.user');
+        } elseif ($accountStatus === 'temp_password') {
+            $query->whereHas('account.user', fn ($q) => $q->where('must_change_password', true));
         }
         if ($search !== '') {
             $like = '%'.$search.'%';
@@ -103,6 +123,10 @@ class MembershipController extends Controller
         $search = $request->string('q')->trim()->toString();
         $groupId = $request->integer('group_id');
         $duplicatesOnly = $request->boolean('duplicates_only');
+        $gender = $request->string('gender')->trim()->toString();
+        $maritalStatus = $request->string('marital_status')->trim()->toString();
+        $employmentStatus = $request->string('employment_status')->trim()->toString();
+        $accountStatus = $request->string('account_status')->trim()->toString();
 
         $query = Member::query()->with(['groups', 'account.user'])->latest('id');
 
@@ -116,6 +140,26 @@ class MembershipController extends Controller
 
         if ($groupId > 0) {
             $query->whereHas('groups', static fn ($q) => $q->where('member_groups.id', $groupId));
+        }
+
+        if ($gender !== '') {
+            $query->whereRaw('LOWER(gender) = ?', [strtolower($gender)]);
+        }
+
+        if ($maritalStatus !== '') {
+            $query->whereRaw('LOWER(marital_status) = ?', [strtolower($maritalStatus)]);
+        }
+
+        if ($employmentStatus !== '') {
+            $query->whereRaw('LOWER(employment_status) = ?', [strtolower($employmentStatus)]);
+        }
+
+        if ($accountStatus === 'has_account') {
+            $query->whereHas('account.user');
+        } elseif ($accountStatus === 'no_account') {
+            $query->whereDoesntHave('account.user');
+        } elseif ($accountStatus === 'temp_password') {
+            $query->whereHas('account.user', static fn ($q) => $q->where('must_change_password', true));
         }
 
         if ($search !== '') {
@@ -149,6 +193,10 @@ class MembershipController extends Controller
                 'q' => $search,
                 'group_id' => $groupId,
                 'duplicates_only' => $duplicatesOnly,
+                'gender' => $gender,
+                'marital_status' => $maritalStatus,
+                'employment_status' => $employmentStatus,
+                'account_status' => $accountStatus,
             ],
         ]);
     }

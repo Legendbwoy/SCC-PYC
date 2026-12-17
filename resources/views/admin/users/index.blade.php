@@ -97,8 +97,37 @@
 
         <!-- Existing Accounts Table -->
         <div class="xl:col-span-2 pyc-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100">
-                <h2 class="text-base font-extrabold text-slate-900">Registered Portal Accounts</h2>
+            <div class="px-6 py-4 border-b border-slate-100 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-extrabold text-slate-900">Registered Portal Accounts ({{ $users->total() }})</h2>
+                    @if(($filters['q'] ?? '') !== '' || ($filters['role'] ?? '') !== '' || ($filters['status'] ?? '') !== '' || ($filters['password_status'] ?? '') !== '')
+                        <a href="{{ route('admin.users.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset Filters</a>
+                    @endif
+                </div>
+                <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-2.5 text-xs">
+                    <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, email, or phone..."
+                           class="pyc-input flex-1 min-w-[180px] py-1.5 text-xs">
+                    <select name="role" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                        <option value="">All Roles</option>
+                        @foreach($roles as $r)
+                            <option value="{{ $r->name }}" @selected(($filters['role'] ?? '') === $r->name)>{{ $r->name }}</option>
+                        @endforeach
+                    </select>
+                    <select name="status" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                        <option value="">All Statuses</option>
+                        <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
+                        <option value="suspended" @selected(($filters['status'] ?? '') === 'suspended')>Suspended</option>
+                    </select>
+                    <select name="password_status" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                        <option value="">All Passwords</option>
+                        <option value="temp" @selected(($filters['password_status'] ?? '') === 'temp')>Temp Password Pending</option>
+                        <option value="personalized" @selected(($filters['password_status'] ?? '') === 'personalized')>Personalized</option>
+                    </select>
+                    <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">
+                        <x-pyc-icon name="funnel" />
+                        <span>Filter</span>
+                    </button>
+                </form>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">

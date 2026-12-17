@@ -65,6 +65,33 @@
                 @endforeach
             </select>
 
+            <select name="gender" class="pyc-input w-auto py-2 bg-white">
+                <option value="">All Genders</option>
+                <option value="male" @selected(($filters['gender'] ?? '') === 'male')>Male</option>
+                <option value="female" @selected(($filters['gender'] ?? '') === 'female')>Female</option>
+            </select>
+
+            <select name="marital_status" class="pyc-input w-auto py-2 bg-white">
+                <option value="">Marital Status</option>
+                <option value="single" @selected(($filters['marital_status'] ?? '') === 'single')>Single</option>
+                <option value="married" @selected(($filters['marital_status'] ?? '') === 'married')>Married</option>
+            </select>
+
+            <select name="employment_status" class="pyc-input w-auto py-2 bg-white">
+                <option value="">Employment</option>
+                <option value="student" @selected(($filters['employment_status'] ?? '') === 'student')>Student</option>
+                <option value="employed" @selected(($filters['employment_status'] ?? '') === 'employed')>Employed</option>
+                <option value="self_employed" @selected(($filters['employment_status'] ?? '') === 'self_employed')>Self-Employed</option>
+                <option value="unemployed" @selected(($filters['employment_status'] ?? '') === 'unemployed')>Unemployed</option>
+            </select>
+
+            <select name="account_status" class="pyc-input w-auto py-2 bg-white">
+                <option value="">Portal Account</option>
+                <option value="has_account" @selected(($filters['account_status'] ?? '') === 'has_account')>Has Portal Account</option>
+                <option value="temp_password" @selected(($filters['account_status'] ?? '') === 'temp_password')>Temp Password Pending</option>
+                <option value="no_account" @selected(($filters['account_status'] ?? '') === 'no_account')>No Portal Account</option>
+            </select>
+
             <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
                 <input type="checkbox" name="duplicates_only" value="1" @checked($filters['duplicates_only']) class="rounded border-slate-300 text-[#0F2D59]">
                 Duplicates only
@@ -75,7 +102,7 @@
                 <span>Filter</span>
             </button>
 
-            @if($filters['q'] !== '' || $filters['status'] !== '' || $filters['group_id'] > 0 || $filters['duplicates_only'])
+            @if($filters['q'] !== '' || $filters['status'] !== '' || $filters['group_id'] > 0 || $filters['duplicates_only'] || ($filters['gender'] ?? '') !== '' || ($filters['marital_status'] ?? '') !== '' || ($filters['employment_status'] ?? '') !== '' || ($filters['account_status'] ?? '') !== '')
                 <a href="{{ route('membership.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset</a>
             @endif
         </form>

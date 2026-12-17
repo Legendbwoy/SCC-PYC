@@ -1,10 +1,17 @@
+@php
+    $canManageComms = auth()->user()->hasRole('super_admin') || auth()->user()->can('notifications.manage_providers');
+@endphp
+
 @component('layouts.app', [
-    'title' => 'Notification Preferences',
-    'heading' => 'Notification Preferences',
-    'subheading' => 'Choose how you want to be notified. Essential security, invitation, and payment receipt notices always remain active.',
+    'title' => $canManageComms ? 'Notification Preferences & Inbox' : 'Notifications Inbox',
+    'heading' => $canManageComms ? 'Notification Preferences & Inbox' : 'Notifications Inbox',
+    'subheading' => $canManageComms
+        ? 'Admin-controlled communique channels and recent portal alerts.'
+        : 'View your recent church youth portal notifications and announcements.',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Main Toggle Preferences Card (Matching Bottom-Right Reference Mockup) -->
+        @if($canManageComms)
+        <!-- Main Toggle Preferences Card (Admin Only) -->
         <div class="lg:col-span-7 pyc-card p-6 sm:p-7 space-y-5">
             <form method="POST" action="{{ route('profile.notifications.update') }}" class="space-y-4">
                 @csrf
@@ -93,9 +100,10 @@
                 </div>
             </form>
         </div>
+        @endif
 
         <!-- In-App Notifications Inbox -->
-        <div class="lg:col-span-5 pyc-card p-6 space-y-4">
+        <div class="{{ $canManageComms ? 'lg:col-span-5' : 'lg:col-span-12' }} pyc-card p-6 space-y-4">
             <h2 class="text-lg font-extrabold text-slate-900">Recent Portal Alerts</h2>
             <div class="space-y-3">
                 @forelse($inAppNotifications as $alert)

@@ -181,6 +181,9 @@
                     <div class="flex items-center justify-between text-[11px]">
                         <span id="pycCalSelectedLabel" class="font-extrabold text-[#0B2545]">Activities &amp; Celebrations</span>
                         <div class="flex items-center gap-2">
+                            <a id="pycCalFullReadingsLink" href="{{ route('readings') }}" class="font-bold text-emerald-700 hover:underline">
+                                Full Text &amp; Audio
+                            </a>
                             <button type="button" onclick="pycCalOpenModal()" class="font-bold text-[#1E549F] hover:underline cursor-pointer">
                                 Readings &amp; Details
                             </button>
@@ -408,8 +411,14 @@
 
                         const r = (lit && lit.readings) ? lit.readings : {};
                         const readingsHtml = `
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Daily Mass Readings</p>
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Daily Mass Readings</p>
+                                    <a href="{{ route('readings') }}?date=${encodeURIComponent(selectedDate)}"
+                                       class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[10px] font-bold transition">
+                                        Full Text &amp; Audio &rarr;
+                                    </a>
+                                </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     ${r.first ? `<div class="rounded-lg bg-white border border-slate-200 p-2"><span class="block text-[10px] font-bold text-slate-400 uppercase">First Reading</span><span class="font-bold text-slate-900">${esc(r.first)}</span></div>` : ''}
                                     ${r.psalm ? `<div class="rounded-lg bg-white border border-slate-200 p-2"><span class="block text-[10px] font-bold text-slate-400 uppercase">Responsorial Psalm</span><span class="font-bold text-slate-900">${esc(r.psalm)}</span></div>` : ''}

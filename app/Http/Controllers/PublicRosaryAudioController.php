@@ -118,7 +118,7 @@ class PublicRosaryAudioController extends Controller
     public function speak(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'text' => ['required', 'string', 'max:2000'],
+            'text' => ['required', 'string', 'max:6000'],
             'voice' => ['required', 'string', 'max:64'],
             'lang' => ['nullable', 'in:en,la'],
             'speed' => ['nullable', 'numeric', 'min:0.5', 'max:1.5'],

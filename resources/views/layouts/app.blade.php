@@ -225,6 +225,11 @@
                             <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/></svg>
                             <span>Rosary &amp; Voice Studio</span>
                         </a>
+                        <a href="{{ route('books') }}" target="_blank"
+                           class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ $navIdle }}">
+                            <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+                            <span>Catholic Books &amp; Ordo</span>
+                        </a>
                     @endcan
                     @can('audit_logs.view')
                         <a href="{{ route('admin.audit-logs.index') }}"
@@ -349,7 +354,7 @@
                                 @endforelse
                             </div>
                             <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 border-t border-slate-100 text-center font-bold text-[#1E549F] hover:bg-slate-50">
-                                All Notifications &amp; Preferences &rarr;
+                                All Notifications &rarr;
                             </a>
                         </div>
                     </details>
@@ -372,7 +377,11 @@
                                 <p class="font-bold text-slate-900 truncate">{{ $authUser->name }}</p>
                                 <p class="text-slate-500">{{ $roleLabel }}</p>
                             </div>
-                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            @if($authUser->hasRole('super_admin') || $authUser->can('notifications.manage_providers'))
+                                <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            @else
+                                <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">My Notifications</a>
+                            @endif
                             <a href="{{ route('profile.security') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Security &amp; 2FA</a>
                             <a href="{{ route('home') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Public CYC Website</a>
                             <div class="my-1 border-t border-slate-100"></div>
@@ -449,7 +458,7 @@
                                 @endforelse
                             </div>
                             <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 border-t border-slate-100 text-center font-bold text-[#1E549F] hover:bg-slate-50">
-                                All Notifications &amp; Preferences &rarr;
+                                All Notifications &rarr;
                             </a>
                         </div>
                     </details>
@@ -472,7 +481,11 @@
                                 <p class="text-slate-500">{{ $roleLabel }}</p>
                             </div>
                             <a href="{{ route('member.profile') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">My Member Profile</a>
-                            <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            @if($authUser->hasRole('super_admin') || $authUser->can('notifications.manage_providers'))
+                                <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Notification Preferences</a>
+                            @else
+                                <a href="{{ route('profile.notifications') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">My Notifications</a>
+                            @endif
                             <a href="{{ route('profile.security') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Security &amp; 2FA</a>
                             <a href="{{ route('home') }}" class="block px-4 py-2 font-medium text-slate-700 hover:bg-slate-50">Public CYC Website</a>
                             <div class="my-1 border-t border-slate-100"></div>

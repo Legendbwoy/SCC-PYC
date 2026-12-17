@@ -353,42 +353,9 @@
         <div class="lg:col-span-5 pyc-card p-6 flex flex-col justify-between space-y-5">
             <div class="space-y-4">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-base font-extrabold text-slate-900">Quick Self-Service Profile &amp; Alerts</h2>
+                    <h2 class="text-base font-extrabold text-slate-900">Quick Self-Service Profile</h2>
                     <a href="{{ route('member.profile') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Edit Profile &rarr;</a>
                 </div>
-
-                @php
-                    $smsOn = (bool) ($notificationPreference->sms_enabled ?? true);
-                    $emailOn = (bool) ($notificationPreference->email_enabled ?? true);
-                    $inAppOn = (bool) ($notificationPreference->in_app_enabled ?? true);
-                    $eventsOn = (bool) ($notificationPreference->category_preferences['events'] ?? true);
-                    $announcementsOn = (bool) ($notificationPreference->category_preferences['announcements'] ?? true);
-                @endphp
-                <form method="POST" action="{{ route('profile.notifications.update') }}" class="grid grid-cols-3 gap-2.5 text-xs">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="redirect_back" value="1">
-                    <input type="hidden" name="in_app_enabled" value="{{ $inAppOn ? '1' : '0' }}">
-                    <input type="hidden" name="category_announcements" value="{{ $announcementsOn ? '1' : '0' }}">
-
-                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
-                        <span class="font-bold text-slate-800">SMS</span>
-                        <input type="checkbox" name="sms_enabled" value="1" @checked($smsOn) onchange="this.form.submit()" class="sr-only peer">
-                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
-                    </label>
-
-                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
-                        <span class="font-bold text-slate-800">Email</span>
-                        <input type="checkbox" name="email_enabled" value="1" @checked($emailOn) onchange="this.form.submit()" class="sr-only peer">
-                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
-                    </label>
-
-                    <label class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 hover:border-[#1E549F]/40 transition flex flex-col items-center gap-2 cursor-pointer">
-                        <span class="font-bold text-slate-800">Events</span>
-                        <input type="checkbox" name="category_events" value="1" @checked($eventsOn) onchange="this.form.submit()" class="sr-only peer">
-                        <span class="relative inline-flex h-5 w-9 shrink-0 rounded-full bg-slate-300 peer-checked:bg-[#C69E36] transition-colors after:content-[''] after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
-                    </label>
-                </form>
 
                 <div class="space-y-2 text-xs">
                     <div class="flex items-center justify-between py-1.5 border-b border-slate-100">

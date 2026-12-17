@@ -22,6 +22,8 @@
 
             <div class="flex flex-wrap items-center gap-3 sm:gap-5">
                 <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
+                <a href="{{ route('readings') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
+                <a href="{{ route('books') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Catholic Books</a>
                 <a href="{{ route('gallery') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 @auth
                     <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">Portal Dashboard</a>

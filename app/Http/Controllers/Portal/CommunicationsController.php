@@ -89,15 +89,67 @@ class CommunicationsController extends Controller
         $actor = $request->user();
         abort_unless($actor->can(PycPermission::NotificationsManageTemplates->value), 403);
 
+        $template = $this->validateAndSaveTemplate($request, $actor);
+
+        return redirect()
+            ->route('communications.templates')
+            ->with('status', "Saved [{$template->code}] ({$template->channel}) version v{$template->currentVersion?->version_number}.");
+    }
+
+    public function updateTemplate(Request $request, NotificationTemplate $template): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsManageTemplates->value), 403);
+
+        $saved = $this->validateAndSaveTemplate($request, $actor, $template);
+
+        return redirect()
+            ->route('communications.templates')
+            ->with('status', "Updated [{$saved->code}] ({$saved->channel}) to version v{$saved->currentVersion?->version_number}.");
+    }
+
+    public function destroyTemplate(Request $request, NotificationTemplate $template): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsManageTemplates->value), 403);
+
+        $code = $template->code;
+        $channel = $template->channel;
+
+        $template->update(['current_version_id' => null]);
+        $template->versions()->delete();
+        $template->delete();
+
+        $this->auditLogger->log(
+            eventType: 'notifications.template_deleted',
+            actor: $actor,
+            targetType: 'notification_template',
+            targetId: null,
+            metadata: ['code' => $code, 'channel' => $channel],
+        );
+
+        return redirect()
+            ->route('communications.templates')
+            ->with('status', "Deleted template [{$code}] ({$channel}).");
+    }
+
+    private function validateAndSaveTemplate(
+        Request $request,
+        User $actor,
+        ?NotificationTemplate $existing = null,
+    ): NotificationTemplate {
         $validated = $request->validate([
-            'code' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9_]+$/'],
+            'code' => $existing ? ['nullable', 'string', 'max:80'] : ['required', 'string', 'max:80', 'regex:/^[a-z0-9_]+$/'],
             'name' => ['required', 'string', 'max:150'],
             'category' => ['required', 'string', Rule::in(['membership', 'events', 'finance', 'security', 'general'])],
-            'channel' => ['required', 'string', Rule::in(['sms', 'email', 'in_app'])],
+            'channel' => $existing ? ['nullable', 'string', Rule::in(['sms', 'email', 'in_app'])] : ['required', 'string', Rule::in(['sms', 'email', 'in_app'])],
             'subject' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
             'required_variables_csv' => ['nullable', 'string', 'max:500'],
             'is_transactional' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
             'change_notes' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -106,23 +158,19 @@ class CommunicationsController extends Controller
             explode(',', (string) ($validated['required_variables_csv'] ?? ''))
         )));
 
-        $template = $this->templateService->saveTemplateVersion(
-            code: $validated['code'],
+        return $this->templateService->saveTemplateVersion(
+            code: $existing ? $existing->code : (string) $validated['code'],
             name: $validated['name'],
             category: $validated['category'],
-            channel: $validated['channel'],
+            channel: $existing ? $existing->channel : (string) $validated['channel'],
             body: $validated['body'],
             subject: $validated['subject'] ?: null,
             requiredVariables: $vars,
             isTransactional: $request->boolean('is_transactional', true),
-            isActive: true,
+            isActive: $request->boolean('is_active', true),
             changeNotes: $validated['change_notes'] ?: null,
             actor: $actor,
         );
-
-        return redirect()
-            ->route('communications.templates')
-            ->with('status', "Saved [{$template->code}] ({$template->channel}) version v{$template->currentVersion?->version_number}.");
     }
 
     public function sendTest(Request $request): RedirectResponse
@@ -195,6 +243,7 @@ class CommunicationsController extends Controller
 
         return view('portal.communications.campaigns', [
             'campaigns' => NotificationCampaign::query()->with('creator')->latest('id')->paginate(15),
+            'templates' => NotificationTemplate::query()->with('currentVersion')->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 

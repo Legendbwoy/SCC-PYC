@@ -9,6 +9,8 @@ use App\Models\User;
 use App\Modules\Notifications\Models\NotificationConsent;
 use App\Modules\Notifications\Models\NotificationPreference;
 use App\Modules\Notifications\Services\NotificationConsentService;
+use App\Support\Security\PycPermission;
+use App\Support\Security\PycRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +57,10 @@ class NotificationPreferenceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        abort_unless(
+            $user->hasRole(PycRole::SuperAdmin->value) || $user->can(PycPermission::NotificationsManageProviders->value),
+            403
+        );
 
         $this->consentService->updatePreferences(
             user: $user,

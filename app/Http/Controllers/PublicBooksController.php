@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Modules\Events\Services\LiturgicalCalendarService;
+use App\Support\Liturgical\CatholicBooksCatalog;
+use App\Support\Liturgical\ScriptureTextService;
+use App\Support\Shared\Models\SystemSetting;
+use App\Support\Shared\SystemSettingService;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class PublicBooksController extends Controller
+{
+    public function __construct(
+        private readonly LiturgicalCalendarService $liturgicalService,
+        private readonly ScriptureTextService $scriptureService,
+        private readonly SystemSettingService $settingService,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $now = CarbonImmutable::now('Africa/Accra');
+        $year = max(1970, min(2100, (int) $request->integer('year', $now->year)));
+        $month = max(1, min(12, (int) $request->integer('month', $now->month)));
+
+        $ordoDays = $this->liturgicalService->forMonth($year, $month);
+        $initialBook = $request->string('book')->trim()->toString() ?: 'Genesis';
+        $initialChapter = max(1, (int) $request->integer('chapter', 1));
+        $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter);
+
+        return view('books', [
+            'bibleGroups' => CatholicBooksCatalog::bibleBooks(),
+            'missalOrder' => CatholicBooksCatalog::romanMissalOrder(),
+            'girmGuide' => CatholicBooksCatalog::girmGuide(),
+            'ordoYear' => $year,
+            'ordoMonth' => $month,
+            'ordoMonthLabel' => CarbonImmutable::create($year, $month, 1)->format('F Y'),
+            'ordoDays' => $ordoDays,
+            'initialBook' => $initialBook,
+            'initialChapter' => $initialChapter,
+            'initialChapterData' => $initialChapterData,
+            'uploadedBooks' => $this->uploadedBooks(),
+        ]);
+    }
+
+    public function bibleChapter(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'book' => ['required', 'string', 'max:60'],
+            'chapter' => ['required', 'integer', 'min:1', 'max:150'],
+            'verses' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $data = $this->scriptureService->fetchChapter(
+            $validated['book'],
+            (int) $validated['chapter'],
+            $validated['verses'] ?? null,
+        );
+
+        return response()->json($data);
+    }
+
+    public function storeBook(Request $request): RedirectResponse
+    {
+        Gate::authorize('update', SystemSetting::class);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'category' => ['required', 'in:GIRM,Ordo,Roman Missal,Catholic Bible,Catechism,Hymnal & Youth'],
+            'description' => ['nullable', 'string', 'max:300'],
+            'book_file' => ['required', 'file', 'mimes:pdf,epub', 'max:25600'],
+        ]);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        /** @var UploadedFile $file */
+        $file = $request->file('book_file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+        $id = (string) Str::uuid();
+        $path = "catholic-books/{$id}.{$ext}";
+
+        Storage::disk('public')->putFileAs('catholic-books', $file, "{$id}.{$ext}");
+
+        $books = $this->uploadedBooks();
+        $books[$id] = [
+            'id' => $id,
+            'title' => trim($validated['title']),
+            'category' => $validated['category'],
+            'description' => trim((string) ($validated['description'] ?? '')),
+            'path' => $path,
+            'size_kb' => (int) ceil(($file->getSize() ?: 0) / 1024),
+            'uploaded_at' => now()->toIso8601String(),
+        ];
+
+        $this->settingService->set(
+            key: 'library.catholic_books',
+            value: json_encode($books, JSON_THROW_ON_ERROR),
+            group: 'library',
+            type: 'json',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('books')
+            ->with('status', "Added [{$validated['title']}] to the Catholic Books Library.");
+    }
+
+    public function destroyBook(Request $request): RedirectResponse
+    {
+        Gate::authorize('update', SystemSetting::class);
+
+        $validated = $request->validate([
+            'book_id' => ['required', 'string', 'max:64'],
+        ]);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $books = $this->uploadedBooks();
+        $id = $validated['book_id'];
+
+        if (isset($books[$id])) {
+            if (! empty($books[$id]['path'])) {
+                Storage::disk('public')->delete($books[$id]['path']);
+            }
+            unset($books[$id]);
+
+            $this->settingService->set(
+                key: 'library.catholic_books',
+                value: json_encode($books, JSON_THROW_ON_ERROR),
+                group: 'library',
+                type: 'json',
+                isPublic: true,
+                actor: $actor,
+            );
+        }
+
+        return redirect()
+            ->route('books')
+            ->with('status', 'Removed book from the Catholic Books Library.');
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function uploadedBooks(): array
+    {
+        $raw = (string) ($this->settingService->get('library.catholic_books') ?? '');
+        if ($raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+}

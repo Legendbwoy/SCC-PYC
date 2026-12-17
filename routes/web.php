@@ -25,7 +25,9 @@ use App\Http\Controllers\Portal\NotificationPreferenceController;
 use App\Http\Controllers\Portal\PaymentsPortalController;
 use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
+use App\Http\Controllers\PublicBooksController;
 use App\Http\Controllers\PublicGalleryController;
+use App\Http\Controllers\PublicReadingsController;
 use App\Http\Controllers\PublicRosaryAudioController;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Events\Services\LiturgicalCalendarService;
@@ -140,6 +142,9 @@ Route::get('/api/liturgical-calendar', static function (Request $request, Liturg
 })->name('liturgical-calendar.month');
 
 Route::get('/gallery', PublicGalleryController::class)->name('gallery');
+Route::get('/readings', PublicReadingsController::class)->name('readings');
+Route::get('/books', [PublicBooksController::class, 'index'])->name('books');
+Route::get('/api/books/bible', [PublicBooksController::class, 'bibleChapter'])->name('books.bible');
 Route::get('/prayers', static function () {
     return view('prayers', [
         'prayerCategories' => CatholicPrayersCatalog::categories(),
@@ -319,6 +324,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/', [CommunicationsController::class, 'index'])->name('index');
             Route::get('/templates', [CommunicationsController::class, 'templates'])->name('templates');
             Route::post('/templates', [CommunicationsController::class, 'storeTemplate'])->name('templates.store');
+            Route::put('/templates/{template}', [CommunicationsController::class, 'updateTemplate'])->name('templates.update');
+            Route::delete('/templates/{template}', [CommunicationsController::class, 'destroyTemplate'])->name('templates.destroy');
             Route::post('/test', [CommunicationsController::class, 'sendTest'])
                 ->middleware('throttle:notifications-test')
                 ->name('test');
@@ -356,6 +363,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::put('/rosary-studio/settings', [RosaryStudioController::class, 'updateSettings'])->name('rosary-studio.settings');
             Route::post('/rosary-studio/audio', [RosaryStudioController::class, 'storeAudio'])->name('rosary-studio.audio.store');
             Route::delete('/rosary-studio/audio', [RosaryStudioController::class, 'destroyAudio'])->name('rosary-studio.audio.destroy');
+
+            Route::post('/books', [PublicBooksController::class, 'storeBook'])->name('books.store');
+            Route::delete('/books', [PublicBooksController::class, 'destroyBook'])->name('books.destroy');
 
             Route::get('/media', [MediaGalleryController::class, 'index'])->name('media.index');
             Route::post('/media/gallery', [MediaGalleryController::class, 'storeGallery'])->name('media.gallery.store');

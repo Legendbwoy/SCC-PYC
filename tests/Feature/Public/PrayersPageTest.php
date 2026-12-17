@@ -53,5 +53,15 @@ class PrayersPageTest extends TestCase
         $this->getJson('/api/rosary/voices')
             ->assertOk()
             ->assertJsonStructure(['neuralEnabled', 'neuralVoices', 'studioEnabled', 'voices', 'parishVoices', 'parishRecordings']);
+
+        $this->get('/books')
+            ->assertOk()
+            ->assertSee('Catholic Books &amp; Liturgical Library', false)
+            ->assertSee('Roman Missal')
+            ->assertSee('Penitential Act (Confiteor)')
+            ->assertSee('Consecration &amp; Mystery of Faith', false)
+            ->assertSee('GIRM')
+            ->assertSee('Liturgical Ordo')
+            ->assertSee('Wisdom');
     }
 }

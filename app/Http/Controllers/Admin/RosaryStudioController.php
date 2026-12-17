@@ -83,14 +83,17 @@ class RosaryStudioController extends Controller
             'profile' => ['required', 'in:leader,response'],
             'lang' => ['required', 'in:en,la'],
             'prayer_key' => ['required', 'in:'.implode(',', $coreKeys)],
-            'audio_file' => ['required', 'file', 'mimes:mp3,wav,m4a,ogg,webm', 'max:10240'],
+            'audio_file' => ['required', 'file', 'mimetypes:audio/*,video/webm,application/ogg,video/mp4', 'max:10240'],
         ]);
 
         /** @var User $actor */
         $actor = $request->user();
         /** @var UploadedFile $file */
         $file = $request->file('audio_file');
-        $ext = strtolower($file->getClientOriginalExtension() ?: 'mp3');
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'webm');
+        if (! in_array($ext, ['mp3', 'wav', 'm4a', 'ogg', 'webm'], true)) {
+            $ext = 'webm';
+        }
         $path = "rosary-recordings/{$validated['profile']}/{$validated['lang']}/{$validated['prayer_key']}.{$ext}";
 
         $recordings = $this->parishRecordings();

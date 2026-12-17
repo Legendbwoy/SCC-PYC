@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Modules\Membership\Models\MemberAccount;
 use App\Support\Security\PycPermission;
 use App\Support\Security\PycRole;
+use App\Support\Shared\PublicStorage;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -139,7 +140,7 @@ class User extends Authenticatable
     public function avatarUrl(): ?string
     {
         if (! empty($this->avatar_path)) {
-            return asset('storage/'.ltrim($this->avatar_path, '/'));
+            return PublicStorage::url($this->avatar_path);
         }
 
         return null;

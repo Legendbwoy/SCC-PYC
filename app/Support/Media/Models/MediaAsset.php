@@ -6,6 +6,7 @@ namespace App\Support\Media\Models;
 
 use App\Models\User;
 use App\Modules\Events\Models\PycEvent;
+use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -43,7 +44,7 @@ class MediaAsset extends Model
             return (string) $this->external_url;
         }
 
-        return asset('storage/'.ltrim((string) $this->file_path, '/'));
+        return (string) PublicStorage::url((string) $this->file_path);
     }
 
     public function isExternalVideo(): bool

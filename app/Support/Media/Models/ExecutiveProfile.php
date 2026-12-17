@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Media\Models;
 
 use App\Models\User;
+use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -32,7 +33,7 @@ class ExecutiveProfile extends Model
     public function photoUrl(): ?string
     {
         if (! empty($this->photo_path)) {
-            return asset('storage/'.ltrim($this->photo_path, '/'));
+            return PublicStorage::url($this->photo_path);
         }
 
         return null;

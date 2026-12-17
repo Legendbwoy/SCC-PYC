@@ -281,7 +281,7 @@
                             @endif
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                            <a href="{{ asset('storage/'.$bk['path']) }}" target="_blank" rel="noopener" class="font-bold text-[#1E549F] hover:underline">
+                            <a href="{{ \App\Support\Shared\PublicStorage::url($bk['path']) }}" target="_blank" rel="noopener" class="font-bold text-[#1E549F] hover:underline">
                                 Open / Download ({{ $bk['size_kb'] ?? 0 }} KB) &rarr;
                             </a>
                             @auth

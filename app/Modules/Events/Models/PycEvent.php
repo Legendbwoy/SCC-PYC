@@ -7,6 +7,7 @@ namespace App\Modules\Events\Models;
 use App\Models\User;
 use App\Modules\Contributions\Models\ContributionCampaign;
 use App\Support\Media\Models\MediaAsset;
+use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -67,7 +68,7 @@ class PycEvent extends Model
     public function bannerUrl(): ?string
     {
         if (! empty($this->banner_image_path)) {
-            return asset('storage/'.ltrim($this->banner_image_path, '/'));
+            return PublicStorage::url($this->banner_image_path);
         }
 
         return null;

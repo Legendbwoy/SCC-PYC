@@ -9,6 +9,7 @@ use App\Modules\Events\Services\LiturgicalCalendarService;
 use App\Support\Liturgical\CatholicBooksCatalog;
 use App\Support\Liturgical\ScriptureTextService;
 use App\Support\Shared\Models\SystemSetting;
+use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -17,7 +18,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PublicBooksController extends Controller
@@ -90,7 +90,7 @@ class PublicBooksController extends Controller
         $id = (string) Str::uuid();
         $path = "catholic-books/{$id}.{$ext}";
 
-        Storage::disk('public')->putFileAs('catholic-books', $file, "{$id}.{$ext}");
+        PublicStorage::disk()->putFileAs('catholic-books', $file, "{$id}.{$ext}");
 
         $books = $this->uploadedBooks();
         $books[$id] = [
@@ -132,7 +132,7 @@ class PublicBooksController extends Controller
 
         if (isset($books[$id])) {
             if (! empty($books[$id]['path'])) {
-                Storage::disk('public')->delete($books[$id]['path']);
+                PublicStorage::disk()->delete($books[$id]['path']);
             }
             unset($books[$id]);
 

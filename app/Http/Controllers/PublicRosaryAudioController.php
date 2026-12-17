@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Serves uploaded church human Rosary recordings, free Edge Neural multi-voice
@@ -65,8 +65,8 @@ class PublicRosaryAudioController extends Controller
 
         if (is_array($parishDecoded)) {
             foreach ($parishDecoded as $slotKey => $rec) {
-                if (! empty($rec['path']) && Storage::disk('public')->exists($rec['path'])) {
-                    $parishMap[$slotKey] = asset('storage/'.$rec['path']);
+                if (! empty($rec['path']) && PublicStorage::disk()->exists($rec['path'])) {
+                    $parishMap[$slotKey] = PublicStorage::url($rec['path']);
                     if (($rec['profile'] ?? '') === 'leader') {
                         $hasLeader = true;
                     }
@@ -176,10 +176,10 @@ class PublicRosaryAudioController extends Controller
         $hash = sha1($voiceKey.'|'.$speed.'|'.$text);
         $relativePath = "rosary-audio/{$voiceMeta['provider_voice']}/{$hash}.mp3";
 
-        if (Storage::disk('public')->exists($relativePath)) {
+        if (PublicStorage::disk()->exists($relativePath)) {
             return response()->json([
                 'available' => true,
-                'url' => asset('storage/'.$relativePath),
+                'url' => PublicStorage::url($relativePath),
                 'cached' => true,
             ]);
         }
@@ -210,11 +210,11 @@ class PublicRosaryAudioController extends Controller
                 ]);
             }
 
-            Storage::disk('public')->put($relativePath, $response->body());
+            PublicStorage::disk()->put($relativePath, $response->body());
 
             return response()->json([
                 'available' => true,
-                'url' => asset('storage/'.$relativePath),
+                'url' => PublicStorage::url($relativePath),
                 'cached' => false,
             ]);
         } catch (\Throwable) {
@@ -232,15 +232,16 @@ class PublicRosaryAudioController extends Controller
         $hash = sha1("edge|{$edgeVoice}|{$rateStr}|{$text}");
         $relativePath = "rosary-audio/neural/{$edgeVoice}/{$hash}.mp3";
 
-        if (Storage::disk('public')->exists($relativePath)) {
-            return asset('storage/'.$relativePath);
+        if (PublicStorage::disk()->exists($relativePath)) {
+            return PublicStorage::url($relativePath);
         }
 
-        $fullPath = Storage::disk('public')->path($relativePath);
-        $dir = dirname($fullPath);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pyc_tts_');
+        if ($tmpFile === false) {
+            return null;
         }
+        $mp3Tmp = $tmpFile.'.mp3';
+        @unlink($tmpFile);
 
         try {
             $result = Process::timeout(15)->run([
@@ -253,13 +254,23 @@ class PublicRosaryAudioController extends Controller
                 '--text',
                 $text,
                 '--write-media',
-                $fullPath,
+                $mp3Tmp,
             ]);
 
-            if ($result->successful() && is_file($fullPath) && filesize($fullPath) > 0) {
-                return asset('storage/'.$relativePath);
+            if ($result->successful() && is_file($mp3Tmp) && filesize($mp3Tmp) > 0) {
+                $bytes = @file_get_contents($mp3Tmp);
+                @unlink($mp3Tmp);
+                if (is_string($bytes) && $bytes !== '') {
+                    PublicStorage::disk()->put($relativePath, $bytes);
+
+                    return PublicStorage::url($relativePath);
+                }
             }
         } catch (\Throwable) {
+        } finally {
+            if (is_file($mp3Tmp)) {
+                @unlink($mp3Tmp);
+            }
         }
 
         return null;

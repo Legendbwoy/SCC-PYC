@@ -10,13 +10,13 @@ use App\Models\User;
 use App\Support\Liturgical\CatholicPrayersCatalog;
 use App\Support\Shared\Models\SystemSetting;
 use App\Support\Shared\Money;
+use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 
 class SystemSettingController extends Controller
 {
@@ -129,10 +129,10 @@ class SystemSettingController extends Controller
         $recordings = $this->parishRecordings();
         $slotKey = "{$validated['profile']}:{$validated['lang']}:{$validated['prayer_key']}";
         if (! empty($recordings[$slotKey]['path']) && $recordings[$slotKey]['path'] !== $path) {
-            Storage::disk('public')->delete($recordings[$slotKey]['path']);
+            PublicStorage::disk()->delete($recordings[$slotKey]['path']);
         }
 
-        Storage::disk('public')->putFileAs(
+        PublicStorage::disk()->putFileAs(
             dirname($path),
             $file,
             basename($path),
@@ -174,7 +174,7 @@ class SystemSettingController extends Controller
         $slotKey = $validated['slot_key'];
 
         if (isset($recordings[$slotKey]['path'])) {
-            Storage::disk('public')->delete($recordings[$slotKey]['path']);
+            PublicStorage::disk()->delete($recordings[$slotKey]['path']);
             unset($recordings[$slotKey]);
 
             $this->settingService->set(

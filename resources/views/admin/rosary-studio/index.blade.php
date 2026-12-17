@@ -517,7 +517,7 @@
                                     <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
                                 </form>
                             </div>
-                            <audio controls preload="none" src="{{ asset('storage/'.$rec['path']) }}" class="w-full h-8"></audio>
+                            <audio controls preload="none" src="{{ \App\Support\Shared\PublicStorage::url($rec['path']) }}" class="w-full h-8"></audio>
                         </div>
                     @endforeach
                 </div>

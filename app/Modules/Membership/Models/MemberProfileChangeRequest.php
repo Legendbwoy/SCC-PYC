@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Membership\Models;
 
 use App\Models\User;
+use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -37,7 +38,7 @@ class MemberProfileChangeRequest extends Model
     {
         $path = $this->proposed_payload['proposed_photo_path'] ?? null;
         if (is_string($path) && $path !== '') {
-            return asset('storage/'.ltrim($path, '/'));
+            return PublicStorage::url($path);
         }
 
         return null;

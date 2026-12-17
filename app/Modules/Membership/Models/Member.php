@@ -7,6 +7,7 @@ namespace App\Modules\Membership\Models;
 use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\Receipt;
+use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -102,7 +103,7 @@ class Member extends Model
     public function photoUrl(): ?string
     {
         if (! empty($this->photo_path)) {
-            return asset('storage/'.ltrim($this->photo_path, '/'));
+            return PublicStorage::url($this->photo_path);
         }
 
         return null;

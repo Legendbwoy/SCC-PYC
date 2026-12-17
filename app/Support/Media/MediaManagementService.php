@@ -10,6 +10,7 @@ use App\Modules\Membership\Models\Member;
 use App\Support\Audit\AuditLogger;
 use App\Support\Media\Models\ExecutiveProfile;
 use App\Support\Media\Models\MediaAsset;
+use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -489,7 +490,7 @@ class MediaManagementService
 
         if (isset($videoExtMap[$mime])) {
             $filename = Str::uuid()->toString().'.'.$videoExtMap[$mime];
-            $stored = $file->storeAs(trim($directory, '/'), $filename, 'public');
+            $stored = $file->storeAs(trim($directory, '/'), $filename, PublicStorage::diskName());
 
             return $stored !== false ? $stored : null;
         }
@@ -521,15 +522,19 @@ class MediaManagementService
         };
 
         $filename = Str::uuid()->toString().'.'.$ext;
-        $stored = $file->storeAs(trim($directory, '/'), $filename, 'public');
+        $stored = $file->storeAs(trim($directory, '/'), $filename, PublicStorage::diskName());
 
         return $stored !== false ? $stored : null;
     }
 
-    private function deleteStoredFile(string $path, string $disk = 'public'): void
+    private function deleteStoredFile(string $path, ?string $disk = null): void
     {
-        if ($path !== '' && Storage::disk($disk)->exists($path)) {
-            Storage::disk($disk)->delete($path);
+        $resolvedDisk = ($disk === null || $disk === '' || $disk === 'public')
+            ? PublicStorage::diskName()
+            : $disk;
+
+        if ($path !== '' && Storage::disk($resolvedDisk)->exists($path)) {
+            Storage::disk($resolvedDisk)->delete($path);
         }
     }
 }

@@ -9,7 +9,6 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Shared\Models\SystemSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 
 class SystemSettingService
 {
@@ -120,16 +119,16 @@ class SystemSettingService
             'currency' => (string) $this->get('organization.currency', config('pyc.organization.currency', 'GHS')),
             'timezone' => (string) $this->get('organization.timezone', config('pyc.organization.timezone', 'Africa/Accra')),
             'logo_path' => $logoPath,
-            'logo_url' => $logoPath !== '' ? asset('storage/'.ltrim($logoPath, '/')) : $defaultLogoUrl,
+            'logo_url' => $logoPath !== '' ? PublicStorage::url($logoPath) : $defaultLogoUrl,
             'logo_data_uri' => $this->resolveLogoDataUri($logoPath),
             'favicon_path' => $faviconPath,
-            'favicon_url' => $faviconPath !== '' ? asset('storage/'.ltrim($faviconPath, '/')) : $defaultLogoUrl,
+            'favicon_url' => $faviconPath !== '' ? PublicStorage::url($faviconPath) : $defaultLogoUrl,
             'hero_image_path' => $heroPath,
-            'hero_image_url' => $heroPath !== '' ? asset('storage/'.ltrim($heroPath, '/')) : null,
+            'hero_image_url' => $heroPath !== '' ? PublicStorage::url($heroPath) : null,
             'login_bg_path' => $loginBgPath,
-            'login_bg_url' => $loginBgPath !== '' ? asset('storage/'.ltrim($loginBgPath, '/')) : null,
+            'login_bg_url' => $loginBgPath !== '' ? PublicStorage::url($loginBgPath) : null,
             'default_event_banner_path' => $defaultEventBannerPath,
-            'default_event_banner_url' => $defaultEventBannerPath !== '' ? asset('storage/'.ltrim($defaultEventBannerPath, '/')) : null,
+            'default_event_banner_url' => $defaultEventBannerPath !== '' ? PublicStorage::url($defaultEventBannerPath) : null,
         ];
     }
 
@@ -147,15 +146,12 @@ class SystemSettingService
 
         if ($cleanPath !== '' && ! str_contains($cleanPath, '..')) {
             try {
-                if (Storage::disk('public')->exists($cleanPath)) {
-                    $fullPath = Storage::disk('public')->path($cleanPath);
-                    $imageInfo = @getimagesize($fullPath);
+                if (PublicStorage::disk()->exists($cleanPath)) {
+                    $bytes = PublicStorage::disk()->get($cleanPath);
+                    $imageInfo = is_string($bytes) && $bytes !== '' ? @getimagesizefromstring($bytes) : false;
 
                     if (is_array($imageInfo) && in_array($imageInfo['mime'] ?? '', $allowedMimes, true)) {
-                        $bytes = @file_get_contents($fullPath);
-                        if (is_string($bytes) && $bytes !== '') {
-                            return 'data:'.$imageInfo['mime'].';base64,'.base64_encode($bytes);
-                        }
+                        return 'data:'.$imageInfo['mime'].';base64,'.base64_encode($bytes);
                     }
                 }
             } catch (\Throwable) {

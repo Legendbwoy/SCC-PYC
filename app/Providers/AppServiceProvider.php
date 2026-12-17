@@ -24,6 +24,7 @@ use App\Modules\Notifications\Contracts\EmailProviderInterface;
 use App\Modules\Notifications\Contracts\SmsGatewayInterface;
 use App\Modules\Notifications\Providers\Email\SmtpEmailProvider;
 use App\Modules\Notifications\Providers\Sms\GenericHttpSmsGateway;
+use App\Modules\Notifications\Services\NotificationGatewayConfigService;
 use App\Modules\Payments\Contracts\PaymentGatewayInterface;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Policies\PaymentPolicy;
@@ -86,6 +87,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
 
         Event::subscribe(SecurityEventSubscriber::class);
+
+        $this->app->make(NotificationGatewayConfigService::class)->applyRuntimeConfig();
 
         View::composer('*', static function ($view): void {
             $view->with('pycBranding', app(SystemSettingService::class)->branding());

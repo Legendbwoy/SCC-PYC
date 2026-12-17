@@ -344,6 +344,12 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/test', [CommunicationsController::class, 'sendTest'])
                 ->middleware('throttle:notifications-test')
                 ->name('test');
+            Route::post('/gateway/sms', [CommunicationsController::class, 'updateSmsGateway'])
+                ->name('gateway.sms');
+            Route::post('/gateway/email', [CommunicationsController::class, 'updateEmailGateway'])
+                ->name('gateway.email');
+            Route::post('/gateway/paystack', [CommunicationsController::class, 'updatePaystackGateway'])
+                ->name('gateway.paystack');
             Route::get('/deliveries', [CommunicationsController::class, 'deliveries'])->name('deliveries');
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');

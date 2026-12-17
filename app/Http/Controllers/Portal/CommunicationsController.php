@@ -10,6 +10,7 @@ use App\Modules\Notifications\Models\NotificationCampaign;
 use App\Modules\Notifications\Models\NotificationDelivery;
 use App\Modules\Notifications\Models\NotificationTemplate;
 use App\Modules\Notifications\Services\GsmSegmentEstimator;
+use App\Modules\Notifications\Services\NotificationGatewayConfigService;
 use App\Modules\Notifications\Services\NotificationOrchestrator;
 use App\Modules\Notifications\Services\NotificationTemplateService;
 use App\Support\Audit\AuditLogger;
@@ -26,6 +27,7 @@ class CommunicationsController extends Controller
     public function __construct(
         private readonly NotificationTemplateService $templateService,
         private readonly NotificationOrchestrator $orchestrator,
+        private readonly NotificationGatewayConfigService $gatewayConfigService,
         private readonly GsmSegmentEstimator $gsmEstimator,
         private readonly AuditLogger $auditLogger,
     ) {}
@@ -63,6 +65,7 @@ class CommunicationsController extends Controller
             'templateCount' => NotificationTemplate::query()->where('is_active', true)->count(),
             'recentDeliveries' => $recentDeliveries,
             'smsEndpointConfigured' => trim((string) config('notifications.sms.generic_http.endpoint', '')) !== '',
+            'gatewayConfig' => $this->gatewayConfigService->currentConfig(),
         ]);
     }
 
@@ -200,6 +203,137 @@ class CommunicationsController extends Controller
         return redirect()
             ->route('communications.index')
             ->with('status', "Test {$validated['channel']} notification (#{$delivery->id}) processed with status: {$delivery->status}.");
+    }
+
+    public function updateSmsGateway(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsManageProviders->value), 403);
+
+        $validated = $request->validate([
+            'sms_enabled' => ['nullable', 'boolean'],
+            'sms_endpoint' => ['nullable', 'url', 'max:500'],
+            'sms_method' => ['required', 'string', Rule::in(['POST', 'GET', 'PUT'])],
+            'sms_auth_type' => ['required', 'string', Rule::in(['bearer', 'api_key_header', 'basic', 'custom_header', 'none'])],
+            'sms_api_token' => ['nullable', 'string', 'max:500'],
+            'sms_auth_header_name' => ['nullable', 'string', 'max:80'],
+            'sms_basic_username' => ['nullable', 'string', 'max:120'],
+            'sms_basic_password' => ['nullable', 'string', 'max:255'],
+            'sms_sender_id' => ['required', 'string', 'max:20'],
+            'sms_encoding' => ['required', 'string', Rule::in(['json', 'form'])],
+            'sms_recipient_field' => ['required', 'string', 'max:40'],
+            'sms_message_field' => ['required', 'string', 'max:40'],
+            'sms_sender_field' => ['nullable', 'string', 'max:40'],
+            'clear_sms_api_token' => ['nullable', 'boolean'],
+            'clear_sms_basic_password' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['sms_enabled'] = $request->boolean('sms_enabled');
+        $validated['clear_sms_api_token'] = $request->boolean('clear_sms_api_token');
+        $validated['clear_sms_basic_password'] = $request->boolean('clear_sms_basic_password');
+
+        $this->gatewayConfigService->saveSmsConfig($validated, $actor);
+
+        $this->auditLogger->log(
+            eventType: 'notifications.sms_gateway_updated',
+            actor: $actor,
+            targetType: 'system_setting',
+            targetId: null,
+            metadata: [
+                'sms_enabled' => $validated['sms_enabled'],
+                'sms_endpoint' => $validated['sms_endpoint'] ?? '',
+                'sms_auth_type' => $validated['sms_auth_type'],
+                'sms_sender_id' => $validated['sms_sender_id'],
+            ],
+        );
+
+        return redirect()
+            ->route('communications.index')
+            ->with('status', 'SMS API gateway configuration updated and applied.');
+    }
+
+    public function updateEmailGateway(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsManageProviders->value), 403);
+
+        $validated = $request->validate([
+            'email_enabled' => ['nullable', 'boolean'],
+            'mail_mailer' => ['required', 'string', Rule::in(['smtp', 'log', 'array'])],
+            'mail_host' => ['nullable', 'string', 'max:190'],
+            'mail_port' => ['required', 'integer', 'min:1', 'max:65535'],
+            'mail_scheme' => ['nullable', 'string', Rule::in(['smtp', 'smtps'])],
+            'mail_username' => ['nullable', 'string', 'max:190'],
+            'mail_password' => ['nullable', 'string', 'max:255'],
+            'mail_from_address' => ['required', 'email', 'max:190'],
+            'mail_from_name' => ['required', 'string', 'max:120'],
+            'mail_reply_to' => ['nullable', 'email', 'max:190'],
+            'clear_mail_password' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['email_enabled'] = $request->boolean('email_enabled');
+        $validated['clear_mail_password'] = $request->boolean('clear_mail_password');
+
+        $this->gatewayConfigService->saveEmailConfig($validated, $actor);
+
+        $this->auditLogger->log(
+            eventType: 'notifications.email_gateway_updated',
+            actor: $actor,
+            targetType: 'system_setting',
+            targetId: null,
+            metadata: [
+                'email_enabled' => $validated['email_enabled'],
+                'mail_mailer' => $validated['mail_mailer'],
+                'mail_host' => $validated['mail_host'] ?? '',
+                'mail_port' => $validated['mail_port'],
+                'mail_from_address' => $validated['mail_from_address'],
+            ],
+        );
+
+        return redirect()
+            ->route('communications.index')
+            ->with('status', 'Email SMTP configuration updated and applied.');
+    }
+
+    public function updatePaystackGateway(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::SettingsManage->value), 403);
+
+        $validated = $request->validate([
+            'paystack_enabled' => ['nullable', 'boolean'],
+            'paystack_public_key' => ['nullable', 'string', 'max:190'],
+            'paystack_secret_key' => ['nullable', 'string', 'max:255'],
+            'paystack_webhook_secret' => ['nullable', 'string', 'max:255'],
+            'paystack_base_url' => ['required', 'url', 'max:255'],
+            'clear_paystack_secret_key' => ['nullable', 'boolean'],
+            'clear_paystack_webhook_secret' => ['nullable', 'boolean'],
+        ]);
+
+        $validated['paystack_enabled'] = $request->boolean('paystack_enabled');
+        $validated['clear_paystack_secret_key'] = $request->boolean('clear_paystack_secret_key');
+        $validated['clear_paystack_webhook_secret'] = $request->boolean('clear_paystack_webhook_secret');
+
+        $this->gatewayConfigService->savePaystackConfig($validated, $actor);
+
+        $this->auditLogger->log(
+            eventType: 'payments.paystack_gateway_updated',
+            actor: $actor,
+            targetType: 'system_setting',
+            targetId: null,
+            metadata: [
+                'paystack_enabled' => $validated['paystack_enabled'],
+                'paystack_base_url' => $validated['paystack_base_url'],
+                'has_public_key' => ! empty($validated['paystack_public_key']),
+            ],
+        );
+
+        return redirect()
+            ->route('communications.index')
+            ->with('status', 'Paystack payment gateway configuration updated and applied.');
     }
 
     public function deliveries(Request $request): View

@@ -18,6 +18,7 @@ use App\Http\Controllers\Portal\DashboardController;
 use App\Http\Controllers\Portal\EventsPortalController;
 use App\Http\Controllers\Portal\ExpensesPortalController;
 use App\Http\Controllers\Portal\GoogleSyncController;
+use App\Http\Controllers\Portal\LiturgicalRosterController;
 use App\Http\Controllers\Portal\MemberSelfServiceController;
 use App\Http\Controllers\Portal\MembershipController;
 use App\Http\Controllers\Portal\ModuleOverviewController;
@@ -185,6 +186,20 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('profile.notifications.update');
         Route::post('/profile/notifications/mark-all-read', [NotificationPreferenceController::class, 'markAllRead'])
             ->name('profile.notifications.mark-all-read');
+
+        // Youth Bible Study Reflection Notes (Admin / Chaplain)
+        Route::post('/readings/reflection', [PublicReadingsController::class, 'saveReflection'])
+            ->name('readings.reflection.save');
+
+        // Liturgical Duty & Ministry Roster
+        Route::get('/roster', [LiturgicalRosterController::class, 'index'])
+            ->name('roster.index');
+        Route::post('/roster', [LiturgicalRosterController::class, 'store'])
+            ->name('roster.store');
+        Route::post('/roster/{duty}/notify', [LiturgicalRosterController::class, 'notify'])
+            ->name('roster.notify');
+        Route::delete('/roster/{duty}', [LiturgicalRosterController::class, 'destroy'])
+            ->name('roster.destroy');
 
         // Member Portal Self-Service Routes (Sprint 3, 5 & 7)
         Route::prefix('my')->name('member.')->group(function (): void {

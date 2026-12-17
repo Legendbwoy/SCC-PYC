@@ -477,7 +477,72 @@
                         </a>
                     @endcan
 
-                    @can('audit_logs.view')
+                    <!-- Telemetry Charts: 6-Month Financial Trend & Event Attendance -->
+    @if(!empty($paymentTrend['labels']))
+        @php
+            $maxVal = max(1, max(array_merge($paymentTrend['payments'] ?? [0], $paymentTrend['dues'] ?? [0], $paymentTrend['expenses'] ?? [0])));
+        @endphp
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 pyc-card p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">6-Month Financial Telemetry</h2>
+                        <p class="text-xs text-slate-500">Collected Receipts vs. Monthly Dues Target &amp; Posted Expenses (GHS)</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[10px] font-bold">
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#0F2D59]"></span>Receipts</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#F5C542]"></span>Dues</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Expenses</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-6 gap-2 items-end h-40 pt-4 border-b border-slate-100 pb-2">
+                    @foreach($paymentTrend['labels'] as $idx => $lbl)
+                        @php
+                            $pH = max(4, (int) round((($paymentTrend['payments'][$idx] ?? 0) / $maxVal) * 115));
+                            $dH = max(4, (int) round((($paymentTrend['dues'][$idx] ?? 0) / $maxVal) * 115));
+                            $eH = max(4, (int) round((($paymentTrend['expenses'][$idx] ?? 0) / $maxVal) * 115));
+                        @endphp
+                        <div class="flex flex-col items-center gap-1.5">
+                            <div class="flex items-end gap-1 h-28">
+                                <div class="w-2.5 rounded-t bg-[#0F2D59]" style="height: {{ $pH }}px" title="Receipts: GHS {{ $paymentTrend['payments'][$idx] ?? 0 }}"></div>
+                                <div class="w-2.5 rounded-t bg-[#F5C542]" style="height: {{ $dH }}px" title="Dues: GHS {{ $paymentTrend['dues'][$idx] ?? 0 }}"></div>
+                                <div class="w-2.5 rounded-t bg-rose-500" style="height: {{ $eH }}px" title="Expenses: GHS {{ $paymentTrend['expenses'][$idx] ?? 0 }}"></div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500">{{ $lbl }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 pyc-card p-6 space-y-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Event Attendance Turnout</h2>
+                    <p class="text-xs text-slate-500">Checked-in attendees vs. total registrations across recent events</p>
+                </div>
+                <div class="space-y-3">
+                    @forelse(($eventAttendanceStats ?? []) as $evStat)
+                        @php
+                            $pct = $evStat['registered'] > 0 ? min(100, (int) round(($evStat['attended'] / $evStat['registered']) * 100)) : 0;
+                        @endphp
+                        <div class="space-y-1 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-800 truncate">{{ $evStat['title'] }} ({{ $evStat['date'] }})</span>
+                                <span class="font-mono font-bold text-[#1E549F] shrink-0">{{ $evStat['attended'] }} / {{ $evStat['registered'] }} ({{ $pct }}%)</span>
+                            </div>
+                            <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-[#0F2D59] to-emerald-500" style="width: {{ $pct }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-400 py-6 text-center">No event attendance records yet.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @can('audit_logs.view')
                         <a href="{{ route('admin.audit-logs.index') }}" class="btn-pyc-outline w-full justify-start px-4 py-2.5 text-xs">
                             <span>Inspect System Audit Trail</span>
                         </a>
@@ -605,6 +670,71 @@
     @endcan
 
     <!-- Recent Append-Only Audit Trail (ONLY Super Administrator & Auditor) -->
+    <!-- Telemetry Charts: 6-Month Financial Trend & Event Attendance -->
+    @if(!empty($paymentTrend['labels']))
+        @php
+            $maxVal = max(1, max(array_merge($paymentTrend['payments'] ?? [0], $paymentTrend['dues'] ?? [0], $paymentTrend['expenses'] ?? [0])));
+        @endphp
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 pyc-card p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">6-Month Financial Telemetry</h2>
+                        <p class="text-xs text-slate-500">Collected Receipts vs. Monthly Dues Target &amp; Posted Expenses (GHS)</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[10px] font-bold">
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#0F2D59]"></span>Receipts</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[#F5C542]"></span>Dues</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>Expenses</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-6 gap-2 items-end h-40 pt-4 border-b border-slate-100 pb-2">
+                    @foreach($paymentTrend['labels'] as $idx => $lbl)
+                        @php
+                            $pH = max(4, (int) round((($paymentTrend['payments'][$idx] ?? 0) / $maxVal) * 115));
+                            $dH = max(4, (int) round((($paymentTrend['dues'][$idx] ?? 0) / $maxVal) * 115));
+                            $eH = max(4, (int) round((($paymentTrend['expenses'][$idx] ?? 0) / $maxVal) * 115));
+                        @endphp
+                        <div class="flex flex-col items-center gap-1.5">
+                            <div class="flex items-end gap-1 h-28">
+                                <div class="w-2.5 rounded-t bg-[#0F2D59]" style="height: {{ $pH }}px" title="Receipts: GHS {{ $paymentTrend['payments'][$idx] ?? 0 }}"></div>
+                                <div class="w-2.5 rounded-t bg-[#F5C542]" style="height: {{ $dH }}px" title="Dues: GHS {{ $paymentTrend['dues'][$idx] ?? 0 }}"></div>
+                                <div class="w-2.5 rounded-t bg-rose-500" style="height: {{ $eH }}px" title="Expenses: GHS {{ $paymentTrend['expenses'][$idx] ?? 0 }}"></div>
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500">{{ $lbl }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 pyc-card p-6 space-y-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Event Attendance Turnout</h2>
+                    <p class="text-xs text-slate-500">Checked-in attendees vs. total registrations across recent events</p>
+                </div>
+                <div class="space-y-3">
+                    @forelse(($eventAttendanceStats ?? []) as $evStat)
+                        @php
+                            $pct = $evStat['registered'] > 0 ? min(100, (int) round(($evStat['attended'] / $evStat['registered']) * 100)) : 0;
+                        @endphp
+                        <div class="space-y-1 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-slate-800 truncate">{{ $evStat['title'] }} ({{ $evStat['date'] }})</span>
+                                <span class="font-mono font-bold text-[#1E549F] shrink-0">{{ $evStat['attended'] }} / {{ $evStat['registered'] }} ({{ $pct }}%)</span>
+                            </div>
+                            <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-gradient-to-r from-[#0F2D59] to-emerald-500" style="width: {{ $pct }}%"></div>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-400 py-6 text-center">No event attendance records yet.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    @endif
+
     @can('audit_logs.view')
         <div class="pyc-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">

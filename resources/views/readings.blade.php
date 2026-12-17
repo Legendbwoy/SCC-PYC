@@ -138,6 +138,52 @@
             @endforelse
         </section>
 
+        <!-- Youth Bible Study & Reflection Guide -->
+        <section class="pyc-card p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Youth Fellowship &amp; Bible Study</p>
+                    <h2 class="text-lg font-extrabold text-[#0B2545]">Reflection &amp; Discussion Questions</h2>
+                </div>
+                @if(session('status'))
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">{{ session('status') }}</span>
+                @endif
+            </div>
+
+            @if(!empty($reflectionNote))
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-4 space-y-1">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Chaplain / Youth Reflection Note</p>
+                    <p class="text-xs sm:text-sm leading-relaxed text-slate-800 whitespace-pre-line">{{ $reflectionNote }}</p>
+                </div>
+            @endif
+
+            <div class="space-y-2">
+                <p class="text-xs font-extrabold text-[#0B2545]">Small-Group Discussion Prompts</p>
+                <ol class="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-700">
+                    @foreach(($studyPrompts ?? []) as $prompt)
+                        <li>{{ $prompt }}</li>
+                    @endforeach
+                </ol>
+            </div>
+
+            @auth
+                @if(auth()->user()->can('notifications.send') || auth()->user()->can('settings.manage'))
+                    <details class="pt-2 border-t border-slate-100">
+                        <summary class="cursor-pointer text-xs font-bold text-[#1E549F] hover:underline">
+                            + Add or Edit Reflection Note for {{ $date->format('M j, Y') }}
+                        </summary>
+                        <form method="POST" action="{{ route('readings.reflection.save') }}" class="mt-3 space-y-3">
+                            @csrf
+                            <input type="hidden" name="date" value="{{ $date->format('Y-m-d') }}">
+                            <textarea name="reflection_note" rows="3" placeholder="Write a youth reflection or Bible study guide for today's readings..."
+                                      class="pyc-input text-xs w-full">{{ $reflectionNote }}</textarea>
+                            <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Save Reflection</button>
+                        </form>
+                    </details>
+                @endif
+            @endauth
+        </section>
+
         @if($dayEvents->isNotEmpty())
             <section class="pyc-card p-6 space-y-3">
                 <h2 class="text-base font-extrabold text-[#0B2545]">Church Activities &amp; Celebrations on {{ $date->format('M j, Y') }}</h2>

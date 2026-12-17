@@ -183,6 +183,32 @@ class DashboardController extends Controller
             $trendDues[] = round($monthDuesPesewas / 100, 2);
         }
 
+        $trendExpenses = [];
+        foreach (range(5, 0) as $monthsAgo) {
+            $cursor = now()->startOfMonth()->subMonths($monthsAgo);
+            $monthExpPesewas = (int) Expense::query()
+                ->where('status', 'posted')
+                ->whereBetween('expense_date', [$cursor->toDateString(), $cursor->copy()->endOfMonth()->toDateString()])
+                ->sum('amount_pesewas');
+            $trendExpenses[] = round($monthExpPesewas / 100, 2);
+        }
+
+        $eventAttendanceStats = PycEvent::query()
+            ->withCount([
+                'registrations as registered_count' => static fn ($q) => $q->whereIn('status', ['registered', 'attended']),
+                'registrations as attended_count' => static fn ($q) => $q->where('status', 'attended'),
+            ])
+            ->where('status', '!=', 'cancelled')
+            ->orderByDesc('starts_at')
+            ->limit(4)
+            ->get()
+            ->map(static fn (PycEvent $ev): array => [
+                'title' => $ev->title,
+                'registered' => (int) $ev->registered_count,
+                'attended' => (int) $ev->attended_count,
+                'date' => $ev->starts_at->timezone('Africa/Accra')->format('M d'),
+            ])->values()->all();
+
         $upcomingEvents = (clone $upcomingEventsQuery)->limit(3)->get();
 
         return view('portal.executive-dashboard', [
@@ -211,7 +237,9 @@ class DashboardController extends Controller
                 'labels' => $trendLabels,
                 'payments' => $trendPayments,
                 'dues' => $trendDues,
+                'expenses' => $trendExpenses,
             ],
+            'eventAttendanceStats' => $eventAttendanceStats,
             'recentAuditLogs' => $recentAuditLogs,
         ]);
     }

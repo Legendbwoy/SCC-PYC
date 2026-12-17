@@ -1053,5 +1053,6 @@
             <span>Executives</span>
         </a>
     </nav>
+    <x-pyc-command-palette />
 </body>
 </html>

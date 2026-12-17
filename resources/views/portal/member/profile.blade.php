@@ -69,6 +69,16 @@
                         </div>
                     </div>
 
+                    <div class="rounded-xl bg-white p-3 flex items-center gap-3.5 text-slate-900">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data={{ urlencode($member->member_number) }}"
+                             alt="Member QR ID"
+                             class="h-20 w-20 rounded-lg border border-slate-200 shrink-0">
+                        <div class="text-[11px] space-y-0.5">
+                            <p class="font-extrabold text-[#0B2545]">Digital CYC Check-In QR</p>
+                            <p class="text-slate-500 leading-snug">Present this QR code at CYC events or general meetings for instant attendance check-in.</p>
+                        </div>
+                    </div>
+
                     <dl class="space-y-2 text-xs border-t border-white/15 pt-4">
                         <div class="flex justify-between gap-2">
                             <dt class="text-sky-200/80">Official Name</dt>

@@ -183,6 +183,13 @@
                 @endcan
             @endif
 
+            <!-- Liturgical Duty & Ministry Roster -->
+            <a href="{{ route('roster.index') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('roster.*') ? $navActive : $navIdle }}">
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+                <span>Liturgical Roster</span>
+            </a>
+
             <!-- Notifications & Preferences -->
             <a href="{{ route('profile.notifications') }}"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('profile.notifications*') ? $navActive : $navIdle }}">
@@ -313,6 +320,13 @@
                         </form>
                     @endcan
                     <button type="button"
+                            onclick="window.pycOpenCommandPalette()"
+                            class="hidden sm:inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-xs text-sky-100 transition cursor-pointer"
+                            title="Quick Command Search (Ctrl+K)">
+                        <span>Quick Jump</span>
+                        <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-[#F5C542]">Ctrl+K</kbd>
+                    </button>
+                    <button type="button"
                             onclick="window.pycToggleTheme()"
                             class="rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-[#F5C542] transition cursor-pointer"
                             title="Toggle Light / Dark Mode"
@@ -416,6 +430,13 @@
                     <span class="hidden md:inline text-sm font-extrabold text-slate-900">
                         Welcome back, {{ explode(' ', trim((string) $authUser->name))[0] ?? $authUser->name }}!
                     </span>
+                    <button type="button"
+                            onclick="window.pycOpenCommandPalette()"
+                            class="hidden sm:inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-xs text-sky-100 transition cursor-pointer"
+                            title="Quick Command Search (Ctrl+K)">
+                        <span>Quick Jump</span>
+                        <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-[#F5C542]">Ctrl+K</kbd>
+                    </button>
                     <button type="button"
                             onclick="window.pycToggleTheme()"
                             class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
@@ -653,5 +674,6 @@
         window.__pycFlash = { icon: 'error', message: @json($errors->first()) };
     </script>
 @endif
+    <x-pyc-command-palette />
 </body>
 </html>

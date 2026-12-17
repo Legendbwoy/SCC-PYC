@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Shared\PublicStorage;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -30,14 +31,27 @@ class ApplySecurityHeaders
             $response->headers->remove($fingerprintHeader);
         }
 
+        $storageOrigin = '';
+        $diskUrl = (string) config('filesystems.disks.'.PublicStorage::diskName().'.url', '');
+        if ($diskUrl !== '') {
+            $parsed = parse_url($diskUrl);
+            if (! empty($parsed['scheme']) && ! empty($parsed['host'])) {
+                $storageOrigin = $parsed['scheme'].'://'.$parsed['host']
+                    .(! empty($parsed['port']) ? ':'.$parsed['port'] : '');
+            }
+        }
+
+        $storageSrc = trim($storageOrigin.' https://*.laravel.cloud https://*.r2.dev');
+
         $csp = implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'unsafe-inline' https://js.paystack.co",
             "style-src 'self' 'unsafe-inline' https://fonts.bunny.net https://fonts.googleapis.com",
             "font-src 'self' data: https://fonts.bunny.net https://fonts.gstatic.com",
-            "img-src 'self' data: blob:",
-            "frame-src 'self' https://checkout.paystack.com https://standard.paystack.co",
-            "connect-src 'self' https://api.paystack.co",
+            "img-src 'self' data: blob: https://api.qrserver.com {$storageSrc}",
+            "media-src 'self' data: blob: {$storageSrc}",
+            "frame-src 'self' https://checkout.paystack.com https://standard.paystack.co {$storageSrc}",
+            "connect-src 'self' https://api.paystack.co {$storageSrc}",
             "frame-ancestors 'self'",
             "base-uri 'self'",
             "form-action 'self' https://checkout.paystack.com https://standard.paystack.co",

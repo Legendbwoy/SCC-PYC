@@ -508,8 +508,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-3">
                     @forelse($upcomingEvents->take(3) as $ev)
+                        @php
+                            $evPayload = [
+                                'title' => $ev->title,
+                                'date' => $ev->starts_at->timezone('Africa/Accra')->format('D, M j, Y • g:i A'),
+                                'venue' => $ev->venue,
+                                'description' => trim((string) ($ev->description ?? '')),
+                                'banner' => $ev->bannerUrl() ?: ($pycBranding['default_event_banner_url'] ?? ''),
+                            ];
+                        @endphp
                         <div class="pyc-card-interactive p-3.5 flex flex-col justify-between space-y-2.5">
                             <div class="space-y-2">
+                                <x-pyc-event-banner :src="$ev->bannerUrl()" :alt="$ev->title" class="h-28 w-full rounded-xl" />
                                 <div class="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-100 px-2.5 py-1 text-[11px] font-bold text-[#0F2D59]">
                                     <svg class="h-3.5 w-3.5 text-[#1E549F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
                                     <span>{{ $ev->starts_at->timezone('Africa/Accra')->format('M d') }}</span>
@@ -520,10 +530,11 @@
                                     <span class="truncate">{{ $ev->venue }}</span>
                                 </p>
                             </div>
-                            <a href="{{ auth()->check() ? route('member.events') : route('login') }}"
-                               class="text-[11px] font-bold text-[#1E549F] hover:underline">
+                            <button type="button"
+                                    onclick='pycOpenEventDetail(@json($evPayload))'
+                                    class="text-left text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">
                                 View details &rarr;
-                            </a>
+                            </button>
                         </div>
                     @empty
                         <div class="sm:col-span-3 pyc-card p-6 text-center text-xs text-slate-500">
@@ -906,6 +917,58 @@
             </div>
         </div>
     @endif
+
+    <!-- Landing Event Details Modal -->
+    <div id="pycLandingEventModal"
+         onclick="if (event.target === this) document.getElementById('pycLandingEventModal').classList.add('hidden');"
+         class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs p-4 flex items-center justify-center">
+        <div class="max-w-lg w-full bg-white rounded-3xl overflow-hidden shadow-2xl">
+            <div id="pycEventModalBannerWrap" class="relative h-52 bg-gradient-to-br from-[#0F2D59] to-[#1E549F] overflow-hidden">
+                <img id="pycEventModalBanner" src="" alt="" class="h-full w-full object-cover hidden">
+                <button type="button"
+                        onclick="document.getElementById('pycLandingEventModal').classList.add('hidden');"
+                        aria-label="Close event details"
+                        class="absolute top-3 right-3 h-9 w-9 rounded-full bg-slate-950/60 hover:bg-slate-950/85 text-white flex items-center justify-center cursor-pointer transition">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-3">
+                <p id="pycEventModalDate" class="text-xs font-bold text-[#1E549F] uppercase tracking-wider"></p>
+                <h3 id="pycEventModalTitle" class="text-xl font-extrabold text-slate-900"></h3>
+                <p id="pycEventModalVenue" class="text-xs font-semibold text-emerald-700"></p>
+                <p id="pycEventModalDesc" class="text-sm text-slate-600 leading-relaxed"></p>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button"
+                            onclick="document.getElementById('pycLandingEventModal').classList.add('hidden');"
+                            class="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        Close
+                    </button>
+                    <a href="{{ auth()->check() ? route('member.events') : route('login') }}"
+                       class="btn-pyc-primary px-5 py-2 text-xs">
+                        {{ auth()->check() ? 'Register / View in Portal' : 'Sign In to Register' }} &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        window.pycOpenEventDetail = function (ev) {
+            const modal = document.getElementById('pycLandingEventModal');
+            const img = document.getElementById('pycEventModalBanner');
+            if (ev.banner) {
+                img.src = ev.banner;
+                img.alt = ev.title || '';
+                img.classList.remove('hidden');
+            } else {
+                img.classList.add('hidden');
+            }
+            document.getElementById('pycEventModalDate').textContent = ev.date || '';
+            document.getElementById('pycEventModalTitle').textContent = ev.title || '';
+            document.getElementById('pycEventModalVenue').textContent = ev.venue ? `Venue: ${ev.venue}` : '';
+            document.getElementById('pycEventModalDesc').textContent = ev.description || 'Sign in to the CYC Member Portal for full schedule, attendance pass, and registration details.';
+            modal.classList.remove('hidden');
+        };
+    </script>
 
     <!-- Landing Navigatable Album Slide Modal -->
     <div id="pycLandingGalleryModal"

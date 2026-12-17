@@ -806,10 +806,20 @@
                     ? [...(window.speechSynthesis.getVoices() || [])].sort((a, b) => voiceHumanScore(b, 'en') - voiceHumanScore(a, 'en'))
                     : [];
 
-                let parishHtml = '';
-                if (parishVoices.length > 0) {
-                    parishHtml = `<optgroup label="★ Church Recorded Human Voices">` +
-                        parishVoices.map(pv => `<option value="${pv.id}">★ ${pv.label}</option>`).join('') +
+                const leaderParishVoices = parishVoices.filter(v => v.id !== 'church:response');
+                const respParishVoices = parishVoices.filter(v => v.id !== 'church:leader');
+
+                let leaderParishHtml = '';
+                if (leaderParishVoices.length > 0) {
+                    leaderParishHtml = `<optgroup label="★ Church Recorded Leader Voice">` +
+                        leaderParishVoices.map(pv => `<option value="${pv.id}">★ ${pv.label}</option>`).join('') +
+                        `</optgroup>`;
+                }
+
+                let respParishHtml = '';
+                if (respParishVoices.length > 0) {
+                    respParishHtml = `<optgroup label="★ Church Recorded Response Voice">` +
+                        respParishVoices.map(pv => `<option value="${pv.id}">★ ${pv.label}</option>`).join('') +
                         `</optgroup>`;
                 }
 
@@ -844,13 +854,13 @@
 
                 const chorusOption = `<option value="chorus:congregation">★ Choir / Congregation Chorus (3-Voice Unison)</option>`;
 
-                leaderEl.innerHTML = `${parishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}` || '<option value="">Default System Voice</option>';
-                respEl.innerHTML = `${chorusOption}<option value="solo">Same as Leader (Solo)</option>${parishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}`;
+                leaderEl.innerHTML = `${leaderParishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}` || '<option value="">Default System Voice</option>';
+                respEl.innerHTML = `${chorusOption}<option value="solo">Same as Leader (Solo)</option>${respParishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}`;
 
                 if (prevLeader && [...leaderEl.options].some(o => o.value === prevLeader)) {
                     leaderEl.value = prevLeader;
-                } else if (parishVoices.length > 0) {
-                    leaderEl.value = parishVoices[0].id;
+                } else if (leaderParishVoices.length > 0) {
+                    leaderEl.value = leaderParishVoices[0].id;
                 } else if (neuralEnabled && neuralVoices.length > 0) {
                     leaderEl.value = neuralVoices[0].id;
                 } else if (studioEnabled && studioVoices.length > 0) {
@@ -861,8 +871,8 @@
 
                 if (prevResp && [...respEl.options].some(o => o.value === prevResp)) {
                     respEl.value = prevResp;
-                } else if (parishVoices.length > 1) {
-                    respEl.value = parishVoices[1].id;
+                } else if (respParishVoices.length > 0) {
+                    respEl.value = respParishVoices[0].id;
                 } else {
                     respEl.value = 'chorus:congregation';
                 }
@@ -1350,8 +1360,15 @@
                     if (s.bgBellsVol) document.getElementById('pycBgBellsVol').value = s.bgBellsVol;
                     if (typeof s.bgBells === 'boolean') document.getElementById('pycBgBells').checked = s.bgBells;
                     setTimeout(() => {
-                        if (s.leaderVoice) document.getElementById('pycVoiceLeader').value = s.leaderVoice;
-                        if (s.responseVoice) document.getElementById('pycVoiceResponse').value = s.responseVoice;
+                        const lEl = document.getElementById('pycVoiceLeader');
+                        const rEl = document.getElementById('pycVoiceResponse');
+                        if (s.leaderVoice && lEl && [...lEl.options].some(o => o.value === s.leaderVoice)) {
+                            lEl.value = s.leaderVoice;
+                        }
+                        if (s.responseVoice && rEl && [...rEl.options].some(o => o.value === s.responseVoice)) {
+                            rEl.value = s.responseVoice;
+                        }
+                        pycUpdateVoiceHint();
                     }, 250);
 
                     if (beadIndex > 0) {

@@ -25,7 +25,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Role</label>
-                        <select name="profile" class="pyc-input w-full py-2.5 text-xs bg-white">
+                        <select id="pycStudioProfile" name="profile" onchange="pycUpdateTeleprompter()" class="pyc-input w-full py-2.5 text-xs bg-white">
                             <option value="leader">Church Leader Voice</option>
                             <option value="response">Church Choir / Congregation Response</option>
                         </select>
@@ -148,13 +148,48 @@
                     let audioCtx = null;
                     let startMs = 0;
 
+                    function splitCallAndResponse(text, isLatin) {
+                        const markers = isLatin
+                            ? ['Sancta Maria,', 'Panem nostrum', 'Sicut erat', 'ascendit ad caelos', 'conduc in caelum', 'Eia, ergo, advocata', 'concede, quaesumus']
+                            : ['Holy Mary,', 'Give us this day', 'As it was in the beginning', 'He ascended into heaven', 'lead all souls to Heaven', 'Turn then, most gracious advocate', 'grant, we beseech Thee'];
+                        for (const m of markers) {
+                            const idx = text.indexOf(m);
+                            if (idx > 0) {
+                                return [text.slice(0, idx).trim(), text.slice(idx).trim()];
+                            }
+                        }
+                        return [text];
+                    }
+
+                    function escHtml(str) {
+                        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    }
+
                     window.pycUpdateTeleprompter = function () {
                         const key = document.getElementById('pycStudioPrayerKey').value;
                         const lang = document.getElementById('pycStudioLang').value;
+                        const profile = document.getElementById('pycStudioProfile')?.value || 'leader';
                         const p = prayers[key];
                         if (!p) return;
                         document.getElementById('pycTeleprompterTitle').textContent = lang === 'la' ? p.latinTitle : p.title;
-                        document.getElementById('pycTeleprompterText').textContent = lang === 'la' ? p.latin : p.english;
+                        const fullText = lang === 'la' ? p.latin : p.english;
+                        const parts = splitCallAndResponse(fullText, lang === 'la');
+                        const el = document.getElementById('pycTeleprompterText');
+                        if (parts.length > 1) {
+                            if (profile === 'leader') {
+                                el.innerHTML =
+                                    `<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-sky-100 text-[#0F2D59] text-[10px] font-bold uppercase tracking-wider">Read Leader Part (1st Half Only)</span><br>` +
+                                    `<span class="font-semibold text-slate-900">${escHtml(parts[0])}</span>` +
+                                    `<span class="block mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-400 italic">Stop here — Congregation responds: "${escHtml(parts[1])}"</span>`;
+                            } else {
+                                el.innerHTML =
+                                    `<span class="inline-block mb-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">Read Congregation Response (2nd Half Only)</span><br>` +
+                                    `<span class="block mb-2 pb-2 border-b border-slate-100 text-[11px] text-slate-400 italic">Leader cue: "${escHtml(parts[0])}"</span>` +
+                                    `<span class="font-semibold text-slate-900">${escHtml(parts[1])}</span>`;
+                            }
+                        } else {
+                            el.textContent = fullText;
+                        }
                     };
 
                     function fmtTime(sec) {

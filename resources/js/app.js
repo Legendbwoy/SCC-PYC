@@ -1,9 +1,11 @@
 import './bootstrap';
 import Chart from 'chart.js/auto';
 import Swal from 'sweetalert2';
+import jsQR from 'jsqr';
 
 window.Chart = Chart;
 window.Swal = Swal;
+window.jsQR = jsQR;
 
 const VARIANT_CONFIG = {
     approve: { icon: 'question', confirmButtonColor: '#16A34A', confirmButtonText: 'Yes, Approve' },

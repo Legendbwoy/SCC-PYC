@@ -150,11 +150,11 @@
                                     pycStopQrScanner();
                                     return;
                                 }
-                                if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+                                if (!navigator.mediaDevices?.getUserMedia || (!('BarcodeDetector' in window) && typeof window.jsQR !== 'function')) {
                                     window.Swal?.fire({
                                         icon: 'warning',
                                         title: 'Camera QR Unsupported',
-                                        text: 'Camera QR scanning requires a modern browser with BarcodeDetector. You can still type or USB-scan the Pass Code above.',
+                                        text: 'Camera access is unavailable in this browser. You can still type or USB-scan the Pass Code above.',
                                     });
                                     return;
                                 }
@@ -165,13 +165,33 @@
                                     wrap.classList.remove('hidden');
                                     scanning = true;
 
-                                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                                    const useNative = 'BarcodeDetector' in window;
+                                    const detector = useNative ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+                                    const canvas = !useNative ? document.createElement('canvas') : null;
+                                    const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+
                                     const tick = async () => {
                                         if (!scanning) return;
                                         try {
-                                            const codes = await detector.detect(video);
-                                            if (codes.length > 0 && codes[0].rawValue) {
-                                                document.getElementById('pycCheckInCode').value = codes[0].rawValue;
+                                            let rawVal = '';
+                                            if (detector) {
+                                                const codes = await detector.detect(video);
+                                                if (codes.length > 0 && codes[0].rawValue) {
+                                                    rawVal = codes[0].rawValue.trim();
+                                                }
+                                            } else if (canvas && ctx && video.readyState === video.HAVE_ENOUGH_DATA) {
+                                                canvas.width = video.videoWidth;
+                                                canvas.height = video.videoHeight;
+                                                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                                                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                                                const decoded = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+                                                if (decoded && decoded.data) {
+                                                    rawVal = decoded.data.trim();
+                                                }
+                                            }
+
+                                            if (rawVal) {
+                                                document.getElementById('pycCheckInCode').value = rawVal;
                                                 pycStopQrScanner();
                                                 document.getElementById('pycCheckInCode').form.submit();
                                                 return;

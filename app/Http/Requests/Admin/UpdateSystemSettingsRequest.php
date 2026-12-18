@@ -37,6 +37,7 @@ class UpdateSystemSettingsRequest extends FormRequest
             'x_url' => ['nullable', 'url', 'max:255'],
             'primary_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'accent_color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'pre_event_checkin_minutes' => ['nullable', 'integer', 'min:0', 'max:1440'],
             'rosary_openai_api_key' => ['nullable', 'string', 'max:255'],
             'clear_rosary_openai_api_key' => ['nullable', 'boolean'],
         ];

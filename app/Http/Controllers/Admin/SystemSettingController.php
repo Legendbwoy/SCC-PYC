@@ -44,6 +44,7 @@ class SystemSettingController extends Controller
             'rosaryCorePrayers' => CatholicPrayersCatalog::rosaryCorePrayers(),
             'parishRecordings' => $parishRecordings,
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
+            'preEventCheckinMinutes' => (int) ($this->settingService->get('events.pre_event_checkin_minutes') ?? 60),
         ]);
     }
 
@@ -84,6 +85,17 @@ class SystemSettingController extends Controller
                 group: $meta['group'],
                 type: 'string',
                 isPublic: $meta['public'],
+                actor: $actor,
+            );
+        }
+
+        if (array_key_exists('pre_event_checkin_minutes', $validated) && $validated['pre_event_checkin_minutes'] !== null) {
+            $this->settingService->set(
+                key: 'events.pre_event_checkin_minutes',
+                value: (string) ((int) $validated['pre_event_checkin_minutes']),
+                group: 'events',
+                type: 'integer',
+                isPublic: false,
                 actor: $actor,
             );
         }

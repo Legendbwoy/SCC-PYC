@@ -142,20 +142,30 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Pre-Event QR Check-In Window (Minutes)</label>
+                    <input type="number" name="pre_event_checkin_minutes" min="0" max="1440"
+                           value="{{ old('pre_event_checkin_minutes', $preEventCheckinMinutes ?? 60) }}"
+                           class="mt-1 block w-full sm:max-w-xs rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                    <p class="mt-1 text-[11px] text-slate-500">
+                        How many minutes before an event’s start time officers can scan and log attendee QR codes (default: 60 minutes / 1 hour).
+                    </p>
+                </div>
+
                 <div class="pt-4 border-t border-slate-100 space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Rosary Studio HD Voice (Optional OpenAI TTS)</p>
+                        <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Rosary Studio HD Voice (Optional Cloud Synthesis)</p>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ !empty($hasRosaryOpenAiKey) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
                             {{ !empty($hasRosaryOpenAiKey) ? 'Studio HD Active' : 'Not Configured' }}
                         </span>
                     </div>
                     <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
-                           placeholder="{{ !empty($hasRosaryOpenAiKey) ? '•••••••••••••••• (leave blank to keep existing key)' : 'sk-... (optional for Studio AI HD Voices)' }}"
+                           placeholder="{{ !empty($hasRosaryOpenAiKey) ? '•••••••••••••••• (leave blank to keep existing key)' : 'sk-... (optional for Studio HD Voices)' }}"
                            class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
                     @if(!empty($hasRosaryOpenAiKey))
                         <label class="inline-flex items-center gap-2 text-xs text-rose-700 font-semibold cursor-pointer">
                             <input type="checkbox" name="clear_rosary_openai_api_key" value="1" class="rounded border-slate-300">
-                            <span>Clear stored OpenAI TTS key</span>
+                            <span>Clear stored Voice Synthesis key</span>
                         </label>
                     @endif
                 </div>

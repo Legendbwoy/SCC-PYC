@@ -210,6 +210,7 @@ class EventsAndReportingTest extends TestCase
             'banner_image_path' => 'events/banners/test-banner.jpg',
         ], $organizer);
 
+        $registration = null;
         app(EventService::class)->registerMember($event->id, $member->id);
         $registration = EventRegistration::query()
             ->where('event_id', $event->id)
@@ -220,6 +221,15 @@ class EventsAndReportingTest extends TestCase
         // Member cannot access general QR Check-In scanner
         $this->actingAs($memberUser)->get(route('events.scanner'))->assertForbidden();
         $this->actingAs($memberUser)->postJson(route('events.scanner.check-in'), ['code' => $passCode])->assertForbidden();
+
+        // Scanning more than 1 hour (default 60 min) before event start is blocked
+        $this->actingAs($treasurer)
+            ->postJson(route('events.scanner.check-in'), ['code' => $passCode])
+            ->assertStatus(422)
+            ->assertJson(['ok' => false]);
+
+        // Move event start within the 60-minute pre-event window
+        $event->update(['starts_at' => now()->addMinutes(30)]);
 
         // Treasurer (and Organizer) can open the general QR Check-In scanner
         $this->actingAs($treasurer)
@@ -245,15 +255,25 @@ class EventsAndReportingTest extends TestCase
             'recorded_by' => $treasurer->id,
         ]);
 
-        // Duplicate scan reports already_checked_in without error
+        // Duplicate scan with explicit event_id reports already_checked_in without error
         $this->actingAs($organizer)
-            ->postJson(route('events.scanner.check-in'), ['code' => $passCode])
+            ->postJson(route('events.scanner.check-in'), [
+                'code' => $passCode,
+                'event_id' => $event->id,
+            ])
             ->assertOk()
             ->assertJson([
                 'ok' => true,
                 'already_checked_in' => true,
                 'member' => 'Kwame Boateng',
             ]);
+
+        // Executive can export check-in CSV directly from scanner
+        $exportCsv = $this->actingAs($treasurer)
+            ->get(route('events.scanner.export', ['event_id' => $event->id]))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('Kwame Boateng', $exportCsv);
 
         // Organizer can delete the free event (with registrations cleaned up)
         $this->actingAs($organizer)

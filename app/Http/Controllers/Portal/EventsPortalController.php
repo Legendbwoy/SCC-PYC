@@ -12,6 +12,7 @@ use App\Modules\Events\Services\EventService;
 use App\Support\Media\MediaManagementService;
 use App\Support\Security\PycPermission;
 use App\Support\Shared\Money;
+use App\Support\Shared\SystemSettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -269,6 +270,14 @@ class EventsPortalController extends Controller
             return back()->withErrors(['code' => 'No active registration found for this pass or member number.']);
         }
 
+        if (($windowError = $this->checkInWindowError($event)) !== null) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $windowError], 422);
+            }
+
+            return back()->withErrors(['code' => $windowError]);
+        }
+
         $this->eventService->markAttendance($registration, true, $actor);
         $memberName = $registration->member?->fullName() ?? 'Participant';
 
@@ -317,7 +326,50 @@ class EventsPortalController extends Controller
             'events' => $events,
             'selectedEvent' => $selectedEvent,
             'recentCheckIns' => $recentCheckInsQuery->limit(25)->get(),
+            'preEventCheckinMinutes' => $this->preEventCheckInMinutes(),
         ]);
+    }
+
+    public function scannerExport(Request $request): StreamedResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->isExecutiveOfficer(), 403);
+
+        $eventId = $request->integer('event_id') ?: null;
+
+        $query = EventRegistration::query()
+            ->with(['member', 'event', 'recorder'])
+            ->where('status', 'attended')
+            ->whereNotNull('attended_at')
+            ->orderByDesc('attended_at');
+
+        if ($eventId !== null) {
+            $query->where('event_id', $eventId);
+        }
+
+        $rows = $query->get();
+        $filename = 'event-checkins-'.now()->timezone('Africa/Accra')->format('Ymd-Hi').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['Member Number', 'Attendee Name', 'Society', 'Event', 'Pass Code', 'Checked In At', 'Logged By']);
+            foreach ($rows as $reg) {
+                fputcsv($out, [
+                    $reg->member?->member_number ?? '',
+                    $reg->member?->fullName() ?? 'Participant',
+                    $reg->member?->society ?? 'General',
+                    $reg->event?->title ?? 'Event',
+                    $reg->passCode(),
+                    $reg->attended_at?->timezone('Africa/Accra')->format('Y-m-d H:i:s') ?? '',
+                    $reg->recorder?->name ?? 'Officer',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function scannerCheckIn(Request $request): RedirectResponse|JsonResponse
@@ -328,7 +380,7 @@ class EventsPortalController extends Controller
 
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:120'],
-            'event_id' => ['nullable', 'integer', 'exists:pyc_events,id'],
+            'event_id' => ['nullable', 'integer', 'exists:events,id'],
         ]);
 
         $rawCode = strtoupper(trim($validated['code']));
@@ -381,6 +433,11 @@ class EventsPortalController extends Controller
 
         if ($registration->status === 'cancelled') {
             return $this->scannerResponse($request, false, 'This event registration was cancelled.', 422);
+        }
+
+        $targetEvent = $registration->event;
+        if ($targetEvent !== null && ($windowError = $this->checkInWindowError($targetEvent)) !== null) {
+            return $this->scannerResponse($request, false, $windowError, 422);
         }
 
         $memberName = $registration->member?->fullName() ?? 'Participant';
@@ -436,5 +493,30 @@ class EventsPortalController extends Controller
         }
 
         return back()->with('status', $message);
+    }
+
+    private function preEventCheckInMinutes(): int
+    {
+        $raw = app(SystemSettingService::class)->get('events.pre_event_checkin_minutes');
+
+        return $raw !== null && is_numeric($raw) ? max(0, (int) $raw) : 60;
+    }
+
+    private function checkInWindowError(PycEvent $event): ?string
+    {
+        if (! $event->starts_at) {
+            return null;
+        }
+
+        $minutesBefore = $this->preEventCheckInMinutes();
+        $opensAt = $event->starts_at->copy()->subMinutes($minutesBefore);
+
+        if (now()->lt($opensAt)) {
+            $opensFormatted = $opensAt->timezone('Africa/Accra')->format('d M Y, H:i');
+
+            return "Check-in is not open yet for \"{$event->title}\". Scanning opens {$minutesBefore} minute(s) before start ({$opensFormatted}).";
+        }
+
+        return null;
     }
 }

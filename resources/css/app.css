@@ -236,3 +236,18 @@ html.dark .pyc-header-icon-btn:hover {
     background-color: rgba(255, 255, 255, 0.1) !important;
     color: #F5C542 !important;
 }
+
+html.dark div.bg-white,
+html.dark form.bg-white,
+html.dark section.bg-white {
+    background-color: #0F1E36 !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark input.bg-white,
+html.dark select.bg-white,
+html.dark textarea.bg-white {
+    background-color: #162844 !important;
+    color: #F8FAFC !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+}

@@ -244,13 +244,13 @@
                 let html = '';
 
                 if (neuralEnabled && neuralVoices.length > 0) {
-                    html += `<optgroup label="★ Natural Neural Voices">` +
-                        neuralVoices.map(v => `<option value="${v.id}">★ ${v.label}</option>`).join('') +
+                    html += `<optgroup label="Studio Natural Voices">` +
+                        neuralVoices.map(v => `<option value="${v.id}">${v.label}</option>`).join('') +
                         `</optgroup>`;
                 }
                 if (studioEnabled && studioVoices.length > 0) {
-                    html += `<optgroup label="★ Studio HD Voices">` +
-                        studioVoices.map(v => `<option value="${v.id}">★ ${v.label}</option>`).join('') +
+                    html += `<optgroup label="Studio HD Voices">` +
+                        studioVoices.map(v => `<option value="${v.id}">${v.label}</option>`).join('') +
                         `</optgroup>`;
                 }
                 if ('speechSynthesis' in window) {

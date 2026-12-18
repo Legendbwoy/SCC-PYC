@@ -320,6 +320,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::prefix('events')->name('events.')->group(function (): void {
             Route::get('/scanner', [EventsPortalController::class, 'scanner'])->name('scanner');
             Route::post('/scanner/check-in', [EventsPortalController::class, 'scannerCheckIn'])->name('scanner.check-in');
+            Route::get('/scanner/export', [EventsPortalController::class, 'scannerExport'])->name('scanner.export');
             Route::get('/', [EventsPortalController::class, 'index'])->name('index');
             Route::post('/', [EventsPortalController::class, 'store'])->name('store');
             Route::get('/{event}', [EventsPortalController::class, 'show'])->name('show');

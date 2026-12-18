@@ -825,15 +825,15 @@
 
                 let studioHtml = '';
                 if (studioEnabled && studioVoices.length > 0) {
-                    studioHtml = `<optgroup label="★ Studio HD Human Voices">` +
-                        studioVoices.map(sv => `<option value="${sv.id}">★ ${sv.label}</option>`).join('') +
+                    studioHtml = `<optgroup label="Studio HD Voices">` +
+                        studioVoices.map(sv => `<option value="${sv.id}">${sv.label}</option>`).join('') +
                         `</optgroup>`;
                 }
 
                 let neuralHtml = '';
                 if (neuralEnabled && neuralVoices.length > 0) {
-                    neuralHtml = `<optgroup label="★ Natural Neural Human Voices (EN &amp; Latin)">` +
-                        neuralVoices.map(nv => `<option value="${nv.id}">★ ${nv.label}</option>`).join('') +
+                    neuralHtml = `<optgroup label="Studio Natural Voices (EN &amp; Latin)">` +
+                        neuralVoices.map(nv => `<option value="${nv.id}">${nv.label}</option>`).join('') +
                         `</optgroup>`;
                 }
 
@@ -841,8 +841,8 @@
                 const standardVoices = availableVoices.filter(v => !naturalVoices.includes(v));
 
                 const naturalHtml = naturalVoices.length > 0
-                    ? `<optgroup label="★ Browser Neural Voices (EN &amp; Latin)">` +
-                      naturalVoices.map(v => `<option value="${v.voiceURI}">★ ${v.name} (${v.lang})</option>`).join('') +
+                    ? `<optgroup label="Enhanced Browser Voices (EN &amp; Latin)">` +
+                      naturalVoices.map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('') +
                       `</optgroup>`
                     : '';
 
@@ -852,7 +852,7 @@
                       `</optgroup>`
                     : '';
 
-                const chorusOption = `<option value="chorus:congregation">★ Choir / Congregation Chorus (3-Voice Unison)</option>`;
+                const chorusOption = `<option value="chorus:congregation">Choir / Congregation Chorus (3-Voice Unison)</option>`;
 
                 leaderEl.innerHTML = `${leaderParishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}` || '<option value="">Default System Voice</option>';
                 respEl.innerHTML = `${chorusOption}<option value="solo">Same as Leader (Solo)</option>${respParishHtml}${neuralHtml}${studioHtml}${naturalHtml}${standardHtml}`;

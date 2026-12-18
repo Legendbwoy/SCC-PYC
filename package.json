@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "chart.js": "^4.6.2",
+        "jsqr": "^1.4.0",
         "sweetalert2": "^11.26.26"
     }
 }

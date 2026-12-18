@@ -60,6 +60,12 @@ class SystemSettingsSeeder extends Seeder
                 'description' => 'Accent brand hex color placeholder',
                 'public' => true,
             ],
+            'events.pre_event_checkin_minutes' => [
+                'group' => 'events',
+                'value' => '60',
+                'description' => 'Minutes before event start when QR check-in scanning opens',
+                'public' => false,
+            ],
         ];
 
         foreach ($defaults as $key => $meta) {

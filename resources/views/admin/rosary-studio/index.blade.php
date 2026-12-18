@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Rosary & Voice Studio',
     'heading' => 'Rosary & Voice Studio',
-    'subheading' => 'Record live in-app or upload church human voice recordings, or configure Studio HD TTS voices for the Interactive Rosary.',
+    'subheading' => 'Record live in-app or upload church voice recordings, or configure Studio HD voice synthesis for the Interactive Rosary.',
 ])
     @slot('headerActions')
         <a href="{{ route('prayers') }}#rosary" target="_blank" class="btn-pyc-primary text-xs">
@@ -528,23 +528,23 @@
             @endif
         </div>
 
-        <!-- Right 4 Cols: Studio HD AI TTS & Coverage Checklist -->
+        <!-- Right 4 Cols: Studio HD Voice Synthesis & Coverage Checklist -->
         <div class="lg:col-span-4 space-y-6">
             <div class="pyc-card p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-extrabold text-slate-900">Studio HD Voices (AI TTS)</h2>
+                    <h2 class="text-base font-extrabold text-slate-900">Studio HD Voice Synthesis</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $hasRosaryOpenAiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
                         {{ $hasRosaryOpenAiKey ? 'Active' : 'Not Configured' }}
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Optionally configure an OpenAI API key to unlock Studio HD voices (*Onyx*, *Nova*, *Echo*, *Shimmer*, *Fable*). Generated prayers are cached permanently on disk.
+                    Optionally configure a Cloud Voice Synthesis API key to enable Studio HD voices (Onyx, Nova, Echo, Shimmer, Fable). Generated audio is cached permanently on disk.
                 </p>
                 <form method="POST" action="{{ route('admin.rosary-studio.settings') }}" class="space-y-3">
                     @csrf
                     @method('PUT')
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">OpenAI API Key</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Synthesis API Key</label>
                         <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
                                placeholder="{{ $hasRosaryOpenAiKey ? '•••••••••••••••• (leave blank to keep)' : 'sk-...' }}"
                                class="pyc-input py-2 text-xs font-mono">

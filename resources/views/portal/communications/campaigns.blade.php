@@ -18,7 +18,7 @@
         @endphp
 
         <div class="rounded-3xl border border-slate-200/90 bg-white shadow-lg overflow-hidden">
-            <!-- Futuristic Studio Top Bar -->
+            <!-- Composer Header -->
             <div class="bg-gradient-to-r from-[#071B3A] via-[#0F2D59] to-[#1A4B90] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#F5C542]">
                 <div>
                     <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#F5C542]">Admin Communique Dispatch</p>
@@ -248,7 +248,7 @@
                         </div>
                     </div>
 
-                    <!-- Right 5 Cols: Live Futuristic Recipient Preview -->
+                    <!-- Right 5 Cols: Live Recipient Preview -->
                     <div class="xl:col-span-5 rounded-2xl border border-slate-200 bg-slate-900 text-white p-4 space-y-3 shadow-inner">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#F5C542]">Live Recipient Preview</span>

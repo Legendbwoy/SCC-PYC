@@ -36,7 +36,7 @@
                             @endforeach
                         </select>
                         <p class="mt-1 text-[11px] text-slate-500">
-                            Leave on <strong>Auto-detect</strong> for any <code class="font-mono">PASS-...</code> QR code, or select an event to also accept Member Numbers.
+                            Leave on <strong>Auto-detect</strong> for any <code class="font-mono">PASS-...</code> QR code, or select an event to also accept Member Numbers. Check-in opens <strong>{{ $preEventCheckinMinutes ?? 60 }} minute(s)</strong> before event start.
                         </p>
                     </div>
 
@@ -93,9 +93,16 @@
                         <h2 class="text-sm font-extrabold text-slate-900">Recent Check-In Log</h2>
                         <p class="text-xs text-slate-500">Latest attendees checked in across church youth events.</p>
                     </div>
-                    <span id="pycSessionScanCount" class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                        {{ $recentCheckIns->count() }} logged
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <a id="pycScannerExportBtn"
+                           href="{{ route('events.scanner.export', $selectedEvent ? ['event_id' => $selectedEvent->id] : []) }}"
+                           class="btn-pyc-outline py-1.5 px-3 text-[11px]">
+                            Export CSV
+                        </a>
+                        <span id="pycSessionScanCount" class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                            {{ $recentCheckIns->count() }} logged
+                        </span>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -262,6 +269,14 @@
                 submitCheckIn(codeInput.value);
             });
 
+            const exportBtn = document.getElementById('pycScannerExportBtn');
+            const baseExportUrl = @json(route('events.scanner.export'));
+            eventSelect.addEventListener('change', function () {
+                if (exportBtn) {
+                    exportBtn.href = eventSelect.value ? `${baseExportUrl}?event_id=${encodeURIComponent(eventSelect.value)}` : baseExportUrl;
+                }
+            });
+
             window.pycStopGeneralQrScanner = function () {
                 scanning = false;
                 if (stream) {
@@ -278,11 +293,11 @@
                     pycStopGeneralQrScanner();
                     return;
                 }
-                if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+                if (!navigator.mediaDevices?.getUserMedia || (!('BarcodeDetector' in window) && typeof window.jsQR !== 'function')) {
                     window.Swal?.fire({
                         icon: 'warning',
                         title: 'Camera QR Unsupported',
-                        text: 'Camera QR scanning requires a modern browser with BarcodeDetector. You can still type or USB-scan the Pass Code above.',
+                        text: 'Camera access is unavailable in this browser. You can still type or USB-scan the Pass Code above.',
                     });
                     return;
                 }
@@ -294,19 +309,38 @@
                     document.getElementById('pycCamToggleBtn').textContent = 'Stop Camera QR Scanner';
                     scanning = true;
 
-                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                    const useNative = 'BarcodeDetector' in window;
+                    const detector = useNative ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+                    const canvas = !useNative ? document.createElement('canvas') : null;
+                    const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+
                     const tick = async () => {
                         if (!scanning) return;
                         try {
-                            const codes = await detector.detect(video);
-                            if (codes.length > 0 && codes[0].rawValue) {
-                                const val = codes[0].rawValue.trim();
+                            let rawVal = '';
+                            if (detector) {
+                                const codes = await detector.detect(video);
+                                if (codes.length > 0 && codes[0].rawValue) {
+                                    rawVal = codes[0].rawValue.trim();
+                                }
+                            } else if (canvas && ctx && video.readyState === video.HAVE_ENOUGH_DATA) {
+                                canvas.width = video.videoWidth;
+                                canvas.height = video.videoHeight;
+                                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                                const decoded = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+                                if (decoded && decoded.data) {
+                                    rawVal = decoded.data.trim();
+                                }
+                            }
+
+                            if (rawVal) {
                                 const now = Date.now();
-                                if (val !== lastScannedCode || (now - lastScannedAt) > 2500) {
-                                    lastScannedCode = val;
+                                if (rawVal !== lastScannedCode || (now - lastScannedAt) > 2500) {
+                                    lastScannedCode = rawVal;
                                     lastScannedAt = now;
-                                    codeInput.value = val;
-                                    await submitCheckIn(val);
+                                    codeInput.value = rawVal;
+                                    await submitCheckIn(rawVal);
                                 }
                             }
                         } catch (_) {}

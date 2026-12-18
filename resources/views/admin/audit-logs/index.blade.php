@@ -4,24 +4,56 @@
     'subheading' => 'Read-only chronological record of authentication, user administration, configuration, and financial events.',
 ])
     <div class="pyc-card p-4">
-        <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="flex flex-wrap items-center gap-3">
-            <select name="category" class="pyc-input w-auto py-2 bg-white">
-                <option value="">All Categories</option>
-                @foreach($categories as $cat)
-                    <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ ucfirst($cat) }}</option>
-                @endforeach
-            </select>
+        <form method="GET" action="{{ route('admin.audit-logs.index') }}" class="flex flex-wrap items-end gap-3 text-xs">
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Category</label>
+                <select name="category" class="pyc-input w-auto py-2 bg-white text-xs">
+                    <option value="">All Categories</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ ucfirst($cat) }}</option>
+                    @endforeach
+                </select>
+            </div>
 
-            <input type="text" name="q" value="{{ $search }}" placeholder="Search event or description..."
-                   class="pyc-input flex-1 min-w-[220px] py-2">
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">Actor</label>
+                <select name="actor_id" class="pyc-input w-auto py-2 bg-white text-xs">
+                    <option value="">All Actors</option>
+                    @foreach($actors ?? [] as $act)
+                        <option value="{{ $act->id }}" @selected(($filters['actor_id'] ?? 0) === $act->id)>{{ $act->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">From</label>
+                <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="pyc-input w-auto py-2 text-xs">
+            </div>
+
+            <div>
+                <label class="block font-semibold text-slate-600 mb-1">To</label>
+                <input type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="pyc-input w-auto py-2 text-xs">
+            </div>
+
+            <div class="flex-1 min-w-[200px]">
+                <label class="block font-semibold text-slate-600 mb-1">Search</label>
+                <input type="text" name="q" value="{{ $search }}" placeholder="Search event or description..."
+                       class="pyc-input w-full py-2 text-xs">
+            </div>
 
             <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">
-                Filter
+                <x-pyc-icon name="funnel" class="h-3.5 w-3.5" />
+                <span>Filter</span>
             </button>
 
-            @if($selectedCategory !== '' || $search !== '')
-                <a href="{{ route('admin.audit-logs.index') }}" class="text-xs font-medium text-slate-500 hover:text-slate-800">
-                    Clear filters
+            <a href="{{ route('admin.audit-logs.export', request()->query()) }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                <x-pyc-icon name="download" class="h-3.5 w-3.5" />
+                <span>Export CSV</span>
+            </a>
+
+            @if($selectedCategory !== '' || $search !== '' || ($filters['actor_id'] ?? 0) > 0 || ($filters['from'] ?? '') !== '' || ($filters['to'] ?? '') !== '')
+                <a href="{{ route('admin.audit-logs.index') }}" class="text-xs font-medium text-slate-500 hover:text-slate-800 pb-2">
+                    Clear
                 </a>
             @endif
         </form>

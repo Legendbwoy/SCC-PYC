@@ -243,7 +243,23 @@ class NotificationOrchestrator
 
             if ($createdForRecipient > 0) {
                 $dispatchedCount++;
-            } else {
+            }
+
+            // Always deliver In-App notification as default & backup when external SMS/SMTP are unconfigured
+            if ($this->isChannelGloballyEnabled('in_app')
+                && $this->consentService->canSend($recipient, 'in_app', $campaign->category, false)) {
+                $inAppText = trim(strip_tags((string) ($campaign->sms_body ?: $campaign->email_body ?: $campaign->title)));
+                $targetUser->notify(new PortalAlertNotification(
+                    title: $renderVars($campaign->subject ?: $campaign->title),
+                    message: $renderVars($inAppText),
+                    category: $campaign->category,
+                    templateCode: 'bulk_campaign',
+                ));
+                if ($createdForRecipient === 0) {
+                    $dispatchedCount++;
+                    $log->update(['status' => DeliveryStatus::Delivered->value]);
+                }
+            } elseif ($createdForRecipient === 0) {
                 $log->update(['status' => 'suppressed']);
             }
         }
@@ -354,7 +370,7 @@ class NotificationOrchestrator
         $templates = NotificationTemplate::query()
             ->with('currentVersion')
             ->where('code', $data->templateCode)
-            ->whereIn('channel', $data->channels)
+            ->whereIn('channel', array_values(array_unique([...$data->channels, 'sms', 'email', 'in_app'])))
             ->where('is_active', true)
             ->get()
             ->keyBy('channel');
@@ -370,6 +386,7 @@ class NotificationOrchestrator
         $firstTemplate = $templates->first();
         $category = $firstTemplate->category;
         $isTransactional = $firstTemplate->is_transactional;
+        $inAppRenderedFallback = null;
 
         foreach ($data->channels as $channel) {
             if (! $this->isChannelGloballyEnabled($channel)) {
@@ -378,6 +395,9 @@ class NotificationOrchestrator
 
             /** @var NotificationTemplate|null $template */
             $template = $templates->get($channel);
+            if ($channel === 'in_app' && ($template === null || $template->currentVersion === null)) {
+                $template = $templates->get('email') ?? $templates->get('sms');
+            }
             if ($template === null || $template->currentVersion === null) {
                 continue;
             }
@@ -385,9 +405,16 @@ class NotificationOrchestrator
             // Always validate variables even if recipient later turns out suppressed!
             $rendered = $this->templateService->renderVersion(
                 version: $template->currentVersion,
-                channel: $channel,
+                channel: $channel === 'in_app' ? $template->channel : $channel,
                 variables: $data->variables,
             );
+
+            if ($inAppRenderedFallback === null) {
+                $inAppRenderedFallback = [
+                    'subject' => $rendered['subject'] ?: Str::headline($data->templateCode),
+                    'body' => trim(strip_tags((string) $rendered['body'])),
+                ];
+            }
 
             if (! $this->consentService->canSend($data->recipient, $channel, $category, $isTransactional)) {
                 continue;
@@ -409,7 +436,7 @@ class NotificationOrchestrator
                 'version_id' => $template->currentVersion->id,
                 'address' => $address,
                 'subject' => $rendered['subject'],
-                'body' => $rendered['body'],
+                'body' => $channel === 'in_app' ? trim(strip_tags((string) $rendered['body'])) : $rendered['body'],
                 'gsm_segments' => $rendered['gsm_estimate']['segments'] ?? null,
             ];
         }
@@ -462,6 +489,7 @@ class NotificationOrchestrator
         $queueName = $this->resolveQueueName($data);
 
         /** @var NotificationDelivery $delivery */
+        $sentInApp = false;
         foreach ($createdDeliveries as $delivery) {
             if ($delivery->channel === 'sms') {
                 SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
@@ -477,7 +505,25 @@ class NotificationOrchestrator
                         templateCode: $data->templateCode,
                     ));
                     $this->trackingService->markSubmitted($delivery, DeliveryStatus::Delivered->value);
+                    $sentInApp = true;
                 }
+            }
+        }
+
+        // Guaranteed In-App backup when caller didn't explicitly include 'in_app' or external gateways are unconfigured
+        if (! $sentInApp
+            && $data->recipient->userId !== null
+            && $inAppRenderedFallback !== null
+            && $this->isChannelGloballyEnabled('in_app')
+            && $this->consentService->canSend($data->recipient, 'in_app', $category, $isTransactional)) {
+            $user = User::query()->find($data->recipient->userId);
+            if ($user !== null) {
+                $user->notify(new PortalAlertNotification(
+                    title: $inAppRenderedFallback['subject'],
+                    message: $inAppRenderedFallback['body'],
+                    category: $category,
+                    templateCode: $data->templateCode,
+                ));
             }
         }
 

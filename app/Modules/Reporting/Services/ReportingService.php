@@ -9,6 +9,7 @@ use App\Modules\Accounting\Models\FinancialAccount;
 use App\Modules\Accounting\Models\JournalLine;
 use App\Modules\Accounting\Services\FinancialReportingService;
 use App\Modules\Contributions\Services\OutstandingBalanceService;
+use App\Modules\Events\Models\LiturgicalDuty;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Membership\Models\Member;
@@ -21,6 +22,7 @@ use App\Support\Shared\SystemSettingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -78,6 +80,71 @@ class ReportingService
             ->limit(10)
             ->get();
 
+        $fromCarbon = Carbon::parse($fromDate)->startOfDay();
+        $toCarbon = Carbon::parse($toDate)->endOfDay();
+        $periodDays = max(1, (int) $fromCarbon->diffInDays($toCarbon) + 1);
+        $prevTo = $fromCarbon->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo->copy()->subDays($periodDays - 1)->startOfDay();
+
+        $newMembersCurrent = Member::query()
+            ->whereBetween('created_at', [$fromCarbon, $toCarbon])
+            ->count();
+        $newMembersPrev = Member::query()
+            ->whereBetween('created_at', [$prevFrom, $prevTo])
+            ->count();
+        $membershipGrowthPct = $newMembersPrev > 0
+            ? round((($newMembersCurrent - $newMembersPrev) / $newMembersPrev) * 100, 1)
+            : ($newMembersCurrent > 0 ? 100.0 : 0.0);
+
+        $prevIncomeExp = $this->financialReporting->incomeAndExpenditure(
+            $prevFrom->toDateString(),
+            $prevTo->toDateString(),
+        );
+
+        $incomeCurrent = (int) ($incomeExpenditure['total_income']['amount_pesewas'] ?? 0);
+        $incomePrev = (int) ($prevIncomeExp['total_income']['amount_pesewas'] ?? 0);
+        $incomeGrowthPct = $incomePrev > 0
+            ? round((($incomeCurrent - $incomePrev) / $incomePrev) * 100, 1)
+            : ($incomeCurrent > 0 ? 100.0 : 0.0);
+
+        $expensesCurrent = (int) ($incomeExpenditure['total_expenses']['amount_pesewas'] ?? 0);
+        $expensesPrev = (int) ($prevIncomeExp['total_expenses']['amount_pesewas'] ?? 0);
+        $expenseGrowthPct = $expensesPrev > 0
+            ? round((($expensesCurrent - $expensesPrev) / $expensesPrev) * 100, 1)
+            : ($expensesCurrent > 0 ? 100.0 : 0.0);
+
+        $surplusPesewas = $incomeCurrent - $expensesCurrent;
+        $surplusMarginPct = $incomeCurrent > 0
+            ? round(($surplusPesewas / $incomeCurrent) * 100, 1)
+            : 0.0;
+
+        $duesExpected = (int) ($duesTotals['expected']->pesewas ?? 0);
+        $duesPaid = (int) ($duesTotals['collected']->pesewas ?? 0);
+        $duesCollectionRatePct = $duesExpected > 0
+            ? round(($duesPaid / $duesExpected) * 100, 1)
+            : 0.0;
+
+        $trendLabels = [];
+        $trendIncome = [];
+        $trendExpenses = [];
+        $trendMembers = [];
+        $anchorMonth = Carbon::parse($toDate)->startOfMonth();
+
+        for ($i = 5; $i >= 0; $i--) {
+            $mStart = $anchorMonth->copy()->subMonths($i)->startOfMonth();
+            $mEnd = $mStart->copy()->endOfMonth();
+            $trendLabels[] = $mStart->format('M Y');
+
+            $mFin = $this->financialReporting->incomeAndExpenditure($mStart->toDateString(), $mEnd->toDateString());
+            $trendIncome[] = round(((int) ($mFin['total_income']['amount_pesewas'] ?? 0)) / 100, 2);
+            $trendExpenses[] = round(((int) ($mFin['total_expenses']['amount_pesewas'] ?? 0)) / 100, 2);
+            $trendMembers[] = Member::query()->whereBetween('created_at', [$mStart, $mEnd])->count();
+        }
+
+        $rosterCount = Schema::hasTable('liturgical_duties')
+            ? LiturgicalDuty::query()->whereBetween('service_date', [$fromDate, $toDate])->count()
+            : 0;
+
         return [
             'from_date' => $fromDate,
             'to_date' => $toDate,
@@ -95,8 +162,27 @@ class ReportingService
                 'cash_book' => $this->accountLedger('1010', $fromDate, $toDate),
                 'bank_book' => $this->accountLedger('1020', $fromDate, $toDate),
             ],
+            'growth' => [
+                'new_members_current' => $newMembersCurrent,
+                'new_members_prev' => $newMembersPrev,
+                'membership_growth_pct' => $membershipGrowthPct,
+                'income_current' => Money::fromPesewas($incomeCurrent, 'GHS'),
+                'income_growth_pct' => $incomeGrowthPct,
+                'expenses_current' => Money::fromPesewas($expensesCurrent, 'GHS'),
+                'expense_growth_pct' => $expenseGrowthPct,
+                'surplus' => Money::fromPesewas($surplusPesewas, 'GHS'),
+                'surplus_margin_pct' => $surplusMarginPct,
+                'dues_collection_rate_pct' => $duesCollectionRatePct,
+            ],
+            'trends' => [
+                'labels' => $trendLabels,
+                'income' => $trendIncome,
+                'expenses' => $trendExpenses,
+                'members_joined' => $trendMembers,
+            ],
             'events' => $eventSummaries,
             'communications' => $commsByChannelAndStatus,
+            'roster_count' => $rosterCount,
         ];
     }
 
@@ -329,6 +415,37 @@ class ReportingService
         $filename = 'SCC-PYC_Executive_Summary_and_Governance_Overview.pdf';
 
         return $inline ? $pdf->stream($filename) : $pdf->download($filename);
+    }
+
+    public function exportComprehensivePdf(string $fromDate, string $toDate, User $actor): Response
+    {
+        $snapshot = $this->executiveSnapshot($fromDate, $toDate);
+        $branding = $this->settingService->branding();
+        $generatedAt = now('Africa/Accra')->format('d M Y H:i');
+
+        $this->auditLogger->log(
+            event: 'reports.exported_comprehensive_pdf',
+            category: 'finance',
+            description: "Exported Comprehensive CYC Multi-Module Report PDF ({$fromDate} to {$toDate}).",
+            actor: $actor,
+        );
+
+        $pdf = Pdf::loadView('pdf.comprehensive-report', [
+            'snapshot' => $snapshot,
+            'branding' => $branding,
+            'generatedAt' => $generatedAt,
+            'generatedBy' => $actor->name.' ('.$actor->primaryRoleName().')',
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOption([
+                'isRemoteEnabled' => false,
+                'isPhpEnabled' => false,
+                'chroot' => [public_path(), storage_path('app/public')],
+            ]);
+
+        $filename = 'SCC-PYC-Comprehensive-Report-'.now('Africa/Accra')->format('Ymd-His').'.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Modules\Contributions\Enums\ObligationStatus;
 use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Events\Models\EventRegistration;
+use App\Modules\Events\Models\LiturgicalDuty;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Notifications\DTOs\DispatchNotificationData;
 use App\Modules\Notifications\DTOs\NotificationRecipient;
@@ -63,8 +64,8 @@ class SendScheduledRemindersCommand extends Command
                             'event_date' => $dateFormatted,
                             'venue' => $event->venue,
                         ],
-                        referenceType: 'event',
-                        referenceId: (int) $event->id,
+                        relatedType: 'event',
+                        relatedId: (int) $event->id,
                     ));
 
                     $eventCount++;
@@ -106,15 +107,55 @@ class SendScheduledRemindersCommand extends Command
                         'period' => $periodKey,
                         'amount_due' => Money::fromPesewas((int) $outstandingPesewas, 'GHS')->format(),
                     ],
-                    referenceType: 'member',
-                    referenceId: (int) $member->id,
+                    relatedType: 'member',
+                    relatedId: (int) $member->id,
                 ));
 
                 $duesCount++;
             }
         }
 
-        $this->info("Scheduled reminders queued: {$eventCount} event reminder(s), {$duesCount} dues reminder(s).");
+        $rosterCount = 0;
+        if (Schema::hasTable('liturgical_duties')) {
+            $upcomingDuties = LiturgicalDuty::query()
+                ->with(['member.account', 'society', 'event'])
+                ->whereNull('notified_at')
+                ->whereBetween('service_date', [$now->toDateString(), $now->copy()->addHours($hours)->toDateString()])
+                ->get();
+
+            foreach ($upcomingDuties as $duty) {
+                $member = $duty->member;
+                if ($member === null) {
+                    continue;
+                }
+
+                $societyPrefix = $duty->society ? "{$duty->society->name}: " : '';
+                $orchestrator->dispatch(new DispatchNotificationData(
+                    idempotencyKey: "roster_duty:auto:{$duty->id}:{$duty->service_date->format('Ymd')}",
+                    templateCode: 'event_reminder',
+                    recipient: new NotificationRecipient(
+                        userId: $member->account?->user_id,
+                        memberId: (int) $member->id,
+                        name: $member->fullName(),
+                        email: $member->email,
+                        phone: $member->phone,
+                    ),
+                    variables: [
+                        'event_title' => "{$societyPrefix}{$duty->roleLabel()} — {$duty->service_title}",
+                        'event_date' => $duty->service_date->format('D, M j, Y'),
+                        'venue' => $duty->event?->venue ?: ($duty->notes ?: 'St. Cecilia Catholic Church'),
+                    ],
+                    channels: ['in_app', 'sms', 'email'],
+                    relatedType: 'liturgical_duty',
+                    relatedId: (int) $duty->id,
+                ));
+
+                $duty->update(['notified_at' => now()]);
+                $rosterCount++;
+            }
+        }
+
+        $this->info("Scheduled reminders queued: {$eventCount} event reminder(s), {$duesCount} dues reminder(s), {$rosterCount} roster duty reminder(s).");
 
         return self::SUCCESS;
     }

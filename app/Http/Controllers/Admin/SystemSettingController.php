@@ -59,7 +59,13 @@ class SystemSettingController extends Controller
             'organization.parish_name' => ['group' => 'organization', 'value' => $validated['parish_name'], 'public' => true],
             'branding.tagline' => ['group' => 'branding', 'value' => $validated['tagline'] ?? '', 'public' => true],
             'branding.contact_email' => ['group' => 'branding', 'value' => $validated['contact_email'] ?? '', 'public' => true],
-            'branding.contact_phone' => ['group' => 'branding', 'value' => $validated['contact_phone'] ?? '', 'public' => true],
+            'branding.contact_phone' => [
+                'group' => 'branding',
+                'value' => ! empty($validated['contact_phones'])
+                    ? implode(', ', array_values(array_filter(array_map('trim', (array) $validated['contact_phones']))))
+                    : ($validated['contact_phone'] ?? ''),
+                'public' => true,
+            ],
             'branding.address' => ['group' => 'branding', 'value' => $validated['address'] ?? '', 'public' => true],
             'branding.meeting_time' => ['group' => 'branding', 'value' => $validated['meeting_time'] ?? '', 'public' => true],
             'branding.facebook_url' => ['group' => 'branding', 'value' => $validated['facebook_url'] ?? '', 'public' => true],

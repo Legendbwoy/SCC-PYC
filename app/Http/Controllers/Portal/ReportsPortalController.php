@@ -78,4 +78,21 @@ class ReportsPortalController extends Controller
 
         return $this->reportingService->exportExecutiveSummaryPdf($actor, $request->boolean('inline'));
     }
+
+    public function comprehensivePdf(Request $request): Response
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::ReportsExport->value)
+            || $actor->can(PycPermission::SettingsManage->value),
+            403
+        );
+
+        $year = now('Africa/Accra')->year;
+        $fromDate = $request->string('from', "{$year}-01-01")->toString();
+        $toDate = $request->string('to', "{$year}-12-31")->toString();
+
+        return $this->reportingService->exportComprehensivePdf($fromDate, $toDate, $actor);
+    }
 }

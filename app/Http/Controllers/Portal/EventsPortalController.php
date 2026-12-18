@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EventsPortalController extends Controller
 {
@@ -51,6 +52,34 @@ class EventsPortalController extends Controller
         return view('portal.events.show', [
             'event' => $event,
         ]);
+    }
+
+    public function exportAttendanceCsv(Request $request, PycEvent $event): StreamedResponse
+    {
+        abort_unless($request->user()?->canAccessEventsAdmin(), 403);
+
+        $event->load(['registrations.member']);
+        $filename = 'attendance-'.strtolower((string) $event->reference).'.csv';
+
+        return response()->streamDownload(function () use ($event): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['Member Number', 'Full Name', 'Phone', 'Email', 'Pass Code', 'Status', 'Checked In At']);
+            foreach ($event->registrations as $reg) {
+                fputcsv($out, [
+                    $reg->member?->member_number ?? '',
+                    $reg->member?->fullName() ?? '',
+                    $reg->member?->phone ?? '',
+                    $reg->member?->email ?? '',
+                    $reg->pass_code ?? '',
+                    $reg->status,
+                    $reg->checked_in_at?->timezone('Africa/Accra')->format('Y-m-d H:i:s') ?? '',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function store(Request $request): RedirectResponse

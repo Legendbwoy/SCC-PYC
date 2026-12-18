@@ -196,6 +196,10 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('roster.index');
         Route::post('/roster', [LiturgicalRosterController::class, 'store'])
             ->name('roster.store');
+        Route::post('/roster/notify-all', [LiturgicalRosterController::class, 'notifyAll'])
+            ->name('roster.notify-all');
+        Route::post('/roster/positions', [LiturgicalRosterController::class, 'savePositions'])
+            ->name('roster.positions.save');
         Route::put('/roster/{duty}', [LiturgicalRosterController::class, 'update'])
             ->name('roster.update');
         Route::post('/roster/{duty}/notify', [LiturgicalRosterController::class, 'notify'])
@@ -210,6 +214,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::delete('/profile/change-requests/{changeRequest}', [MemberSelfServiceController::class, 'cancelProfileChange'])
                 ->name('profile.change-requests.cancel');
             Route::get('/dues', [MemberSelfServiceController::class, 'dues'])->name('dues');
+            Route::get('/dues/statement', [MemberSelfServiceController::class, 'downloadDuesStatement'])->name('dues.statement');
             Route::get('/payments', [MemberSelfServiceController::class, 'payments'])->name('payments');
             Route::post('/payments/initialize', [MemberSelfServiceController::class, 'initializePayment'])
                 ->middleware('throttle:payments-checkout')
@@ -323,6 +328,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/{event}/remind', [EventsPortalController::class, 'remind'])->name('remind');
             Route::post('/{event}/cancel', [EventsPortalController::class, 'cancel'])->name('cancel');
             Route::post('/{event}/check-in', [EventsPortalController::class, 'checkInByPass'])->name('check-in');
+            Route::get('/{event}/attendance/export', [EventsPortalController::class, 'exportAttendanceCsv'])->name('attendance.export');
             Route::post('/registrations/{registration}/attendance', [EventsPortalController::class, 'markAttendance'])
                 ->name('attendance');
         });
@@ -332,6 +338,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/', [ReportsPortalController::class, 'index'])->name('index');
             Route::get('/executive-summary', [ReportsPortalController::class, 'executiveSummary'])
                 ->name('executive-summary');
+            Route::get('/comprehensive-pdf', [ReportsPortalController::class, 'comprehensivePdf'])
+                ->name('comprehensive-pdf');
             Route::get('/export/{format}', [ReportsPortalController::class, 'export'])
                 ->whereIn('format', ['pdf', 'csv'])
                 ->name('export');
@@ -411,6 +419,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::delete('/executives/{executive}', [ExecutiveProfileController::class, 'destroy'])->name('executives.destroy');
 
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+            Route::get('/audit-logs/export', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export');
         });
     });
 });

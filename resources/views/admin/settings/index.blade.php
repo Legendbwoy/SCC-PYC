@@ -43,9 +43,47 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700">Official Contact Phone</label>
-                        <input type="text" name="contact_phone" value="{{ old('contact_phone', $branding['contact_phone']) }}"
-                               class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-slate-700">Official Contact Phone Numbers</label>
+                            <button type="button" onclick="pycAddContactPhone()"
+                                    class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                <x-pyc-icon name="plus" class="h-3 w-3" />
+                                <span>Add Number</span>
+                            </button>
+                        </div>
+                        @php
+                            $contactPhones = old('contact_phones');
+                            if (!is_array($contactPhones)) {
+                                $contactPhones = array_values(array_filter(array_map('trim', preg_split('/[,;\r\n]+/', (string) ($branding['contact_phone'] ?? '')) ?: [])));
+                            }
+                            if ($contactPhones === []) {
+                                $contactPhones = [''];
+                            }
+                        @endphp
+                        <div id="pycContactPhonesWrap" class="space-y-2">
+                            @foreach($contactPhones as $phoneVal)
+                                <div class="pyc-phone-row flex items-center gap-2">
+                                    <input type="text" name="contact_phones[]" value="{{ $phoneVal }}" placeholder="+233 24 000 0000"
+                                           class="block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                                    <button type="button" onclick="if (document.querySelectorAll('.pyc-phone-row').length > 1) this.closest('.pyc-phone-row').remove();"
+                                            class="px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0" title="Remove number">
+                                        <x-pyc-icon name="trash" class="h-4 w-4" />
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                        <script>
+                            window.pycAddContactPhone = function () {
+                                const wrap = document.getElementById('pycContactPhonesWrap');
+                                if (!wrap) return;
+                                const row = document.createElement('div');
+                                row.className = 'pyc-phone-row flex items-center gap-2';
+                                row.innerHTML =
+                                    '<input type="text" name="contact_phones[]" placeholder="+233 24 000 0000" class="block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">' +
+                                    '<button type="button" onclick="if (document.querySelectorAll(\'.pyc-phone-row\').length > 1) this.closest(\'.pyc-phone-row\').remove();" class="px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer shrink-0 text-xs font-bold">Remove</button>';
+                                wrap.appendChild(row);
+                            };
+                        </script>
                     </div>
 
                     <div>

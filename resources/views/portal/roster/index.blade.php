@@ -1,40 +1,86 @@
 @component('layouts.app', [
-    'title' => 'Liturgical Duty Roster',
-    'heading' => 'Liturgical & Ministry Duty Roster',
-    'subheading' => 'Assign Lectors, KNOLTA Altar Servers, Choir Cantors, and Ushers for Sunday Masses, Feast Days, and Youth Events.',
+    'title' => 'Liturgical & Society Duty Roster',
+    'heading' => 'Liturgical & Society Duty Roster',
+    'subheading' => 'Schedule KNOLTA altar servers (Thurifer, Cross Bearer, Candle Bearers), Lectors, Choir, and Ushers for Sunday/Weekday Masses and Events, with In-App, SMS & Email alerts.',
 ])
     @if($canManage)
-        <div class="pyc-card p-6 space-y-4">
-            <h2 class="text-base font-extrabold text-slate-900">Assign Ministry Duty</h2>
-            <form method="POST" action="{{ route('roster.store') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <div class="pyc-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-[#0B2545]">Assign Ministry / Society Duty</h2>
+                    <p class="text-[11px] text-slate-500">Assign youth members to Sunday Masses, Weekday Masses, or Church Events.</p>
+                </div>
+                <form method="POST" action="{{ route('roster.notify-all') }}">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition">
+                        <x-pyc-icon name="send" class="h-3.5 w-3.5" />
+                        <span>Notify All Pending (In-App + SMS + Email)</span>
+                    </button>
+                </form>
+            </div>
+
+            <form method="POST" action="{{ route('roster.store') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
                 @csrf
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Service Date *</label>
-                    <input type="date" name="service_date" required value="{{ now('Africa/Accra')->next('Sunday')->format('Y-m-d') }}" class="pyc-input py-2 text-xs w-full">
-                </div>
                 <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mass / Celebration *</label>
-                    <input type="text" name="service_title" required placeholder="Sunday 9:00 AM Youth Mass" class="pyc-input py-2 text-xs w-full">
-                </div>
-                <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ministry Role *</label>
-                    <select name="role_type" class="pyc-input py-2 text-xs bg-white w-full">
-                        <option value="first_reading">First Reading (Lector)</option>
-                        <option value="second_reading">Second Reading (Lector)</option>
-                        <option value="psalm_cantor">Responsorial Psalm (Cantor)</option>
-                        <option value="knolta_server">Altar Service (KNOLTA)</option>
-                        <option value="choir">Choir &amp; Liturgical Music</option>
-                        <option value="usher">Ushers &amp; Hospitality</option>
-                    </select>
-                </div>
-                <div class="md:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Member *</label>
-                    <select name="member_id" required data-searchable data-search-placeholder="Filter member..." class="pyc-input py-2 text-xs bg-white w-full">
-                        <option value="">Select member...</option>
-                        @foreach($members as $m)
-                            <option value="{{ $m->id }}">{{ $m->fullName() }} ({{ $m->member_number }})</option>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Society / Ministry</label>
+                    <select name="society_id" class="pyc-input py-2 text-xs bg-white">
+                        <option value="">Any / General</option>
+                        @foreach($societies as $soc)
+                            <option value="{{ $soc->id }}">{{ $soc->name }}</option>
                         @endforeach
                     </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule Type *</label>
+                    <select name="service_category" required class="pyc-input py-2 text-xs bg-white">
+                        <option value="sunday_mass">Sunday Mass</option>
+                        <option value="weekday_mass">Weekday Mass</option>
+                        <option value="special_event">Church Event</option>
+                        <option value="feast_solemnity">Feast / Solemnity</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Service Date *</label>
+                    <input type="date" name="service_date" required value="{{ now('Africa/Accra')->next('Sunday')->toDateString() }}" class="pyc-input py-2 text-xs">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mass / Service Title *</label>
+                    <input type="text" name="service_title" required placeholder="e.g. 9:00 AM Youth Mass" class="pyc-input py-2 text-xs">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Link Event (optional)</label>
+                    <select name="event_id" class="pyc-input py-2 text-xs bg-white">
+                        <option value="">None (Regular Mass)</option>
+                        @foreach($upcomingEvents as $ev)
+                            <option value="{{ $ev->id }}">{{ $ev->title }} ({{ $ev->starts_at->format('M d') }})</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Duty / Serving Position *</label>
+                    <select name="duty_position" required class="pyc-input py-2 text-xs bg-white">
+                        @foreach($positionCatalog as $groupLabel => $positions)
+                            <optgroup label="{{ $groupLabel }}">
+                                @foreach($positions as $pos)
+                                    <option value="{{ $pos }}">{{ $pos }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Youth Member *</label>
+                    <select name="member_id" required data-searchable data-search-placeholder="Filter member by name or CYC ID..." class="pyc-input py-2 text-xs bg-white w-full">
+                        <option value="">Select member...</option>
+                        @foreach($members as $m)
+                            <option value="{{ $m->id }}">{{ $m->fullName() }} ({{ $m->member_number }})@if($m->groups->isNotEmpty()) — {{ $m->groups->pluck('name')->implode(', ') }}@endif</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (optional)</label>
+                    <input type="text" name="notes" placeholder="e.g. Vesting 30 mins before Mass" class="pyc-input py-2 text-xs w-full">
                 </div>
                 <div class="md:col-span-1">
                     <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
@@ -42,25 +88,100 @@
                         <span>Assign</span>
                     </button>
                 </div>
-                <div class="md:col-span-12">
-                    <input type="text" name="notes" placeholder="Optional note (e.g. Arrive 30 mins early for rehearsal)" class="pyc-input py-2 text-xs w-full">
-                </div>
             </form>
+
+            <!-- Admin Configurable Societal Duties & Positions -->
+            <details class="pt-3 border-t border-slate-100">
+                <summary class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E549F] hover:underline">
+                    <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
+                    <span>Configure Societal Duties &amp; Positions ({{ count($positionCatalog) }} groups)</span>
+                </summary>
+                <form method="POST" action="{{ route('roster.positions.save') }}" class="mt-3 space-y-3">
+                    @csrf
+                    <div id="pycCatalogRows" class="space-y-2.5">
+                        @foreach($positionCatalog as $grpName => $grpPositions)
+                            <div class="pyc-cat-row grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start rounded-xl bg-slate-50 border border-slate-200 p-3">
+                                <div class="md:col-span-4">
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Society / Group Name</label>
+                                    <input type="text" name="groups[{{ $loop->index }}][name]" value="{{ $grpName }}" required class="pyc-input py-1.5 text-xs bg-white">
+                                </div>
+                                <div class="md:col-span-7">
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Positions (comma or new-line separated)</label>
+                                    <input type="text" name="groups[{{ $loop->index }}][positions_csv]" value="{{ implode(', ', $grpPositions) }}" required class="pyc-input py-1.5 text-xs bg-white">
+                                </div>
+                                <div class="md:col-span-1 pt-5">
+                                    <button type="button" onclick="this.closest('.pyc-cat-row').remove()" class="w-full inline-flex items-center justify-center px-2 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer" title="Remove group">
+                                        <x-pyc-icon name="trash" class="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" onclick="pycAddCatalogRow()" class="btn-pyc-outline py-1.5 px-3 text-xs">
+                            <x-pyc-icon name="plus" class="h-3.5 w-3.5" />
+                            <span>Add Society / Position Group</span>
+                        </button>
+                        <button type="submit" class="btn-pyc-primary py-1.5 px-4 text-xs">
+                            <x-pyc-icon name="check" class="h-3.5 w-3.5" />
+                            <span>Save Duties &amp; Positions</span>
+                        </button>
+                    </div>
+                </form>
+                <script>
+                    (function () {
+                        let idx = {{ count($positionCatalog) }};
+                        window.pycAddCatalogRow = function () {
+                            const wrap = document.getElementById('pycCatalogRows');
+                            const row = document.createElement('div');
+                            row.className = 'pyc-cat-row grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start rounded-xl bg-slate-50 border border-slate-200 p-3';
+                            row.innerHTML =
+                                `<div class="md:col-span-4"><label class="block text-[11px] font-bold text-slate-600 mb-1">Society / Group Name</label><input type="text" name="groups[${idx}][name]" required placeholder="e.g. CYO / St. Cecilia Choir" class="pyc-input py-1.5 text-xs bg-white"></div>` +
+                                `<div class="md:col-span-7"><label class="block text-[11px] font-bold text-slate-600 mb-1">Positions (comma or new-line separated)</label><input type="text" name="groups[${idx}][positions_csv]" required placeholder="Position 1, Position 2, Position 3" class="pyc-input py-1.5 text-xs bg-white"></div>` +
+                                `<div class="md:col-span-1 pt-5"><button type="button" onclick="this.closest('.pyc-cat-row').remove()" class="w-full inline-flex items-center justify-center px-2 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer">Remove</button></div>`;
+                            wrap.appendChild(row);
+                            idx++;
+                        };
+                    })();
+                </script>
+            </details>
         </div>
     @endif
 
+    <!-- Filter Bar -->
+    <div class="pyc-card p-4">
+        <form method="GET" action="{{ route('roster.index') }}" class="flex flex-wrap items-center gap-3 text-xs">
+            <select name="society_id" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                <option value="">All Societies / Ministries</option>
+                @foreach($societies as $soc)
+                    <option value="{{ $soc->id }}" @selected(($filters['society_id'] ?? 0) === $soc->id)>{{ $soc->name }}</option>
+                @endforeach
+            </select>
+            <select name="service_category" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                <option value="">All Schedule Types</option>
+                <option value="sunday_mass" @selected(($filters['service_category'] ?? '') === 'sunday_mass')>Sunday Mass</option>
+                <option value="weekday_mass" @selected(($filters['service_category'] ?? '') === 'weekday_mass')>Weekday Mass</option>
+                <option value="special_event" @selected(($filters['service_category'] ?? '') === 'special_event')>Church Event</option>
+                <option value="feast_solemnity" @selected(($filters['service_category'] ?? '') === 'feast_solemnity')>Feast / Solemnity</option>
+            </select>
+            <button type="submit" class="btn-pyc-primary py-1.5 px-4 text-xs">
+                <x-pyc-icon name="funnel" class="h-3.5 w-3.5" />
+                <span>Filter Roster</span>
+            </button>
+            @if(($filters['society_id'] ?? 0) > 0 || ($filters['service_category'] ?? '') !== '')
+                <a href="{{ route('roster.index') }}" class="font-semibold text-slate-500 hover:text-slate-800">Reset</a>
+            @endif
+        </form>
+    </div>
+
     <div class="pyc-card overflow-hidden">
-        <div class="pyc-card-header flex items-center justify-between">
-            <h2 class="text-base font-extrabold text-slate-900">Upcoming Roster Schedule</h2>
-            <a href="{{ route('readings') }}" class="text-xs font-bold text-[#1E549F] hover:underline">View Daily Readings &rarr;</a>
-        </div>
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200/80 text-xs">
-                <thead class="pyc-thead">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
                     <tr>
-                        <th class="px-5 py-3 text-left">Date</th>
+                        <th class="px-5 py-3 text-left">Date &amp; Type</th>
                         <th class="px-5 py-3 text-left">Mass / Event</th>
-                        <th class="px-5 py-3 text-left">Ministry Role</th>
+                        <th class="px-5 py-3 text-left">Society &amp; Position</th>
                         <th class="px-5 py-3 text-left">Assigned Member</th>
                         <th class="px-5 py-3 text-right">Actions</th>
                     </tr>
@@ -68,16 +189,25 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($duties as $duty)
                         <tr class="hover:bg-slate-50/70">
-                            <td class="px-5 py-3 font-mono font-bold text-[#0F2D59] whitespace-nowrap">
-                                {{ $duty->service_date->format('D, M j, Y') }}
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                <p class="font-mono font-bold text-[#0F2D59]">{{ $duty->service_date->format('D, M j, Y') }}</p>
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                    {{ $duty->serviceCategoryLabel() }}
+                                </span>
                             </td>
                             <td class="px-5 py-3">
                                 <p class="font-bold text-slate-900">{{ $duty->service_title }}</p>
+                                @if($duty->event)
+                                    <p class="text-[11px] font-semibold text-[#1E549F]">Event: {{ $duty->event->title }}</p>
+                                @endif
                                 @if($duty->notes)
                                     <p class="text-[11px] text-slate-500">{{ $duty->notes }}</p>
                                 @endif
                             </td>
                             <td class="px-5 py-3">
+                                @if($duty->society)
+                                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 mb-0.5">{{ $duty->society->name }}</p>
+                                @endif
                                 <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 font-bold text-[#0F2D59]">
                                     {{ $duty->roleLabel() }}
                                 </span>
@@ -90,7 +220,7 @@
                                 @if($canManage)
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button"
-                                                onclick="pycOpenEditDuty(@js(route('roster.update', $duty)), @js($duty->service_date->format('Y-m-d')), @js($duty->service_title), @js($duty->role_type), @js($duty->member_id), @js($duty->notes ?? ''))"
+                                                onclick="pycOpenEditDuty(@js(route('roster.update', $duty)), @js($duty->society_id ?? ''), @js($duty->event_id ?? ''), @js($duty->service_date->format('Y-m-d')), @js($duty->service_category ?? 'sunday_mass'), @js($duty->service_title), @js($duty->duty_position ?: $duty->roleLabel()), @js($duty->member_id), @js($duty->notes ?? ''))"
                                                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100 cursor-pointer">
                                             <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
                                             <span>Edit</span>
@@ -116,7 +246,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-10 text-center text-slate-400">No upcoming liturgical duties assigned yet.</td>
+                            <td colspan="5" class="px-5 py-10 text-center text-slate-400">No upcoming liturgical or society duties assigned yet.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -141,20 +271,50 @@
                     @method('PUT')
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Society / Ministry</label>
+                            <select id="pycEditDutySociety" name="society_id" class="pyc-input py-2 bg-white">
+                                <option value="">Any / General</option>
+                                @foreach($societies as $soc)
+                                    <option value="{{ $soc->id }}">{{ $soc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Schedule Type</label>
+                            <select id="pycEditDutyCat" name="service_category" required class="pyc-input py-2 bg-white">
+                                <option value="sunday_mass">Sunday Mass</option>
+                                <option value="weekday_mass">Weekday Mass</option>
+                                <option value="special_event">Church Event</option>
+                                <option value="feast_solemnity">Feast / Solemnity</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
                             <label class="block font-semibold text-slate-700 mb-1">Service Date</label>
                             <input type="date" id="pycEditDutyDate" name="service_date" required class="pyc-input py-2">
                         </div>
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Ministry Role</label>
-                            <select id="pycEditDutyRole" name="role_type" required class="pyc-input py-2 bg-white">
-                                <option value="first_reading">First Reading (Lector)</option>
-                                <option value="second_reading">Second Reading (Lector)</option>
-                                <option value="psalm_cantor">Responsorial Psalm / Cantor</option>
-                                <option value="knolta_server">KNOLTA Altar Server</option>
-                                <option value="choir">Choir &amp; Liturgical Music</option>
-                                <option value="usher">Youth Usher / Host</option>
+                            <label class="block font-semibold text-slate-700 mb-1">Link Event (optional)</label>
+                            <select id="pycEditDutyEvent" name="event_id" class="pyc-input py-2 bg-white">
+                                <option value="">None</option>
+                                @foreach($upcomingEvents as $ev)
+                                    <option value="{{ $ev->id }}">{{ $ev->title }}</option>
+                                @endforeach
                             </select>
                         </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Duty / Serving Position</label>
+                        <select id="pycEditDutyPosition" name="duty_position" required class="pyc-input py-2 bg-white">
+                            @foreach($positionCatalog as $groupLabel => $positions)
+                                <optgroup label="{{ $groupLabel }}">
+                                    @foreach($positions as $pos)
+                                        <option value="{{ $pos }}">{{ $pos }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
                     </div>
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Mass / Service Title</label>
@@ -180,11 +340,14 @@
             </div>
         </div>
         <script>
-            window.pycOpenEditDuty = function (action, date, title, role, memberId, notes) {
+            window.pycOpenEditDuty = function (action, societyId, eventId, date, category, title, position, memberId, notes) {
                 document.getElementById('pycEditDutyForm').action = action;
+                document.getElementById('pycEditDutySociety').value = societyId ? String(societyId) : '';
+                document.getElementById('pycEditDutyEvent').value = eventId ? String(eventId) : '';
                 document.getElementById('pycEditDutyDate').value = date;
+                document.getElementById('pycEditDutyCat').value = category || 'sunday_mass';
                 document.getElementById('pycEditDutyTitle').value = title;
-                document.getElementById('pycEditDutyRole').value = role;
+                document.getElementById('pycEditDutyPosition').value = position;
                 document.getElementById('pycEditDutyMember').value = String(memberId);
                 document.getElementById('pycEditDutyNotes').value = notes || '';
                 document.getElementById('pycEditDutyModal').classList.remove('hidden');

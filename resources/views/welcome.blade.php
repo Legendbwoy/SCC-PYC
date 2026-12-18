@@ -750,7 +750,11 @@
                             <p class="font-bold text-white">{{ $pycBranding['parish_name'] ?? 'St. Cecilia Catholic Church' }}</p>
                             <p>{{ $pycBranding['address'] ?? 'Fafraha, Accra' }}</p>
                             @if(!empty($pycBranding['contact_phone']))
-                                <p class="font-mono text-[11px] text-sky-100/90">{{ $pycBranding['contact_phone'] }}</p>
+                                @foreach(array_filter(array_map('trim', preg_split('/[,;\r\n]+/', (string) $pycBranding['contact_phone']) ?: [])) as $cPhone)
+                                    <p class="font-mono text-[11px] text-sky-100/90">
+                                        <a href="tel:{{ preg_replace('/\s+/', '', $cPhone) }}" class="hover:text-[#F5C542] transition">{{ $cPhone }}</a>
+                                    </p>
+                                @endforeach
                             @endif
                             @if(!empty($pycBranding['contact_email']))
                                 <p class="text-[11px] text-sky-100/90 truncate">{{ $pycBranding['contact_email'] }}</p>
@@ -792,10 +796,12 @@
                     </span>
                 @endif
                 @if(!empty($pycBranding['contact_phone']))
-                    <a href="tel:{{ preg_replace('/\s+/', '', $pycBranding['contact_phone']) }}" class="inline-flex items-center gap-1.5 text-sky-100/90 hover:text-[#F5C542] transition">
-                        <svg class="h-3.5 w-3.5 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"/></svg>
-                        <span class="font-mono">{{ $pycBranding['contact_phone'] }}</span>
-                    </a>
+                    @foreach(array_filter(array_map('trim', preg_split('/[,;\r\n]+/', (string) $pycBranding['contact_phone']) ?: [])) as $cPhone)
+                        <a href="tel:{{ preg_replace('/\s+/', '', $cPhone) }}" class="inline-flex items-center gap-1.5 text-sky-100/90 hover:text-[#F5C542] transition">
+                            <svg class="h-3.5 w-3.5 text-[#F5C542] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"/></svg>
+                            <span class="font-mono">{{ $cPhone }}</span>
+                        </a>
+                    @endforeach
                 @endif
                 @if(!empty($pycBranding['contact_email']))
                     <a href="mailto:{{ $pycBranding['contact_email'] }}" class="inline-flex items-center gap-1.5 text-sky-100/90 hover:text-[#F5C542] transition">

@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Reports & Exports',
     'heading' => 'Executive & Auditor Reports',
-    'subheading' => 'Read-only membership, financial ledger, and communications analytics with reconcilable PDF and Excel (CSV) exports.',
+    'subheading' => 'Comprehensive membership, financial ledger, events, and communications analytics with growth margins and branded CYC PDF/CSV exports.',
 ])
     <!-- Date Filter & Export Actions -->
     <div class="pyc-card p-5 flex flex-wrap items-end justify-between gap-4">
@@ -15,16 +15,22 @@
                 <input type="date" name="to" value="{{ $snapshot['to_date'] }}" class="pyc-input py-2">
             </div>
             <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">
-                Apply Period
+                <x-pyc-icon name="funnel" class="h-3.5 w-3.5" />
+                <span>Apply Period</span>
             </button>
         </form>
 
         @can('reports.export')
             <div class="flex flex-wrap gap-2 text-xs">
-                <a href="{{ route('reports.executive-summary') }}"
-                   class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3 py-1.5 font-bold text-[#F5C542] hover:bg-[#1E549F] shadow-2xs">
+                <a href="{{ route('reports.comprehensive-pdf', ['from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0F2D59] to-[#1E549F] px-3.5 py-2 font-extrabold text-[#F5C542] hover:opacity-95 shadow-sm">
                     <x-pyc-icon name="download" />
-                    <span>Executive Summary (PDF)</span>
+                    <span>Export Full CYC Report (PDF)</span>
+                </a>
+                <a href="{{ route('reports.executive-summary') }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 font-bold text-white hover:bg-slate-800 shadow-2xs">
+                    <x-pyc-icon name="download" />
+                    <span>Governance Overview (PDF)</span>
                 </a>
                 @foreach([
                     'trial_balance' => 'Trial Balance',
@@ -45,16 +51,86 @@
         @endcan
     </div>
 
-    <!-- Visual Charts (Chart.js) -->
+    <!-- 4 Growth Margin & Executive KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        @php $g = $snapshot['growth']; @endphp
+        <div class="pyc-kpi-blue">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-slate-500">Active Membership</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $g['membership_growth_pct'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
+                    {{ $g['membership_growth_pct'] >= 0 ? '+' : '' }}{{ $g['membership_growth_pct'] }}% growth
+                </span>
+            </div>
+            <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($snapshot['membership']['by_status']['active'] ?? 0) }}</p>
+            <p class="mt-1 text-xs font-semibold text-[#1E549F]">+{{ $g['new_members_current'] }} joined in period (vs {{ $g['new_members_prev'] }} prior)</p>
+        </div>
+
+        <div class="pyc-kpi-green">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-slate-500">Recognized Income</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $g['income_growth_pct'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
+                    {{ $g['income_growth_pct'] >= 0 ? '+' : '' }}{{ $g['income_growth_pct'] }}% margin
+                </span>
+            </div>
+            <p class="mt-1.5 text-2xl font-extrabold text-emerald-800">{{ $g['income_current']->format() }}</p>
+            <p class="mt-1 text-xs font-semibold text-emerald-700">Period-over-period revenue trend</p>
+        </div>
+
+        <div class="pyc-kpi-amber">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-slate-500">Expenses &amp; Net Surplus</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $g['surplus_margin_pct'] >= 0 ? 'bg-sky-100 text-[#0F2D59]' : 'bg-rose-100 text-rose-700' }}">
+                    {{ $g['surplus_margin_pct'] }}% surplus
+                </span>
+            </div>
+            <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $g['expenses_current']->format() }}</p>
+            <p class="mt-1 text-xs font-semibold text-amber-800">Net Surplus: {{ $g['surplus']->format() }}</p>
+        </div>
+
+        <div class="pyc-kpi-purple">
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold text-slate-500">Dues Collection Rate</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-violet-100 text-violet-800">
+                    {{ number_format($snapshot['roster_count'] ?? 0) }} roster duties
+                </span>
+            </div>
+            <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $g['dues_collection_rate_pct'] }}%</p>
+            <p class="mt-1 text-xs font-semibold text-violet-700">
+                {{ $snapshot['finance']['dues_totals']['collected']->format() }} / {{ $snapshot['finance']['dues_totals']['expected']->format() }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Visual Charts Row 1: Financial Trend & Membership Onboarding Growth -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="pyc-card p-6">
-            <h2 class="text-base font-extrabold text-slate-900 mb-4">Financial Summary (GHS)</h2>
-            <canvas id="pycFinanceChart" height="140"></canvas>
+            <h2 class="text-base font-extrabold text-slate-900 mb-1">6-Month Income vs. Expenses Trend (GHS)</h2>
+            <p class="text-xs text-slate-500 mb-4">Monthly recognized revenue compared against posted expenses.</p>
+            <canvas id="pycFinanceTrendChart" height="150"></canvas>
         </div>
 
         <div class="pyc-card p-6">
-            <h2 class="text-base font-extrabold text-slate-900 mb-4">Membership Register by Status</h2>
-            <canvas id="pycMembershipChart" height="140"></canvas>
+            <h2 class="text-base font-extrabold text-slate-900 mb-1">6-Month Membership Growth</h2>
+            <p class="text-xs text-slate-500 mb-4">New youth applications &amp; registrations recorded per month.</p>
+            <canvas id="pycMemberGrowthChart" height="150"></canvas>
+        </div>
+    </div>
+
+    <!-- Visual Charts Row 2: Society Distribution & Status / Events -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="pyc-card p-6">
+            <h2 class="text-base font-extrabold text-slate-900 mb-4">Membership by Status</h2>
+            <canvas id="pycMembershipChart" height="175"></canvas>
+        </div>
+
+        <div class="pyc-card p-6">
+            <h2 class="text-base font-extrabold text-slate-900 mb-4">Active Members by Society</h2>
+            <canvas id="pycSocietyChart" height="175"></canvas>
+        </div>
+
+        <div class="pyc-card p-6">
+            <h2 class="text-base font-extrabold text-slate-900 mb-4">Recent Event Turnout</h2>
+            <canvas id="pycEventTurnoutChart" height="175"></canvas>
         </div>
     </div>
 
@@ -81,22 +157,44 @@
         document.addEventListener('DOMContentLoaded', function () {
             if (!window.Chart) return;
 
-            const finCtx = document.getElementById('pycFinanceChart');
-            if (finCtx) {
-                new window.Chart(finCtx, {
+            const finTrendEl = document.getElementById('pycFinanceTrendChart');
+            if (finTrendEl) {
+                new window.Chart(finTrendEl, {
                     type: 'bar',
                     data: {
-                        labels: ['Dues Expected', 'Recognized Income', 'Posted Expenses', 'Operational Arrears'],
+                        labels: @json($snapshot['trends']['labels']),
+                        datasets: [
+                            {
+                                label: 'Income (GHS)',
+                                data: @json($snapshot['trends']['income']),
+                                backgroundColor: '#16A34A',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Expenses (GHS)',
+                                data: @json($snapshot['trends']['expenses']),
+                                backgroundColor: '#E11D48',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: { responsive: true }
+                });
+            }
+
+            const memGrowthEl = document.getElementById('pycMemberGrowthChart');
+            if (memGrowthEl) {
+                new window.Chart(memGrowthEl, {
+                    type: 'line',
+                    data: {
+                        labels: @json($snapshot['trends']['labels']),
                         datasets: [{
-                            label: 'Amount (GHS)',
-                            data: [
-                                {{ round($snapshot['finance']['dues_totals']['expected']->pesewas / 100, 2) }},
-                                {{ round($snapshot['finance']['income_expenditure']['total_income']['amount_pesewas'] / 100, 2) }},
-                                {{ round($snapshot['finance']['income_expenditure']['total_expenses']['amount_pesewas'] / 100, 2) }},
-                                {{ round($snapshot['finance']['dues_totals']['outstanding']->pesewas / 100, 2) }}
-                            ],
-                            backgroundColor: ['#16407B', '#22C55E', '#E11D48', '#F59E0B'],
-                            borderRadius: 6
+                            label: 'New Members',
+                            data: @json($snapshot['trends']['members_joined']),
+                            borderColor: '#0F2D59',
+                            backgroundColor: 'rgba(30, 84, 159, 0.14)',
+                            fill: true,
+                            tension: 0.35
                         }]
                     },
                     options: { responsive: true, plugins: { legend: { display: false } } }
@@ -118,6 +216,48 @@
                             ],
                             backgroundColor: ['#22C55E', '#F59E0B', '#E11D48', '#64748B']
                         }]
+                    },
+                    options: { responsive: true }
+                });
+            }
+
+            const socEl = document.getElementById('pycSocietyChart');
+            if (socEl) {
+                new window.Chart(socEl, {
+                    type: 'bar',
+                    data: {
+                        labels: @json($snapshot['membership']['by_group']->pluck('name')->values()),
+                        datasets: [{
+                            label: 'Active Members',
+                            data: @json($snapshot['membership']['by_group']->pluck('members_count')->values()),
+                            backgroundColor: '#1E549F',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+                });
+            }
+
+            const evEl = document.getElementById('pycEventTurnoutChart');
+            if (evEl) {
+                new window.Chart(evEl, {
+                    type: 'bar',
+                    data: {
+                        labels: @json($snapshot['events']->take(5)->pluck('title')->values()),
+                        datasets: [
+                            {
+                                label: 'Registered',
+                                data: @json($snapshot['events']->take(5)->pluck('registered_count')->values()),
+                                backgroundColor: '#93C5FD',
+                                borderRadius: 5
+                            },
+                            {
+                                label: 'Attended',
+                                data: @json($snapshot['events']->take(5)->pluck('attended_count')->values()),
+                                backgroundColor: '#0F2D59',
+                                borderRadius: 5
+                            }
+                        ]
                     },
                     options: { responsive: true }
                 });

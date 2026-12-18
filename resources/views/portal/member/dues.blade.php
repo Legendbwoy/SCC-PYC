@@ -42,7 +42,13 @@
 
         <!-- Itemized Ledger -->
         <div class="pyc-card overflow-hidden">
-            <div class="pyc-card-header">
+            <div class="pyc-card-header flex flex-wrap items-center justify-between gap-2">
+                <span>Itemized Obligations &amp; Balances</span>
+                <a href="{{ route('member.dues.statement') }}" class="btn-pyc-outline py-1.5 px-3 text-xs">
+                    <x-pyc-icon name="download" class="h-3.5 w-3.5" />
+                    <span>Download Statement (PDF)</span>
+                </a>
+            </div>
                 <h2 class="text-base font-extrabold text-slate-900">Itemized Obligation Ledger ({{ $member->member_number }})</h2>
                 <a href="{{ route('member.payments') }}" class="btn-pyc-primary py-2 px-4 text-xs">
                     Pay Dues Online

@@ -11,6 +11,7 @@ use App\Modules\Accounting\Models\FinancialApproval;
 use App\Modules\Expenses\Contracts\ExpenseApprovalServiceInterface;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Models\ExpenseCategory;
+use App\Modules\Notifications\Notifications\PortalAlertNotification;
 use App\Support\Audit\AuditLogger;
 use App\Support\Security\MakerCheckerGuard;
 use App\Support\Security\PycPermission;
@@ -90,7 +91,7 @@ class ExpenseService implements ExpenseApprovalServiceInterface
             throw new AuthorizationException('You are not authorized to submit expenses for approval.');
         }
 
-        return DB::transaction(function () use ($expense, $actor): Expense {
+        $submitted = DB::transaction(function () use ($expense, $actor): Expense {
             $locked = Expense::query()->lockForUpdate()->findOrFail($expense->id);
             if ($locked->status !== 'draft') {
                 throw new InvalidArgumentException("Only draft expenses can be submitted (current status: {$locked->status}).");
@@ -112,6 +113,26 @@ class ExpenseService implements ExpenseApprovalServiceInterface
 
             return $locked;
         });
+
+        try {
+            $approvers = User::query()
+                ->where('status', 'active')
+                ->whereKeyNot($actor->id)
+                ->permission(PycPermission::ExpensesApprove->value)
+                ->get();
+
+            foreach ($approvers as $approver) {
+                $approver->notify(new PortalAlertNotification(
+                    title: "Expense Approval Required ({$submitted->reference})",
+                    message: "{$actor->name} submitted expense [{$submitted->title}] ({$submitted->amountMoney()->format()}) for approval.",
+                    category: 'finance',
+                    templateCode: 'expense_submitted',
+                ));
+            }
+        } catch (\Throwable) {
+        }
+
+        return $submitted;
     }
 
     public function approve(int $expenseId, User $approver, ?string $notes = null): void
@@ -156,6 +177,17 @@ class ExpenseService implements ExpenseApprovalServiceInterface
                 auditable: $locked,
                 actor: $approver,
             );
+
+            try {
+                $submitter = User::query()->find($initiatorId);
+                $submitter?->notify(new PortalAlertNotification(
+                    title: "Expense Approved ({$locked->reference})",
+                    message: "Your submitted expense [{$locked->title}] ({$locked->amountMoney()->format()}) was approved by {$approver->name}.",
+                    category: 'finance',
+                    templateCode: 'expense_approved',
+                ));
+            } catch (\Throwable) {
+            }
         });
     }
 
@@ -204,6 +236,17 @@ class ExpenseService implements ExpenseApprovalServiceInterface
                 auditable: $locked,
                 actor: $approver,
             );
+
+            try {
+                $submitter = User::query()->find($initiatorId);
+                $submitter?->notify(new PortalAlertNotification(
+                    title: "Expense Rejected ({$locked->reference})",
+                    message: "Your submitted expense [{$locked->title}] was rejected by {$approver->name}. Reason: {$reason}",
+                    category: 'finance',
+                    templateCode: 'expense_rejected',
+                ));
+            } catch (\Throwable) {
+            }
         });
     }
 
@@ -216,7 +259,7 @@ class ExpenseService implements ExpenseApprovalServiceInterface
             throw new AuthorizationException('You are not authorized to disburse and post expenses.');
         }
 
-        return DB::transaction(function () use ($expense, $actor): Expense {
+        $submitted = DB::transaction(function () use ($expense, $actor): Expense {
             $locked = Expense::query()->with('category.account')->lockForUpdate()->findOrFail($expense->id);
 
             if ($locked->status === 'paid' && $locked->journal_entry_id !== null) {

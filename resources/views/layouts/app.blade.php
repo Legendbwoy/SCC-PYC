@@ -37,6 +37,16 @@
     $portalLabel = $isExecutive ? "{$roleLabel} Portal" : 'Member Portal';
     $unreadBellCount = $authUser->unreadNotifications()->count();
     $recentBellNotifications = $authUser->notifications()->latest()->limit(4)->get();
+    $pendingMembershipBadge = ($isExecutive && $authUser->can('members.view'))
+        ? \App\Modules\Membership\Models\Member::query()->where('status', 'pending')->count()
+            + \App\Modules\Membership\Models\MemberProfileChangeRequest::query()->where('status', 'pending')->count()
+        : 0;
+    $pendingPaymentsBadge = ($isExecutive && $authUser->can('payments.view'))
+        ? \App\Modules\Payments\Models\Payment::query()->where('approval_status', 'awaiting_approval')->count()
+        : 0;
+    $pendingExpensesBadge = ($isExecutive && $authUser->can('expenses.view'))
+        ? \App\Modules\Expenses\Models\Expense::query()->where('status', 'submitted')->count()
+        : 0;
 @endphp
 
 <div class="min-h-screen flex">
@@ -98,9 +108,14 @@
             @else
                 @can('members.view')
                     <a href="{{ route('membership.index') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('membership.*') ? $navActive : $navIdle }}">
-                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
-                        <span>Membership</span>
+                       class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('membership.*') ? $navActive : $navIdle }}">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+                            <span class="truncate">Membership</span>
+                        </span>
+                        @if($pendingMembershipBadge > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-[#F5C542] text-[#081F3F] text-[10px] font-extrabold leading-none shrink-0">{{ $pendingMembershipBadge }}</span>
+                        @endif
                     </a>
                 @elseif($authUser->can('google_sync.view'))
                     <a href="{{ route('membership.google-sync') }}"
@@ -136,9 +151,14 @@
 
                 @can('payments.view')
                     <a href="{{ route('payments.index') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('payments.*') ? $navActive : $navIdle }}">
-                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
-                        <span>Payments</span>
+                       class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('payments.*') ? $navActive : $navIdle }}">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                            <span class="truncate">Payments</span>
+                        </span>
+                        @if($pendingPaymentsBadge > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-[#081F3F] text-[10px] font-extrabold leading-none shrink-0">{{ $pendingPaymentsBadge }}</span>
+                        @endif
                     </a>
                 @endcan
 
@@ -160,9 +180,14 @@
 
                 @can('expenses.view')
                     <a href="{{ route('expenses.index') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('expenses.*') ? $navActive : $navIdle }}">
-                        <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0c1.1.128 1.907 1.077 1.907 2.185Z"/></svg>
-                        <span>Expenses</span>
+                       class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('expenses.*') ? $navActive : $navIdle }}">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0c1.1.128 1.907 1.077 1.907 2.185Z"/></svg>
+                            <span class="truncate">Expenses</span>
+                        </span>
+                        @if($pendingExpensesBadge > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-rose-400 text-slate-950 text-[10px] font-extrabold leading-none shrink-0">{{ $pendingExpensesBadge }}</span>
+                        @endif
                     </a>
                 @endcan
 
@@ -608,14 +633,20 @@
         </a>
     @else
         @if($authUser->can('payments.view'))
-            <a href="{{ route('payments.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('payments.*') ? 'text-[#F5C542]' : '' }}">
+            <a href="{{ route('payments.index') }}" class="relative flex flex-col items-center gap-0.5 {{ request()->routeIs('payments.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6"/></svg>
                 <span>Verifications</span>
+                @if($pendingPaymentsBadge > 0)
+                    <span class="absolute -top-1 right-0 px-1 min-w-[16px] h-4 rounded-full bg-amber-400 text-[#081F3F] text-[9px] font-extrabold flex items-center justify-center">{{ $pendingPaymentsBadge }}</span>
+                @endif
             </a>
         @elseif($authUser->can('members.view'))
-            <a href="{{ route('membership.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('membership.*') ? 'text-[#F5C542]' : '' }}">
+            <a href="{{ route('membership.index') }}" class="relative flex flex-col items-center gap-0.5 {{ request()->routeIs('membership.*') ? 'text-[#F5C542]' : '' }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372M12 6.375a3.375 3.375 0 1 1-6.75 0"/></svg>
                 <span>Members</span>
+                @if($pendingMembershipBadge > 0)
+                    <span class="absolute -top-1 right-0 px-1 min-w-[16px] h-4 rounded-full bg-[#F5C542] text-[#081F3F] text-[9px] font-extrabold flex items-center justify-center">{{ $pendingMembershipBadge }}</span>
+                @endif
             </a>
         @elseif($authUser->can('users.manage'))
             <a href="{{ route('admin.users.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('admin.users.*') ? 'text-[#F5C542]' : '' }}">

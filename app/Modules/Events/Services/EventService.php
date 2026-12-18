@@ -173,7 +173,7 @@ class EventService implements EventRegistrationServiceInterface
                     'event_date' => $dateFormatted,
                     'venue' => $event->venue,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['sms', 'email', 'in_app'],
                 initiatedByUserId: (int) $actor->id,
                 priorityQueue: (string) config('notifications.queues.bulk', 'bulk_notifications'),
                 failSafely: true,
@@ -226,7 +226,7 @@ class EventService implements EventRegistrationServiceInterface
                     'event_date' => $dateFormatted,
                     'venue' => $event->venue,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['sms', 'email', 'in_app'],
                 initiatedByUserId: (int) $actor->id,
                 failSafely: true,
             ));
@@ -285,7 +285,7 @@ class EventService implements EventRegistrationServiceInterface
                     'event_date' => $dateFormatted,
                     'reason' => $reason,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['sms', 'email', 'in_app'],
                 initiatedByUserId: (int) $actor->id,
                 failSafely: true,
             ));
@@ -384,7 +384,7 @@ class EventService implements EventRegistrationServiceInterface
                 'event_date' => $event->starts_at->timezone('Africa/Accra')->format('d M Y, H:i'),
                 'venue' => $event->venue,
             ],
-            channels: ['sms', 'email'],
+            channels: ['sms', 'email', 'in_app'],
             failSafely: true,
         ));
     }

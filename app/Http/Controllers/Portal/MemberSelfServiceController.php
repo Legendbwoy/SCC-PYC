@@ -20,9 +20,12 @@ use App\Modules\Payments\Services\PaystackService;
 use App\Support\Audit\AuditLogger;
 use App\Support\Media\MediaManagementService;
 use App\Support\Shared\Money;
+use App\Support\Shared\SystemSettingService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -132,6 +135,29 @@ class MemberSelfServiceController extends Controller
             'member' => $member,
             'statement' => $statement,
         ]);
+    }
+
+    public function downloadDuesStatement(Request $request, SystemSettingService $settingService): Response|RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $member = $user->memberAccount?->member;
+
+        if ($member === null) {
+            return redirect()->route('member.dues')->withErrors(['statement' => 'No linked CYC membership record found.']);
+        }
+
+        $statement = $this->balanceService->memberStatement($member);
+        $branding = $settingService->branding();
+        $pdf = Pdf::loadView('pdf.member-statement', [
+            'member' => $member,
+            'statement' => $statement,
+            'branding' => $branding,
+        ]);
+
+        $filename = 'cyc-statement-'.strtolower((string) ($member->member_number ?: $member->id)).'.pdf';
+
+        return $pdf->download($filename);
     }
 
     public function payments(Request $request): View

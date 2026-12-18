@@ -83,7 +83,13 @@
             <div class="pyc-card overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-extrabold text-slate-900">Registrations &amp; Attendance ({{ $event->registrations->count() }})</h2>
-                    <a href="{{ route('events.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">&larr; All Events</a>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('events.attendance.export', $event) }}" class="btn-pyc-outline py-1.5 px-3 text-xs">
+                            <x-pyc-icon name="download" class="h-3.5 w-3.5" />
+                            <span>Export Attendance CSV</span>
+                        </a>
+                        <a href="{{ route('events.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">&larr; All Events</a>
+                    </div>
                 </div>
                 @can('members.update')
                     <div class="px-6 py-3.5 bg-slate-50/90 border-b border-slate-100 space-y-2.5">

@@ -13,6 +13,7 @@ use App\Modules\Contributions\Enums\ObligationStatus;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Notifications\DTOs\DispatchNotificationData;
 use App\Modules\Notifications\DTOs\NotificationRecipient;
+use App\Modules\Notifications\Notifications\PortalAlertNotification;
 use App\Modules\Notifications\Services\NotificationOrchestrator;
 use App\Modules\Payments\Contracts\PaymentGatewayInterface;
 use App\Modules\Payments\Models\Payment;
@@ -320,6 +321,25 @@ class PaymentService
             initiatedByUserId: (int) $recorder->id,
             failSafely: true,
         ));
+
+        try {
+            $verifiers = User::query()
+                ->where('status', 'active')
+                ->whereKeyNot($recorder->id)
+                ->permission(PycPermission::PaymentsVerifyManual->value)
+                ->get();
+
+            foreach ($verifiers as $verifier) {
+                $verifier->notify(new PortalAlertNotification(
+                    title: "Payment Verification Required ({$payment->reference})",
+                    message: "{$recorder->name} recorded a manual cash payment of {$payment->amountMoney()->format()} for {$member->fullName()} awaiting independent verification.",
+                    category: 'finance',
+                    templateCode: 'cash_payment_pending',
+                ));
+            }
+        } catch (\Throwable) {
+            // In-app verifier alert must never disrupt financial recording
+        }
 
         return $payment;
     }

@@ -207,6 +207,7 @@ class EventsAndReportingTest extends TestCase
             'venue' => 'St. Cecilia Hall',
             'starts_at' => now()->addDay(),
             'status' => 'published',
+            'banner_image_path' => 'events/banners/test-banner.jpg',
         ], $organizer);
 
         app(EventService::class)->registerMember($event->id, $member->id);

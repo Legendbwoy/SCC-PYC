@@ -469,8 +469,8 @@ class EventService implements EventRegistrationServiceInterface
                 ->where('event_id', $event->id)
                 ->update(['event_id' => null]);
 
-            if (! empty($event->banner_image_path)) {
-                \App\Support\Shared\PublicStorage::delete($event->banner_image_path);
+            if (! empty($event->banner_image_path) && ! str_starts_with($event->banner_image_path, 'http')) {
+                \App\Support\Shared\PublicStorage::disk()->delete($event->banner_image_path);
             }
 
             $reference = $event->reference;

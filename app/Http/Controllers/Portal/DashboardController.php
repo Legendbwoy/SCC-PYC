@@ -224,7 +224,10 @@ class DashboardController extends Controller
                 'active_members' => Member::query()->where('status', 'active')->count(),
                 'pending_members' => Member::query()->where('status', 'pending')->count(),
                 'total_users' => User::query()->count(),
-                'active_officers' => User::role(PycRole::executiveRoleNames())->where('status', 'active')->count(),
+                'active_officers' => User::query()
+                    ->whereHas('roles', static fn ($q) => $q->whereIn('name', PycRole::executiveRoleNames()))
+                    ->where('status', 'active')
+                    ->count(),
                 'upcoming_events_count' => (clone $upcomingEventsQuery)->count(),
                 'events_this_year' => PycEvent::query()->whereYear('starts_at', now()->year)->count(),
                 'active_groups' => MemberGroup::query()->where('is_active', true)->count(),

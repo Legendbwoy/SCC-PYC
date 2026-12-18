@@ -305,9 +305,21 @@
                     pycSyncRichEditor();
                 };
 
-                window.pycRteLink = function () {
-                    const url = prompt('Enter URL (https://...):', 'https://');
-                    if (url) pycRteCmd('createLink', url);
+                window.pycRteLink = async function () {
+                    const result = await window.Swal.fire({
+                        title: 'Insert Link',
+                        input: 'url',
+                        inputLabel: 'Enter URL (https://...)',
+                        inputValue: 'https://',
+                        inputPlaceholder: 'https://example.org',
+                        showCancelButton: true,
+                        confirmButtonText: 'Insert Link',
+                        cancelButtonText: 'Cancel',
+                        confirmButtonColor: '#0F2D59',
+                    });
+                    if (result.isConfirmed && result.value) {
+                        pycRteCmd('createLink', result.value);
+                    }
                 };
 
                 window.pycInsertRteVar = function (token) {

@@ -279,7 +279,11 @@
                     return;
                 }
                 if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
-                    alert('Camera QR scanning requires a modern browser with BarcodeDetector. You can still type or USB-scan the Pass Code above.');
+                    window.Swal?.fire({
+                        icon: 'warning',
+                        title: 'Camera QR Unsupported',
+                        text: 'Camera QR scanning requires a modern browser with BarcodeDetector. You can still type or USB-scan the Pass Code above.',
+                    });
                     return;
                 }
                 try {
@@ -310,7 +314,11 @@
                     };
                     requestAnimationFrame(tick);
                 } catch (_) {
-                    alert('Unable to access camera. Please allow camera permission or enter the Pass Code manually.');
+                    window.Swal?.fire({
+                        icon: 'error',
+                        title: 'Camera Access Blocked',
+                        text: 'Unable to access camera. Please allow camera permission or enter the Pass Code manually.',
+                    });
                 }
             };
         })();

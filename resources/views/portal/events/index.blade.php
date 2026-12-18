@@ -197,17 +197,27 @@
                                 </span>
                             </td>
                             <td class="px-5 py-3.5 text-right text-xs">
-                                <div class="inline-flex items-center justify-end gap-2">
-                                    <a href="{{ route('events.show', $ev) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
-                                        <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
-                                        <span>Manage / Edit</span>
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <a href="{{ route('events.show', $ev) }}"
+                                       title="Manage / Edit Event"
+                                       aria-label="Manage / Edit Event"
+                                       class="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-sky-50 border border-sky-200 text-[#0F2D59] hover:bg-sky-100 transition">
+                                        <x-pyc-icon name="edit" class="h-4 w-4" />
                                     </a>
                                     @can('notifications.send')
-                                        <form method="POST" action="{{ route('events.destroy', $ev) }}" onsubmit="return confirm('Delete this event? This cannot be undone.');">
+                                        <form method="POST"
+                                              action="{{ route('events.destroy', $ev) }}"
+                                              data-swal-title="Delete Event?"
+                                              data-swal-confirm="This will permanently delete '{{ $ev->title }}'. Events with paid registrations cannot be deleted."
+                                              data-swal-variant="danger"
+                                              data-swal-confirm-text="Yes, Delete">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
-                                                <span>Delete</span>
+                                            <button type="submit"
+                                                    title="Delete Event"
+                                                    aria-label="Delete Event"
+                                                    class="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
                                             </button>
                                         </form>
                                     @endcan

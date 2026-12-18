@@ -490,4 +490,48 @@ class NotificationInfrastructureTest extends TestCase
             'sms_body' => 'Body',
         ])->assertStatus(429);
     }
+
+    public function test_arkesel_v2_sms_payload_sends_recipients_array_and_extracts_reference(): void
+    {
+        config()->set('notifications.sms.generic_http', [
+            'endpoint' => 'https://sms.arkesel.com/api/v2/sms/send',
+            'method' => 'POST',
+            'encoding' => 'json',
+            'auth_type' => 'api_key_header',
+            'auth_header_name' => 'api-key',
+            'api_token' => 'test-arkesel-key',
+            'sender_id' => 'SCC-PYC',
+            'fields' => [
+                'recipient' => 'recipients',
+                'message' => 'message',
+                'sender' => 'sender',
+            ],
+        ]);
+
+        Http::fake([
+            'https://sms.arkesel.com/api/v2/sms/send' => Http::response([
+                'status' => 'success',
+                'data' => [
+                    ['recipient' => '233245556677', 'id' => 'ARK-MSG-12345'],
+                ],
+            ], 200),
+        ]);
+
+        $gateway = app(\App\Modules\Notifications\Contracts\SmsGatewayInterface::class);
+        $result = $gateway->send(new \App\Modules\Notifications\DTOs\SmsMessage(
+            recipient: '233245556677',
+            body: 'Happy Birthday from SCC CYC!',
+            idempotencyKey: 'ark-test-1',
+        ));
+
+        $this->assertTrue($result->accepted);
+        $this->assertSame('ARK-MSG-12345', $result->providerReference);
+
+        Http::assertSent(function ($request): bool {
+            return $request->url() === 'https://sms.arkesel.com/api/v2/sms/send'
+                && $request->hasHeader('api-key', 'test-arkesel-key')
+                && $request['recipients'] === ['233245556677']
+                && $request['sender'] === 'SCC-PYC';
+        });
+    }
 }

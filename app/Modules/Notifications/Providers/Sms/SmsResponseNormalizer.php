@@ -20,7 +20,7 @@ class SmsResponseNormalizer
         $payload = is_array($json) ? $json : ['raw_body' => mb_substr($response->body(), 0, 1000)];
 
         /** @var list<string> $refPaths */
-        $refPaths = $mappingConfig['reference_paths'] ?? ['message_id', 'data.message_id', 'id', 'data.id', 'reference'];
+        $refPaths = $mappingConfig['reference_paths'] ?? ['message_id', 'data.message_id', 'id', 'data.id', 'data.0.id', 'reference'];
         $providerRef = $this->firstScalar($payload, $refPaths);
 
         /** @var list<string> $statusPaths */

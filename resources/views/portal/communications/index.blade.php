@@ -109,7 +109,11 @@
                         <h2 class="text-base font-extrabold text-slate-900">SMS API Gateway Configuration</h2>
                         <p class="text-xs text-slate-500">Configure any HTTP/REST SMS provider (Hubtel, Arkesel, mNotify, Twilio, Termii, etc.) without editing code.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="pycApplyArkeselPreset()"
+                                class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 cursor-pointer transition">
+                            Arkesel Preset
+                        </button>
                         <button type="button" onclick="pycApplyHubtelPreset('sandbox')"
                                 class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[11px] font-bold text-[#0F2D59] cursor-pointer transition">
                             Hubtel Sandbox Preset
@@ -240,6 +244,22 @@
                         f.querySelector('[name="sms_sender_field"]').value = 'From';
                         const userEl = f.querySelector('[name="sms_basic_username"]');
                         if (userEl) userEl.focus();
+                    };
+
+                    window.pycApplyArkeselPreset = function () {
+                        const f = document.getElementById('pycSmsGatewayForm');
+                        if (!f) return;
+                        f.querySelector('[name="sms_enabled"]').checked = true;
+                        f.querySelector('[name="sms_endpoint"]').value = 'https://sms.arkesel.com/api/v2/sms/send';
+                        f.querySelector('[name="sms_method"]').value = 'POST';
+                        f.querySelector('[name="sms_encoding"]').value = 'json';
+                        f.querySelector('[name="sms_auth_type"]').value = 'api_key_header';
+                        f.querySelector('[name="sms_auth_header_name"]').value = 'api-key';
+                        f.querySelector('[name="sms_recipient_field"]').value = 'recipients';
+                        f.querySelector('[name="sms_message_field"]').value = 'message';
+                        f.querySelector('[name="sms_sender_field"]').value = 'sender';
+                        const tokenEl = f.querySelector('[name="sms_api_token"]');
+                        if (tokenEl) tokenEl.focus();
                     };
                 </script>
             </div>

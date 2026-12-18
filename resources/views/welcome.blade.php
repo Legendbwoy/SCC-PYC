@@ -1127,5 +1127,112 @@
     </nav>
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
+
+    @if(($birthdayCelebrants ?? collect())->isNotEmpty())
+        @php
+            $bdayDateKey = now('Africa/Accra')->format('Y-m-d');
+        @endphp
+        <canvas id="pycLandingConfetti" class="hidden fixed inset-0 z-[75] pointer-events-none"></canvas>
+        <div id="pycBirthdayModal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="pycBirthdayModalTitle"
+             class="hidden fixed inset-0 z-[70] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="relative w-full max-w-xl rounded-3xl bg-white shadow-2xl border border-[#F5C542]/40 overflow-hidden">
+                <div class="bg-gradient-to-r from-[#0B2545] via-[#13386B] to-[#0B2545] text-white px-6 py-5 border-b-2 border-[#F5C542] flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#F5C542]">St. Cecilia Church Youth Council</p>
+                        <h2 id="pycBirthdayModalTitle" class="text-lg sm:text-xl font-extrabold mt-0.5">
+                            Happy Birthday to Our {{ $birthdayCelebrants->count() > 1 ? 'Celebrants' : 'Celebrant' }}
+                        </h2>
+                    </div>
+                    <button type="button"
+                            onclick="window.pycDismissBirthdayModal()"
+                            aria-label="Close birthday modal"
+                            class="rounded-xl p-2 text-sky-100 hover:bg-white/10 hover:text-white transition cursor-pointer">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4 max-h-[65vh] overflow-y-auto">
+                    <div class="grid grid-cols-1 {{ $birthdayCelebrants->count() > 1 ? 'sm:grid-cols-2' : '' }} gap-4">
+                        @foreach($birthdayCelebrants as $celebrant)
+                            @php
+                                $celebrantPhoto = $celebrant->resolvedProfilePhotoUrl();
+                                $celebrantGroups = $celebrant->groups->pluck('name')->take(2)->implode(' • ');
+                            @endphp
+                            <div class="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
+                                @if($celebrantPhoto)
+                                    <img src="{{ $celebrantPhoto }}"
+                                         alt="{{ $celebrant->fullName() }}"
+                                         class="h-16 w-16 rounded-2xl object-cover ring-2 ring-[#F5C542] shrink-0 shadow-sm">
+                                @else
+                                    <div class="h-16 w-16 rounded-2xl bg-gradient-to-br from-[#0F2D59] to-[#1E549F] ring-2 ring-[#F5C542] flex items-center justify-center shrink-0 shadow-sm">
+                                        <svg class="h-8 w-8 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25v-1.5m0 1.5c-1.355 0-2.697.056-4.024.166C6.845 8.51 6 9.473 6 10.608v2.513m6-4.871c1.355 0 2.697.056 4.024.166C17.155 8.51 18 9.473 18 10.608v2.513M15 8.25v-1.5m-6 1.5v-1.5m12 9.75-1.5.75a3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0 3.354 3.354 0 0 0-3 0 3.354 3.354 0 0 1-3 0L3 16.5m15-3.379a48.474 48.474 0 0 0-6-.371c-2.032 0-4.034.126-6 .371m12 0c.39.049.777.102 1.163.16 1.07.16 1.837 1.094 1.837 2.175v5.169c0 .621-.504 1.125-1.125 1.125H4.125A1.125 1.125 0 0 1 3 20.625v-5.17c0-1.08.768-2.014 1.837-2.174A47.78 47.78 0 0 1 6 13.12M12.265 3.11a.375.375 0 1 1-.53 0L12 2.845l.265.265Zm-3 0a.375.375 0 1 1-.53 0L9 2.845l.265.265Zm6 0a.375.375 0 1 1-.53 0L15 2.845l.265.265Z"/>
+                                        </svg>
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <p class="text-sm font-extrabold text-slate-900 truncate">{{ $celebrant->fullName() }}</p>
+                                    <p class="text-xs font-semibold text-[#1E549F] truncate mt-0.5">
+                                        {{ $celebrantGroups ?: 'Church Youth Council Member' }}
+                                    </p>
+                                    <p class="text-[11px] text-slate-500 mt-1">Celebrating today, {{ now('Africa/Accra')->format('d M') }}</p>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed text-center bg-[#0F2D59]/5 rounded-2xl px-4 py-3 border border-[#0F2D59]/10">
+                        May the Lord bless {{ $birthdayCelebrants->count() > 1 ? 'our celebrants' : 'you' }} with abundant grace, good health, and joyful service in His vineyard.
+                    </p>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                    <button type="button"
+                            onclick="window.pycDismissBirthdayModal()"
+                            class="px-5 py-2.5 rounded-xl bg-[#0F2D59] hover:bg-[#13386B] text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        Celebrate &amp; Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const storageKey = 'pyc_bday_modal_dismissed_{{ $bdayDateKey }}';
+                const modal = document.getElementById('pycBirthdayModal');
+                let stopConfetti = null;
+
+                window.pycDismissBirthdayModal = function () {
+                    if (modal) modal.classList.add('hidden');
+                    if (typeof stopConfetti === 'function') stopConfetti();
+                    try { sessionStorage.setItem(storageKey, '1'); } catch (_) {}
+                };
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    let dismissed = false;
+                    try { dismissed = sessionStorage.getItem(storageKey) === '1'; } catch (_) {}
+                    if (dismissed || !modal) return;
+
+                    modal.classList.remove('hidden');
+                    if (typeof window.pycLaunchConfetti === 'function') {
+                        stopConfetti = window.pycLaunchConfetti('pycLandingConfetti', 6000);
+                    }
+                });
+
+                modal?.addEventListener('click', function (e) {
+                    if (e.target === modal) window.pycDismissBirthdayModal();
+                });
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                        window.pycDismissBirthdayModal();
+                    }
+                });
+            })();
+        </script>
+    @endif
 </body>
 </html>

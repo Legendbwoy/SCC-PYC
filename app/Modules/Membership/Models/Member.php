@@ -8,6 +8,7 @@ use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\Receipt;
 use App\Support\Shared\PublicStorage;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -107,6 +108,53 @@ class Member extends Model
         }
 
         return null;
+    }
+
+    public function resolvedProfilePhotoUrl(): ?string
+    {
+        return $this->photoUrl() ?? $this->account?->user?->avatarUrl();
+    }
+
+    public function isBirthdayToday(): bool
+    {
+        $today = now('Africa/Accra');
+
+        if ($this->birth_month !== null && $this->birth_day !== null) {
+            return $this->birth_month === $today->month && $this->birth_day === $today->day;
+        }
+
+        if ($this->date_of_birth !== null) {
+            return $this->date_of_birth->month === $today->month && $this->date_of_birth->day === $today->day;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return EloquentCollection<int, self>
+     */
+    public static function birthdayCelebrantsToday(): EloquentCollection
+    {
+        $today = now('Africa/Accra');
+        $month = $today->month;
+        $day = $today->day;
+
+        return self::query()
+            ->with(['groups', 'account.user'])
+            ->where('status', 'active')
+            ->where(static function ($query) use ($month, $day): void {
+                $query->where(static function ($q) use ($month, $day): void {
+                    $q->where('birth_month', $month)
+                        ->where('birth_day', $day);
+                })->orWhere(static function ($q) use ($month, $day): void {
+                    $q->whereNotNull('date_of_birth')
+                        ->whereMonth('date_of_birth', $month)
+                        ->whereDay('date_of_birth', $day);
+                });
+            })
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
     }
 
     public function fullName(): string

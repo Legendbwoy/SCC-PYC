@@ -32,6 +32,7 @@ use App\Http\Controllers\PublicReadingsController;
 use App\Http\Controllers\PublicRosaryAudioController;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Events\Services\LiturgicalCalendarService;
+use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Support\Liturgical\CatholicPrayersCatalog;
 use App\Support\Media\Models\ExecutiveProfile;
@@ -91,6 +92,10 @@ Route::get('/', static function () {
     $liturgicalDays = app(LiturgicalCalendarService::class)
         ->forMonthRange(now('Africa/Accra')->toImmutable()->startOfMonth()->subMonth(), 8);
 
+    $birthdayCelebrants = Schema::hasTable('members')
+        ? Member::birthdayCelebrantsToday()
+        : collect();
+
     return view('welcome', [
         'upcomingEvents' => $upcomingEvents,
         'calendarEvents' => $calendarEvents,
@@ -98,6 +103,7 @@ Route::get('/', static function () {
         'ministries' => $ministries,
         'publicGalleryPhotos' => $publicGalleryPhotos,
         'executives' => $executives,
+        'birthdayCelebrants' => $birthdayCelebrants,
     ]);
 })->name('home');
 

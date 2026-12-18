@@ -7,6 +7,82 @@ window.Chart = Chart;
 window.Swal = Swal;
 window.jsQR = jsQR;
 
+window.pycLaunchConfetti = function (canvasId, durationMs = 5500) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return () => {};
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
+
+    let rafId = null;
+    let running = true;
+    const colors = ['#F5C542', '#0F2D59', '#38BDF8', '#10B981', '#F43F5E', '#A855F7'];
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const particles = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.6 - 20,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.2 + Math.random() * 3.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.14,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        opacity: 0.9,
+    }));
+
+    const startTime = performance.now();
+
+    function frame(now) {
+        if (!running) return;
+        const elapsed = now - startTime;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const fade = elapsed > durationMs - 1200 ? Math.max(0, (durationMs - elapsed) / 1200) : 1;
+
+        for (const p of particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y > canvas.height + 20 && elapsed < durationMs - 1200) {
+                p.y = -15;
+                p.x = Math.random() * canvas.width;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = p.opacity * fade;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+        }
+
+        if (elapsed < durationMs) {
+            rafId = requestAnimationFrame(frame);
+        } else {
+            stop();
+        }
+    }
+
+    function stop() {
+        running = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        window.removeEventListener('resize', resize);
+        canvas.classList.add('hidden');
+    }
+
+    canvas.classList.remove('hidden');
+    rafId = requestAnimationFrame(frame);
+    return stop;
+};
+
 const VARIANT_CONFIG = {
     approve: { icon: 'question', confirmButtonColor: '#16A34A', confirmButtonText: 'Yes, Approve' },
     reject: { icon: 'warning', confirmButtonColor: '#DC2626', confirmButtonText: 'Yes, Reject' },

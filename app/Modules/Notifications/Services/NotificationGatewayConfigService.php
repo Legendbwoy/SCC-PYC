@@ -397,6 +397,37 @@ class NotificationGatewayConfigService
         $start = microtime(true);
 
         try {
+            if (str_contains(strtolower($endpoint), 'arkesel.com/sms/api')) {
+                $token = (string) config('notifications.sms.generic_http.api_token', '');
+                $res = Http::timeout(5)->acceptJson()->get('https://sms.arkesel.com/sms/api', [
+                    'action' => 'check-balance',
+                    'api_key' => $token,
+                    'response' => 'json',
+                ]);
+                $ms = (int) round((microtime(true) - $start) * 1000);
+                $json = $res->json();
+
+                if ($res->successful() && is_array($json) && isset($json['balance'])) {
+                    return [
+                        'key' => 'sms',
+                        'name' => 'SMS Gateway (Arkesel V1)',
+                        'status' => 'healthy',
+                        'latency_ms' => $ms,
+                        'detail' => "Authenticated & reachable • Balance: {$json['balance']}",
+                    ];
+                }
+
+                $errMsg = is_array($json) ? (string) ($json['message'] ?? 'Authentication or endpoint error') : "HTTP {$res->status()}";
+
+                return [
+                    'key' => 'sms',
+                    'name' => 'SMS Gateway (Arkesel V1)',
+                    'status' => 'error',
+                    'latency_ms' => $ms,
+                    'detail' => "Arkesel V1 check failed: ".mb_substr($errMsg, 0, 120),
+                ];
+            }
+
             if (str_contains(strtolower($endpoint), 'arkesel.com')) {
                 $token = (string) config('notifications.sms.generic_http.api_token', '');
                 $res = Http::timeout(5)->acceptJson()->withHeaders(['api-key' => $token])->get('https://sms.arkesel.com/api/v2/clients/balance-details');

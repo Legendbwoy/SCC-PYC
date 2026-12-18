@@ -48,6 +48,8 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
             : $message->recipient;
         $recipientValue = $recipientField === 'recipients' ? [$recipient] : $recipient;
 
+        $isArkeselV1 = str_contains(strtolower($endpoint), 'arkesel.com/sms/api');
+
         $payload = [
             $recipientField => $recipientValue,
             $messageField => $message->body,
@@ -55,6 +57,14 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
 
         if ($senderField !== '' && $senderId !== '') {
             $payload[$senderField] = $senderId;
+        }
+
+        if ($isArkeselV1) {
+            $payload['action'] = 'send-sms';
+            $apiToken = trim((string) ($config['api_token'] ?? ''));
+            if ($apiToken !== '') {
+                $payload['api_key'] = $apiToken;
+            }
         }
 
         $request = $this->buildAuthenticatedClient($config, $message->idempotencyKey);

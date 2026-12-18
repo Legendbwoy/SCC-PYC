@@ -350,7 +350,11 @@ class NotificationOrchestrator
             actor: $actor,
         );
 
-        RetryNotificationJob::dispatchSync($delivery->id);
+        if ($delivery->channel === 'sms') {
+            SendSmsNotificationJob::dispatchSync($delivery->id);
+        } elseif ($delivery->channel === 'email') {
+            SendEmailNotificationJob::dispatchSync($delivery->id);
+        }
     }
 
     public function resendDelivery(NotificationDelivery $delivery, User $actor): NotificationDelivery

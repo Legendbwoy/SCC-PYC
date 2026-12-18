@@ -32,6 +32,21 @@ class SmsResponseNormalizer
         $costPesewas = is_numeric($rawCost) ? (int) $rawCost : null;
 
         if ($response->successful()) {
+            // Arkesel V1 returns HTTP 200 with {"code": "102", "message": "Authentication Failed"} on errors
+            if (isset($payload['code']) && is_string($payload['code']) && strtolower($payload['code']) !== 'ok') {
+                $v1Error = (string) ($payload['message'] ?? "SMS gateway returned error code {$payload['code']}.");
+
+                return new SmsResult(
+                    accepted: false,
+                    status: DeliveryStatus::Failed->value,
+                    providerReference: $providerRef,
+                    errorMessage: $v1Error,
+                    retryable: false,
+                    rawResponse: $payload,
+                    isAuthFailure: str_contains(strtolower($v1Error), 'auth') || $payload['code'] === '102',
+                );
+            }
+
             $mappedStatus = match ($rawStatus) {
                 'sent', 'submitted' => DeliveryStatus::Sent->value,
                 'delivered' => DeliveryStatus::Delivered->value,

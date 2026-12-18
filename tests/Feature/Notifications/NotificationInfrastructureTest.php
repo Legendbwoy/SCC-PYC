@@ -566,6 +566,34 @@ class NotificationInfrastructureTest extends TestCase
         $this->assertSame(DeliveryStatus::Accepted->value, $delivery->status);
         $this->assertSame('ARK-MSG-12345', $delivery->provider_reference);
 
+        // Retry on a stuck queued/retrying delivery executes synchronously and updates status
+        $retryLog = NotificationLog::query()->create([
+            'idempotency_key' => 'retry-test-1',
+            'user_id' => $admin->id,
+            'category' => 'security',
+            'is_transactional' => true,
+            'event_name' => 'notifications.test_send',
+            'status' => DeliveryStatus::Queued->value,
+            'initiated_by' => $admin->id,
+        ]);
+        $stuckDelivery = NotificationDelivery::query()->create([
+            'notification_log_id' => $retryLog->id,
+            'channel' => 'sms',
+            'provider' => 'generic_http',
+            'recipient_address' => '+233245556677',
+            'recipient_name' => 'Admin Joseph',
+            'rendered_body' => 'Retry test',
+            'status' => DeliveryStatus::Queued->value,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('communications.deliveries.retry', $stuckDelivery))
+            ->assertRedirect();
+
+        $stuckDelivery->refresh();
+        $this->assertSame(DeliveryStatus::Accepted->value, $stuckDelivery->status);
+        $this->assertSame('ARK-MSG-12345', $stuckDelivery->provider_reference);
+
         // Super Admin can run API & Gateway health check endpoint
         Http::fake([
             'https://sms.arkesel.com/api/v2/clients/balance-details' => Http::response([
@@ -596,5 +624,55 @@ class NotificationInfrastructureTest extends TestCase
         $memberUser = User::factory()->create(['status' => 'active']);
         $memberUser->assignRole(PycRole::Member->value);
         $this->actingAs($memberUser)->get(route('admin.api-health.index'))->assertForbidden();
+    }
+
+    public function test_arkesel_v1_sms_sends_get_query_and_detects_v1_error_codes(): void
+    {
+        config()->set('notifications.sms.generic_http', [
+            'endpoint' => 'https://sms.arkesel.com/sms/api',
+            'method' => 'GET',
+            'encoding' => 'form',
+            'auth_type' => 'none',
+            'api_token' => 'test-v1-key',
+            'sender_id' => 'SCC-PYC',
+            'fields' => [
+                'recipient' => 'to',
+                'message' => 'sms',
+                'sender' => 'from',
+            ],
+        ]);
+
+        Http::fake([
+            'https://sms.arkesel.com/sms/api*' => Http::sequence()
+                ->push(['code' => 'ok', 'message' => 'Successfully Sent', 'balance' => 12], 200)
+                ->push(['code' => '102', 'message' => 'Authentication Failed'], 200),
+        ]);
+
+        $gateway = app(\App\Modules\Notifications\Contracts\SmsGatewayInterface::class);
+
+        $ok = $gateway->send(new \App\Modules\Notifications\DTOs\SmsMessage(
+            recipient: '+233245556677',
+            body: 'Arkesel V1 test',
+            idempotencyKey: 'v1-ok',
+        ));
+        $this->assertTrue($ok->accepted);
+
+        $fail = $gateway->send(new \App\Modules\Notifications\DTOs\SmsMessage(
+            recipient: '+233245556677',
+            body: 'Arkesel V1 bad key',
+            idempotencyKey: 'v1-fail',
+        ));
+        $this->assertFalse($fail->accepted);
+        $this->assertTrue($fail->isAuthFailure);
+        $this->assertSame('Authentication Failed', $fail->errorMessage);
+
+        Http::assertSent(function ($request): bool {
+            return str_starts_with($request->url(), 'https://sms.arkesel.com/sms/api?')
+                && $request->method() === 'GET'
+                && ($request->data()['action'] ?? null) === 'send-sms'
+                && ($request->data()['api_key'] ?? null) === 'test-v1-key'
+                && ($request->data()['to'] ?? null) === '233245556677'
+                && ($request->data()['from'] ?? null) === 'SCC-PYC';
+        });
     }
 }

@@ -200,3 +200,39 @@ html.dark .border-slate-100,
 html.dark .border-slate-200 {
     border-color: rgba(148, 163, 184, 0.14) !important;
 }
+
+html.dark .pyc-member-header {
+    background-color: rgba(11, 26, 48, 0.95) !important;
+    border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark .pyc-member-breadcrumb-link {
+    color: #93C5FD !important;
+}
+
+html.dark .pyc-quick-jump-btn {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark .pyc-quick-jump-btn:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+html.dark .pyc-quick-jump-btn kbd {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: transparent !important;
+    color: #F5C542 !important;
+}
+
+html.dark .pyc-header-icon-btn {
+    color: #CBD5E1 !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+html.dark .pyc-header-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    color: #F5C542 !important;
+}

@@ -210,6 +210,21 @@ class EventsPortalController extends Controller
         return back()->with('status', 'Event cancelled and registered participants notified.');
     }
 
+    public function destroy(Request $request, PycEvent $event): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->canAccessEventsAdmin() && $actor->can(PycPermission::NotificationsSend->value), 403);
+
+        try {
+            $this->eventService->deleteEvent($event, $actor);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['event' => $e->getMessage()]);
+        }
+
+        return redirect()->route('events.index')->with('status', 'Event deleted.');
+    }
+
     public function markAttendance(Request $request, EventRegistration $registration): RedirectResponse
     {
         /** @var User $actor */
@@ -266,5 +281,160 @@ class EventsPortalController extends Controller
         }
 
         return back()->with('status', "Checked in {$memberName} via QR/Pass.");
+    }
+
+    public function scanner(Request $request): View
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->isExecutiveOfficer(), 403);
+
+        $events = PycEvent::query()
+            ->whereIn('status', ['published', 'completed', 'draft'])
+            ->withCount([
+                'registrations as registered_count' => static fn ($q) => $q->whereIn('status', ['registered', 'attended']),
+                'registrations as attended_count' => static fn ($q) => $q->where('status', 'attended'),
+            ])
+            ->orderByDesc('starts_at')
+            ->get();
+
+        $selectedEventId = $request->integer('event_id') ?: null;
+        $selectedEvent = $selectedEventId
+            ? $events->firstWhere('id', $selectedEventId)
+            : ($events->firstWhere('status', 'published') ?? $events->first());
+
+        $recentCheckInsQuery = EventRegistration::query()
+            ->with(['member', 'event', 'recorder'])
+            ->where('status', 'attended')
+            ->whereNotNull('attended_at')
+            ->orderByDesc('attended_at');
+
+        if ($selectedEvent && $request->filled('event_id')) {
+            $recentCheckInsQuery->where('event_id', $selectedEvent->id);
+        }
+
+        return view('portal.events.scanner', [
+            'events' => $events,
+            'selectedEvent' => $selectedEvent,
+            'recentCheckIns' => $recentCheckInsQuery->limit(25)->get(),
+        ]);
+    }
+
+    public function scannerCheckIn(Request $request): RedirectResponse|JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->isExecutiveOfficer(), 403);
+
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:120'],
+            'event_id' => ['nullable', 'integer', 'exists:pyc_events,id'],
+        ]);
+
+        $rawCode = strtoupper(trim($validated['code']));
+        $selectedEventId = isset($validated['event_id']) ? (int) $validated['event_id'] : null;
+
+        $registration = null;
+
+        if (preg_match('/^PASS-(\d+)-(\d+)-[A-Z0-9]+$/', $rawCode, $matches) === 1) {
+            $passEventId = (int) $matches[1];
+            $passRegId = (int) $matches[2];
+
+            $candidate = EventRegistration::query()
+                ->with(['member', 'event', 'recorder'])
+                ->find($passRegId);
+
+            if ($candidate && $candidate->event_id === $passEventId && $candidate->verifyPassCode($rawCode)) {
+                if ($selectedEventId !== null && $candidate->event_id !== $selectedEventId) {
+                    $eventTitle = $candidate->event?->title ?? 'another event';
+
+                    return $this->scannerResponse($request, false, "Pass belongs to \"{$eventTitle}\", not the selected event.", 422);
+                }
+
+                $registration = $candidate;
+            }
+        }
+
+        if (! $registration) {
+            if ($selectedEventId === null) {
+                return $this->scannerResponse($request, false, 'Select an event first when checking in by Member Number or non-standard code.', 422);
+            }
+
+            $event = PycEvent::query()->with(['registrations.member', 'registrations.event', 'registrations.recorder'])->findOrFail($selectedEventId);
+
+            $registration = $event->registrations->first(function (EventRegistration $reg) use ($rawCode): bool {
+                if ($reg->status === 'cancelled') {
+                    return false;
+                }
+
+                if ($reg->verifyPassCode($rawCode)) {
+                    return true;
+                }
+
+                return strtoupper((string) ($reg->member?->member_number ?? '')) === $rawCode;
+            });
+        }
+
+        if (! $registration) {
+            return $this->scannerResponse($request, false, 'No active registration found for this QR pass or member number.', 404);
+        }
+
+        if ($registration->status === 'cancelled') {
+            return $this->scannerResponse($request, false, 'This event registration was cancelled.', 422);
+        }
+
+        $memberName = $registration->member?->fullName() ?? 'Participant';
+        $memberNumber = $registration->member?->member_number ?? '—';
+        $society = $registration->member?->society ?? 'General';
+        $eventTitle = $registration->event?->title ?? 'Event';
+        $passCode = $registration->passCode();
+
+        if ($registration->status === 'attended' && $registration->attended_at !== null) {
+            return $this->scannerResponse($request, true, "{$memberName} is already checked in.", 200, [
+                'already_checked_in' => true,
+                'member' => $memberName,
+                'member_number' => $memberNumber,
+                'society' => $society,
+                'event_id' => $registration->event_id,
+                'event_title' => $eventTitle,
+                'pass_code' => $passCode,
+                'attended_at' => $registration->attended_at->timezone('Africa/Accra')->format('d M Y, H:i'),
+                'recorded_by' => $registration->recorder?->name ?? 'Officer',
+            ]);
+        }
+
+        $this->eventService->markAttendance($registration, true, $actor);
+        $registration->refresh();
+
+        return $this->scannerResponse($request, true, "Checked in {$memberName} ({$passCode}).", 200, [
+            'already_checked_in' => false,
+            'member' => $memberName,
+            'member_number' => $memberNumber,
+            'society' => $society,
+            'event_id' => $registration->event_id,
+            'event_title' => $eventTitle,
+            'pass_code' => $passCode,
+            'attended_at' => $registration->attended_at?->timezone('Africa/Accra')->format('d M Y, H:i') ?? now()->timezone('Africa/Accra')->format('d M Y, H:i'),
+            'recorded_by' => $actor->name,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     */
+    private function scannerResponse(Request $request, bool $ok, string $message, int $status = 200, array $extra = []): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(array_merge([
+                'ok' => $ok,
+                'message' => $message,
+            ], $extra), $status);
+        }
+
+        if (! $ok) {
+            return back()->withErrors(['code' => $message]);
+        }
+
+        return back()->with('status', $message);
     }
 }

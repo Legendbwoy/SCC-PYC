@@ -11,6 +11,7 @@ enum PycRole: string
     case Treasurer = 'Treasurer';
     case FinancialSecretary = 'Financial Secretary';
     case GeneralSecretary = 'General Secretary';
+    case Organizer = 'Organizer';
     case Auditor = 'Auditor';
     case Member = 'Member';
 
@@ -27,6 +28,7 @@ enum PycRole: string
             self::Treasurer,
             self::FinancialSecretary,
             self::GeneralSecretary,
+            self::Organizer,
             self::Auditor,
         ];
     }
@@ -57,6 +59,7 @@ enum PycRole: string
             self::Treasurer => 'Financial oversight and designated payment/expense operations',
             self::FinancialSecretary => 'Payment recording, financial administration and designated verification',
             self::GeneralSecretary => 'Membership administration and event communications',
+            self::Organizer => 'Event coordination, liturgical and society duty rosters, media galleries, and event communications',
             self::Auditor => 'Read-only access to financial records and audit trails',
             self::Member => 'Own profile, dues, payments, receipts, event registrations and preferences',
         };
@@ -69,6 +72,7 @@ enum PycRole: string
      * - Treasurer: Cash custody, accounting ledger, settlements, disbursements, dues & financial reports (no membership/events/comms).
      * - Financial Secretary: Dues generation, campaigns, cash recording/verification, expense submission & reports (no ledger/period close).
      * - General Secretary: Membership register, Google Sync, events, gallery/KYE, communications & expense submission (no finance/dues/payments).
+     * - Organizer: Events, QR check-in, liturgical & society duty rosters, media gallery, event communications & expense submission (no membership approvals/finance/settings).
      * - Auditor: Strictly read-only access to financial records, membership register, reports & audit logs (zero mutations).
      * - Member: Strictly isolated self-service portal (/my/*).
      *
@@ -174,6 +178,23 @@ enum PycRole: string
                 PycPermission::ExpensesSubmit,
                 PycPermission::ReportsView,
                 PycPermission::ReportsExport,
+                PycPermission::NotificationsView,
+                PycPermission::NotificationsSend,
+                PycPermission::NotificationsSendBulk,
+                PycPermission::NotificationsSchedule,
+                PycPermission::NotificationsCancel,
+                PycPermission::NotificationsManageTemplates,
+                PycPermission::NotificationsViewDeliveryLogs,
+            ],
+
+            self::Organizer => [
+                PycPermission::DashboardView,
+                PycPermission::MembersView,
+                PycPermission::MembersUpdate,
+                PycPermission::ExpensesView,
+                PycPermission::ExpensesCreate,
+                PycPermission::ExpensesSubmit,
+                PycPermission::ReportsView,
                 PycPermission::NotificationsView,
                 PycPermission::NotificationsSend,
                 PycPermission::NotificationsSendBulk,

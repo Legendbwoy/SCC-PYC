@@ -127,11 +127,17 @@
 
                 @if($authUser->canAccessEventsAdmin())
                     <a href="{{ route('events.index') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('events.*') ? $navActive : $navIdle }}">
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('events.*') && ! request()->routeIs('events.scanner*') ? $navActive : $navIdle }}">
                         <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
                         <span>Events</span>
                     </a>
                 @endif
+
+                <a href="{{ route('events.scanner') }}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('events.scanner*') ? $navActive : $navIdle }}">
+                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z"/></svg>
+                    <span>QR Check-In</span>
+                </a>
 
                 @if($authUser->canAccessMediaLibrary())
                     <a href="{{ route('admin.media.index') }}"
@@ -435,17 +441,17 @@
                 </div>
             </header>
         @else
-            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+            <header class="pyc-member-header sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 min-w-0">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
-                            class="lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            class="pyc-header-icon-btn lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
                             aria-label="Open menu">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
                     </button>
                     <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500">
-                        <a href="{{ route('dashboard') }}" class="text-[#0F2D59] hover:underline">{{ $portalLabel }}</a>
-                        <span class="text-slate-300">&rsaquo;</span>
+                        <a href="{{ route('dashboard') }}" class="pyc-member-breadcrumb-link text-[#0F2D59] hover:underline">{{ $portalLabel }}</a>
+                        <span class="text-slate-400">&rsaquo;</span>
                         <span class="text-slate-800 font-bold truncate max-w-[220px]">{{ $title ?? 'Dashboard' }}</span>
                     </div>
                 </div>
@@ -457,21 +463,21 @@
                     </span>
                     <button type="button"
                             onclick="window.pycOpenCommandPalette()"
-                            class="hidden sm:inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-xs text-sky-100 transition cursor-pointer"
+                            class="pyc-quick-jump-btn hidden sm:inline-flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition cursor-pointer"
                             title="Quick Command Search (Ctrl+K)">
                         <span>Quick Jump</span>
-                        <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-[#F5C542]">Ctrl+K</kbd>
+                        <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono font-bold text-[#0F2D59]">Ctrl+K</kbd>
                     </button>
                     <button type="button"
                             onclick="window.pycToggleTheme()"
-                            class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
+                            class="pyc-header-icon-btn rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
                             title="Toggle Light / Dark Mode"
                             aria-label="Toggle Light / Dark Mode">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
                     </button>
 
                     <details class="relative">
-                        <summary class="list-none relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
+                        <summary class="pyc-header-icon-btn list-none relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
                                  title="Notifications & Preferences">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>

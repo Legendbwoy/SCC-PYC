@@ -438,4 +438,52 @@ class EventService implements EventRegistrationServiceInterface
 
         return $registration;
     }
+
+    public function deleteEvent(PycEvent $event, User $actor): void
+    {
+        DB::transaction(function () use ($event, $actor): void {
+            $registrations = EventRegistration::query()
+                ->with('obligation')
+                ->where('event_id', $event->id)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($registrations as $reg) {
+                if ($reg->obligation !== null && $reg->obligation->amount_allocated_pesewas > 0) {
+                    throw new InvalidArgumentException('Cannot delete an event that has paid registrations. Cancel the event instead.');
+                }
+            }
+
+            foreach ($registrations as $reg) {
+                if ($reg->obligation !== null && $reg->obligation->amount_allocated_pesewas === 0) {
+                    $reg->obligation->update([
+                        'adjustment_pesewas' => -1 * $reg->obligation->amount_due_pesewas,
+                        'status' => ObligationStatus::Waived->value,
+                    ]);
+                }
+
+                $reg->delete();
+            }
+
+            \App\Support\Media\Models\MediaAsset::query()
+                ->where('event_id', $event->id)
+                ->update(['event_id' => null]);
+
+            if (! empty($event->banner_image_path)) {
+                \App\Support\Shared\PublicStorage::delete($event->banner_image_path);
+            }
+
+            $reference = $event->reference;
+            $title = $event->title;
+
+            $event->delete();
+
+            $this->auditLogger->log(
+                event: 'events.deleted',
+                category: 'events',
+                description: "Deleted event [{$reference}] {$title}.",
+                actor: $actor,
+            );
+        });
+    }
 }

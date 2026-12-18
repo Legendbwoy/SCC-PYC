@@ -318,10 +318,13 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
 
         // Parish Youth Events & Registrations (Sprint 7)
         Route::prefix('events')->name('events.')->group(function (): void {
+            Route::get('/scanner', [EventsPortalController::class, 'scanner'])->name('scanner');
+            Route::post('/scanner/check-in', [EventsPortalController::class, 'scannerCheckIn'])->name('scanner.check-in');
             Route::get('/', [EventsPortalController::class, 'index'])->name('index');
             Route::post('/', [EventsPortalController::class, 'store'])->name('store');
             Route::get('/{event}', [EventsPortalController::class, 'show'])->name('show');
             Route::put('/{event}', [EventsPortalController::class, 'update'])->name('update');
+            Route::delete('/{event}', [EventsPortalController::class, 'destroy'])->name('destroy');
             Route::post('/{event}/banner', [EventsPortalController::class, 'updateBanner'])->name('banner.update');
             Route::delete('/{event}/banner', [EventsPortalController::class, 'removeBanner'])->name('banner.destroy');
             Route::post('/{event}/announce', [EventsPortalController::class, 'announce'])->name('announce');

@@ -62,6 +62,12 @@ class DefaultUsersSeeder extends Seeder
                 'role' => PycRole::GeneralSecretary,
             ],
             [
+                'name' => 'PYC Organizer',
+                'email' => 'organizer@stceciliapyc.org',
+                'phone' => '+233240000008',
+                'role' => PycRole::Organizer,
+            ],
+            [
                 'name' => 'PYC Auditor',
                 'email' => 'auditor@stceciliapyc.org',
                 'phone' => '+233240000006',

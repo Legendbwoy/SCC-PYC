@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Events\Models;
 
+use App\Models\User;
 use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Membership\Models\Member;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +55,14 @@ class EventRegistration extends Model
     public function obligation(): BelongsTo
     {
         return $this->belongsTo(MemberObligation::class, 'member_obligation_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 
     public function passCode(): string

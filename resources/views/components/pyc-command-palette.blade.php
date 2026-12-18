@@ -28,6 +28,9 @@
         if ($u->can('expenses.view')) {
             $cmdItems[] = ['group' => 'Operations', 'title' => 'Expenses & Vouchers', 'keywords' => 'expenses vouchers approve', 'url' => route('expenses.index')];
         }
+        if ($u->isExecutiveOfficer()) {
+            $cmdItems[] = ['group' => 'Operations', 'title' => 'Event QR Check-In Scanner', 'keywords' => 'qr scan check in attendance pass', 'url' => route('events.scanner')];
+        }
         if ($u->canAccessEventsAdmin()) {
             $cmdItems[] = ['group' => 'Operations', 'title' => 'Events Management & QR Check-In', 'keywords' => 'events admin qr check in', 'url' => route('events.index')];
             $cmdItems[] = ['group' => 'Operations', 'title' => 'Liturgical Duty Roster', 'keywords' => 'roster lectors knolta choir ushers', 'url' => route('roster.index')];

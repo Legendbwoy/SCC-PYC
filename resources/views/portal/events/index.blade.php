@@ -9,6 +9,9 @@
 ])
     @slot('headerActions')
         <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{{ route('events.scanner') }}" class="btn-pyc-outline py-2 px-4 text-xs">
+                QR Check-In Scanner
+            </a>
             @if(auth()->user()->canAccessMediaLibrary())
                 <a href="{{ route('admin.media.index') }}" class="btn-pyc-outline py-2 px-4 text-xs">
                     Event Gallery &amp; Media
@@ -194,10 +197,21 @@
                                 </span>
                             </td>
                             <td class="px-5 py-3.5 text-right text-xs">
-                                <a href="{{ route('events.show', $ev) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
-                                    <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
-                                    <span>Manage / Edit</span>
-                                </a>
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <a href="{{ route('events.show', $ev) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
+                                        <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
+                                        <span>Manage / Edit</span>
+                                    </a>
+                                    @can('notifications.send')
+                                        <form method="POST" action="{{ route('events.destroy', $ev) }}" onsubmit="return confirm('Delete this event? This cannot be undone.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                                <span>Delete</span>
+                                            </button>
+                                        </form>
+                                    @endcan
+                                </div>
                             </td>
                         </tr>
                     @empty

@@ -7,6 +7,7 @@ namespace Tests\Feature\EventsAndReports;
 use App\Models\User;
 use App\Modules\Events\Models\EventRegistration;
 use App\Modules\Events\Models\PycEvent;
+use App\Modules\Events\Services\EventService;
 use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Payments\Services\PaymentService;
@@ -173,5 +174,92 @@ class EventsAndReportingTest extends TestCase
             'event' => 'reports.exported_excel_csv',
             'actor_id' => $auditor->id,
         ]);
+    }
+
+    public function test_executive_roles_can_scan_and_log_event_attendees_qr_codes_while_members_are_blocked(): void
+    {
+        $treasurer = User::factory()->create([
+            'status' => 'active',
+            'two_factor_secret' => encrypt('SECRET'),
+            'two_factor_confirmed_at' => now(),
+        ]);
+        $treasurer->assignRole(PycRole::Treasurer->value);
+
+        $organizer = User::factory()->create([
+            'status' => 'active',
+            'two_factor_secret' => encrypt('SECRET'),
+            'two_factor_confirmed_at' => now(),
+        ]);
+        $organizer->assignRole(PycRole::Organizer->value);
+
+        $memberUser = User::factory()->create(['status' => 'active']);
+        $memberUser->assignRole(PycRole::Member->value);
+
+        $member = Member::create([
+            'member_number' => 'PYC-2026-0099',
+            'first_name' => 'Kwame',
+            'last_name' => 'Boateng',
+            'status' => MemberStatus::Active->value,
+        ]);
+
+        $event = app(EventService::class)->createEvent([
+            'title' => 'Youth Leadership Summit',
+            'venue' => 'St. Cecilia Hall',
+            'starts_at' => now()->addDay(),
+            'status' => 'published',
+        ], $organizer);
+
+        app(EventService::class)->registerMember($event->id, $member->id);
+        $registration = EventRegistration::query()
+            ->where('event_id', $event->id)
+            ->where('member_id', $member->id)
+            ->firstOrFail();
+        $passCode = $registration->passCode();
+
+        // Member cannot access general QR Check-In scanner
+        $this->actingAs($memberUser)->get(route('events.scanner'))->assertForbidden();
+        $this->actingAs($memberUser)->postJson(route('events.scanner.check-in'), ['code' => $passCode])->assertForbidden();
+
+        // Treasurer (and Organizer) can open the general QR Check-In scanner
+        $this->actingAs($treasurer)
+            ->get(route('events.scanner'))
+            ->assertOk()
+            ->assertSee('Event QR Check-In Scanner');
+
+        // Auto-detect event from PASS-... QR code and log attendance
+        $this->actingAs($treasurer)
+            ->postJson(route('events.scanner.check-in'), ['code' => $passCode])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'already_checked_in' => false,
+                'member' => 'Kwame Boateng',
+                'member_number' => 'PYC-2026-0099',
+                'pass_code' => $passCode,
+            ]);
+
+        $this->assertDatabaseHas('event_registrations', [
+            'id' => $registration->id,
+            'status' => 'attended',
+            'recorded_by' => $treasurer->id,
+        ]);
+
+        // Duplicate scan reports already_checked_in without error
+        $this->actingAs($organizer)
+            ->postJson(route('events.scanner.check-in'), ['code' => $passCode])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'already_checked_in' => true,
+                'member' => 'Kwame Boateng',
+            ]);
+
+        // Organizer can delete the free event (with registrations cleaned up)
+        $this->actingAs($organizer)
+            ->delete(route('events.destroy', $event))
+            ->assertRedirect(route('events.index'));
+
+        $this->assertDatabaseMissing('events', ['id' => $event->id]);
+        $this->assertDatabaseMissing('event_registrations', ['id' => $registration->id]);
     }
 }

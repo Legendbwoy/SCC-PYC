@@ -25,11 +25,35 @@ class RolesPermissionsAndMakerCheckerTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
     }
 
-    public function test_all_seven_roles_and_forty_four_permissions_are_seeded(): void
+    public function test_all_eight_roles_and_forty_four_permissions_are_seeded(): void
     {
-        $this->assertSame(7, Role::query()->count());
+        $this->assertSame(8, count(PycRole::cases()));
+        $this->assertSame(8, Role::query()->count());
         $this->assertSame(44, count(PycPermission::cases()));
         $this->assertSame(44, Permission::query()->count());
+    }
+
+    public function test_organizer_role_has_event_roster_media_and_comms_permissions_without_finance_or_admin_approvals(): void
+    {
+        $organizer = User::factory()->create();
+        $organizer->assignRole(PycRole::Organizer->value);
+
+        $this->assertTrue($organizer->isExecutiveOfficer());
+        $this->assertTrue($organizer->canAccessEventsAdmin());
+        $this->assertTrue($organizer->canAccessMediaLibrary());
+        $this->assertFalse($organizer->canAccessExecutivesKye());
+
+        $this->assertTrue($organizer->can(PycPermission::MembersView->value));
+        $this->assertTrue($organizer->can(PycPermission::MembersUpdate->value));
+        $this->assertTrue($organizer->can(PycPermission::NotificationsSendBulk->value));
+        $this->assertTrue($organizer->can(PycPermission::ExpensesCreate->value));
+        $this->assertTrue($organizer->can(PycPermission::ExpensesSubmit->value));
+
+        $this->assertFalse($organizer->can(PycPermission::MembersApprove->value));
+        $this->assertFalse($organizer->can(PycPermission::PaymentsApprove->value));
+        $this->assertFalse($organizer->can(PycPermission::ExpensesApprove->value));
+        $this->assertFalse($organizer->can(PycPermission::SettingsManage->value));
+        $this->assertFalse($organizer->can(PycPermission::UsersManage->value));
     }
 
     public function test_super_administrator_and_auditor_cannot_bypass_financial_controls(): void

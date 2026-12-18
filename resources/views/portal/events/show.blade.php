@@ -72,8 +72,17 @@
                             <label class="block font-semibold text-slate-700 mb-1">Description</label>
                             <textarea name="description" rows="3" class="pyc-input py-2 text-sm">{{ old('description', $event->description) }}</textarea>
                         </div>
-                        <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
-                            Save Event Changes
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
+                                Save Event Changes
+                            </button>
+                        </div>
+                    </form>
+                    <form method="POST" action="{{ route('events.destroy', $event) }}" onsubmit="return confirm('Delete this event permanently? Events with paid registrations cannot be deleted.');" class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                            Delete Event
                         </button>
                     </form>
                 </details>

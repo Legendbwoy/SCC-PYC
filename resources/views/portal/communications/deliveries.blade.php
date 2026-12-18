@@ -5,8 +5,14 @@
 ])
     @include('portal.communications.partials.nav')
 
-    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <form method="GET" action="{{ route('communications.deliveries') }}" class="flex flex-wrap items-center gap-3">
+            <input type="text"
+                   name="q"
+                   value="{{ $searchQuery ?? '' }}"
+                   placeholder="Search name, phone, email, or #ID..."
+                   class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white min-w-[230px]">
+
             <select name="channel" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
                 <option value="">All Channels</option>
                 @foreach(['sms', 'email', 'in_app'] as $ch)
@@ -24,7 +30,67 @@
             <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 cursor-pointer">
                 Filter Logs
             </button>
+
+            @if(($searchQuery ?? '') !== '' || $selectedChannel !== '' || $selectedStatus !== '')
+                <a href="{{ route('communications.deliveries') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
+                    Clear
+                </a>
+            @endif
         </form>
+
+        @can('notifications.retry_failed')
+            @php
+                $totalRetryable = ($retryableSmsCount ?? 0) + ($retryableEmailCount ?? 0);
+            @endphp
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="POST"
+                      action="{{ route('communications.deliveries.retry-all') }}"
+                      data-swal-title="Retry All Failed SMS?"
+                      data-swal-confirm="Retry all {{ $retryableSmsCount ?? 0 }} failed/pending SMS delivery(ies) now?"
+                      data-swal-confirm-text="Yes, Retry Failed SMS"
+                      data-swal-variant="primary">
+                    @csrf
+                    <input type="hidden" name="channel" value="sms">
+                    <button type="submit"
+                            @disabled(($retryableSmsCount ?? 0) === 0)
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                        <x-pyc-icon name="refresh" />
+                        <span>Retry Failed SMS ({{ $retryableSmsCount ?? 0 }})</span>
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="{{ route('communications.deliveries.retry-all') }}"
+                      data-swal-title="Retry All Failed Emails?"
+                      data-swal-confirm="Retry all {{ $retryableEmailCount ?? 0 }} failed/pending Email delivery(ies) now?"
+                      data-swal-confirm-text="Yes, Retry Failed Emails"
+                      data-swal-variant="primary">
+                    @csrf
+                    <input type="hidden" name="channel" value="email">
+                    <button type="submit"
+                            @disabled(($retryableEmailCount ?? 0) === 0)
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                        <x-pyc-icon name="refresh" />
+                        <span>Retry Failed Emails ({{ $retryableEmailCount ?? 0 }})</span>
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="{{ route('communications.deliveries.retry-all') }}"
+                      data-swal-title="Retry All Failed SMS &amp; Emails?"
+                      data-swal-confirm="Retry all {{ $totalRetryable }} failed/pending SMS and Email delivery(ies) now?"
+                      data-swal-confirm-text="Yes, Retry All"
+                      data-swal-variant="warning">
+                    @csrf
+                    <button type="submit"
+                            @disabled($totalRetryable === 0)
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#13386B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                        <x-pyc-icon name="refresh" />
+                        <span>Retry All ({{ $totalRetryable }})</span>
+                    </button>
+                </form>
+            </div>
+        @endcan
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">

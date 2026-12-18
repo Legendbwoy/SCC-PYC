@@ -377,6 +377,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/gateway/health-check', [CommunicationsController::class, 'checkGatewayHealth'])
                 ->name('gateway.health');
             Route::get('/deliveries', [CommunicationsController::class, 'deliveries'])->name('deliveries');
+            Route::post('/deliveries/retry-all', [CommunicationsController::class, 'retryAllDeliveries'])
+                ->name('deliveries.retry-all');
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');
             Route::post('/deliveries/{delivery}/resend', [CommunicationsController::class, 'resendDelivery'])

@@ -357,6 +357,74 @@ class NotificationOrchestrator
         }
     }
 
+    /**
+     * Retries all failed/retrying/queued/unknown SMS and/or Email deliveries synchronously (up to 200 per batch).
+     *
+     * @return array{total: int, succeeded: int, failed: int}
+     */
+    public function retryAllFailed(?string $channel, User $actor): array
+    {
+        $retryableStatuses = [
+            DeliveryStatus::Failed->value,
+            DeliveryStatus::Retrying->value,
+            DeliveryStatus::Unknown->value,
+            DeliveryStatus::Queued->value,
+        ];
+
+        $channels = in_array($channel, ['sms', 'email'], true)
+            ? [$channel]
+            : ['sms', 'email'];
+
+        $deliveries = NotificationDelivery::query()
+            ->whereIn('channel', $channels)
+            ->whereIn('status', $retryableStatuses)
+            ->orderBy('id')
+            ->limit(200)
+            ->get();
+
+        $succeeded = 0;
+        $failed = 0;
+
+        foreach ($deliveries as $delivery) {
+            $this->retryFailedDelivery($delivery, $actor);
+            $delivery->refresh();
+
+            if (in_array($delivery->status, [
+                DeliveryStatus::Accepted->value,
+                DeliveryStatus::Sent->value,
+                DeliveryStatus::Delivered->value,
+            ], true)) {
+                $succeeded++;
+            } else {
+                $failed++;
+            }
+        }
+
+        $total = $deliveries->count();
+
+        if ($total > 0) {
+            $channelLabel = $channel ? strtoupper($channel) : 'SMS & Email';
+            $this->auditLogger->log(
+                event: 'notifications.bulk_retry_executed',
+                category: 'notifications',
+                description: "Retried {$total} {$channelLabel} delivery(ies): {$succeeded} succeeded, {$failed} failed.",
+                metadata: [
+                    'channel' => $channel ?? 'all',
+                    'total' => $total,
+                    'succeeded' => $succeeded,
+                    'failed' => $failed,
+                ],
+                actor: $actor,
+            );
+        }
+
+        return [
+            'total' => $total,
+            'succeeded' => $succeeded,
+            'failed' => $failed,
+        ];
+    }
+
     public function resendDelivery(NotificationDelivery $delivery, User $actor): NotificationDelivery
     {
         if (! in_array($delivery->channel, ['sms', 'email'], true)) {

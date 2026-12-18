@@ -675,4 +675,87 @@ class NotificationInfrastructureTest extends TestCase
                 && ($request->data()['from'] ?? null) === 'SCC-PYC';
         });
     }
+
+    public function test_retry_all_failed_sms_and_emails_processes_targeted_channel_and_updates_status(): void
+    {
+        config()->set('notifications.sms.generic_http', [
+            'endpoint' => 'https://sms.arkesel.com/sms/api',
+            'method' => 'GET',
+            'encoding' => 'form',
+            'auth_type' => 'none',
+            'api_token' => 'test-v1-key',
+            'sender_id' => 'SCC-PYC',
+            'fields' => [
+                'recipient' => 'to',
+                'message' => 'sms',
+                'sender' => 'from',
+            ],
+        ]);
+
+        Http::fake([
+            'https://sms.arkesel.com/sms/api*' => Http::response(['code' => 'ok', 'message' => 'Successfully Sent'], 200),
+        ]);
+
+        $admin = User::factory()->withConfirmedTwoFactor()->create(['status' => 'active']);
+        $admin->assignRole(PycRole::SuperAdministrator->value);
+
+        $bulkLog = NotificationLog::query()->create([
+            'idempotency_key' => 'bulk-retry-log-1',
+            'user_id' => $admin->id,
+            'category' => 'security',
+            'is_transactional' => true,
+            'event_name' => 'notifications.test_send',
+            'status' => DeliveryStatus::Failed->value,
+            'initiated_by' => $admin->id,
+        ]);
+
+        $failedSms = NotificationDelivery::query()->create([
+            'notification_log_id' => $bulkLog->id,
+            'channel' => 'sms',
+            'provider' => 'generic_http',
+            'recipient_address' => '+233245556677',
+            'recipient_name' => 'Admin Joseph',
+            'rendered_body' => 'Retry SMS bulk',
+            'status' => DeliveryStatus::Failed->value,
+        ]);
+
+        $failedEmail = NotificationDelivery::query()->create([
+            'notification_log_id' => $bulkLog->id,
+            'channel' => 'email',
+            'provider' => 'smtp',
+            'recipient_address' => 'admin@stceciliapyc.org',
+            'recipient_name' => 'Admin Joseph',
+            'rendered_subject' => 'Retry Email bulk',
+            'rendered_body' => 'Retry Email bulk',
+            'status' => DeliveryStatus::Failed->value,
+        ]);
+
+        // Retry only failed SMS first
+        $this->actingAs($admin)
+            ->post(route('communications.deliveries.retry-all'), ['channel' => 'sms'])
+            ->assertRedirect();
+
+        $this->assertSame(DeliveryStatus::Accepted->value, $failedSms->fresh()->status);
+        $this->assertSame(DeliveryStatus::Failed->value, $failedEmail->fresh()->status);
+
+        // Retry remaining failed Emails
+        $this->actingAs($admin)
+            ->post(route('communications.deliveries.retry-all'), ['channel' => 'email'])
+            ->assertRedirect();
+
+        $this->assertSame(DeliveryStatus::Sent->value, $failedEmail->fresh()->status);
+
+        // Search delivery logs by phone number, email, and name
+        $this->actingAs($admin)
+            ->get(route('communications.deliveries', ['q' => '233245556677']))
+            ->assertOk()
+            ->assertSee('+233245556677')
+            ->assertDontSee('admin@stceciliapyc.org');
+
+        $this->actingAs($admin)
+            ->get(route('communications.deliveries', ['q' => 'admin@stceciliapyc.org']))
+            ->assertOk()
+            ->assertSee('admin@stceciliapyc.org')
+            ->assertDontSee('+233245556677');
+    }
 }

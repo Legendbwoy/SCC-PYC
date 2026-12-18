@@ -404,6 +404,7 @@ class CommunicationsController extends Controller
 
         $channel = $request->string('channel')->trim()->toString();
         $status = $request->string('status')->trim()->toString();
+        $search = $request->string('q')->trim()->toString();
 
         $query = NotificationDelivery::query()->with(['log', 'templateVersion'])->latest('id');
 
@@ -415,11 +416,64 @@ class CommunicationsController extends Controller
             $query->where('status', $status);
         }
 
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $numericId = ctype_digit(ltrim($search, '#')) ? (int) ltrim($search, '#') : null;
+
+            $query->where(static function ($q) use ($like, $numericId): void {
+                $q->where('recipient_name', 'like', $like)
+                    ->orWhere('recipient_address', 'like', $like)
+                    ->orWhereHas('log', static function ($lq) use ($like): void {
+                        $lq->where('template_code', 'like', $like)
+                            ->orWhere('event_name', 'like', $like);
+                    });
+
+                if ($numericId !== null && $numericId > 0) {
+                    $q->orWhere('id', $numericId);
+                }
+            });
+        }
+
+        $retryableStatuses = ['failed', 'retrying', 'unknown', 'queued'];
+        $retryableSmsCount = NotificationDelivery::query()
+            ->where('channel', 'sms')
+            ->whereIn('status', $retryableStatuses)
+            ->count();
+        $retryableEmailCount = NotificationDelivery::query()
+            ->where('channel', 'email')
+            ->whereIn('status', $retryableStatuses)
+            ->count();
+
         return view('portal.communications.deliveries', [
             'deliveries' => $query->paginate(20)->withQueryString(),
             'selectedChannel' => $channel,
             'selectedStatus' => $status,
+            'searchQuery' => $search,
+            'retryableSmsCount' => $retryableSmsCount,
+            'retryableEmailCount' => $retryableEmailCount,
         ]);
+    }
+
+    public function retryAllDeliveries(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsRetryFailed->value), 403);
+
+        $validated = $request->validate([
+            'channel' => ['nullable', 'string', Rule::in(['sms', 'email'])],
+        ]);
+
+        $channel = $validated['channel'] ?? null;
+        $summary = $this->orchestrator->retryAllFailed($channel, $actor);
+
+        if ($summary['total'] === 0) {
+            return back()->with('status', 'No failed or pending SMS/Email deliveries found to retry.');
+        }
+
+        $label = $channel ? strtoupper($channel) : 'SMS & Email';
+
+        return back()->with('status', "Retried {$summary['total']} {$label} delivery(ies): {$summary['succeeded']} sent/accepted, {$summary['failed']} still failing.");
     }
 
     public function retryDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse

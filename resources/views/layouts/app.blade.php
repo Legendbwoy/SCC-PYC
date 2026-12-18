@@ -242,7 +242,7 @@
                 @endif
             </a>
 
-            @if($isExecutive && ($authUser->can('users.manage') || $authUser->can('settings.manage') || $authUser->can('audit_logs.view')))
+            @if($isExecutive && ($authUser->can('users.manage') || $authUser->can('settings.manage') || $authUser->can('audit_logs.view') || $authUser->can('notifications.manage_providers')))
                 <div class="pt-4 mt-4 border-t border-white/10 space-y-1">
                     <p class="px-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-sky-300/60">Governance</p>
                     @can('users.manage')
@@ -276,6 +276,13 @@
                             <span>Audit Logs</span>
                         </a>
                     @endcan
+                    @if($authUser->can('settings.manage') || $authUser->can('notifications.manage_providers'))
+                        <a href="{{ route('admin.api-health.index') }}"
+                           class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.api-health.*') ? $navActive : $navIdle }}">
+                            <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>
+                            <span>API Health &amp; Status</span>
+                        </a>
+                    @endif
                 </div>
             @endif
         </nav>

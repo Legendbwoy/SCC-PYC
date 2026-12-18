@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\ApiHealthController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ExecutiveProfileController;
 use App\Http\Controllers\Admin\MediaGalleryController;
@@ -434,6 +435,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
 
             Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
             Route::get('/audit-logs/export', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export');
+
+            Route::get('/api-health', [ApiHealthController::class, 'index'])->name('api-health.index');
+            Route::post('/api-health/check', [ApiHealthController::class, 'check'])->name('api-health.check');
         });
     });
 });

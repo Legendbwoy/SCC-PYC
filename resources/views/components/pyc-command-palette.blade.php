@@ -43,6 +43,9 @@
             $cmdItems[] = ['group' => 'Governance', 'title' => 'Rosary & Voice Studio', 'keywords' => 'rosary studio voice record', 'url' => route('admin.rosary-studio.index')];
             $cmdItems[] = ['group' => 'Governance', 'title' => 'Branding, Contacts & Socials', 'keywords' => 'settings branding contacts social', 'url' => route('admin.settings.index')];
         }
+        if ($u->can('settings.manage') || $u->can('notifications.manage_providers')) {
+            $cmdItems[] = ['group' => 'Governance', 'title' => 'API Health & Liveliness Monitor', 'keywords' => 'api health status sms smtp paystack hubtel', 'url' => route('admin.api-health.index')];
+        }
         if ($u->can('users.manage')) {
             $cmdItems[] = ['group' => 'Governance', 'title' => 'Users, Roles & Permissions', 'keywords' => 'users roles permissions', 'url' => route('admin.users.index')];
         }

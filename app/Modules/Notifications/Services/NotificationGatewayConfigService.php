@@ -346,21 +346,35 @@ class NotificationGatewayConfigService
     }
 
     /**
-     * Performs live non-destructive connectivity & auth checks for configured gateways.
+     * Performs live non-destructive connectivity & auth checks for configured gateways and APIs.
      *
      * @return list<array{key: string, name: string, status: string, latency_ms: ?int, detail: string}>
      */
-    public function checkHealth(): array
+    public function checkHealth(?string $onlyKey = null): array
     {
         $this->applyRuntimeConfig();
         $cfg = $this->currentConfig();
 
-        return [
-            $this->checkSmsHealth($cfg),
-            $this->checkEmailHealth($cfg),
-            $this->checkPaystackHealth($cfg),
-            $this->checkHubtelHealth($cfg),
+        $checks = [
+            'sms' => fn (): array => $this->checkSmsHealth($cfg),
+            'email' => fn (): array => $this->checkEmailHealth($cfg),
+            'paystack' => fn (): array => $this->checkPaystackHealth($cfg),
+            'hubtel' => fn (): array => $this->checkHubtelHealth($cfg),
+            'google_sheets' => fn (): array => $this->checkGoogleSheetsHealth(),
+            'voice_synthesis' => fn (): array => $this->checkVoiceSynthesisHealth(),
+            'infrastructure' => fn (): array => $this->checkInfrastructureHealth(),
         ];
+
+        if ($onlyKey !== null && isset($checks[$onlyKey])) {
+            return [$checks[$onlyKey]()];
+        }
+
+        $results = [];
+        foreach ($checks as $runner) {
+            $results[] = $runner();
+        }
+
+        return $results;
     }
 
     /**
@@ -391,13 +405,30 @@ class NotificationGatewayConfigService
                 if ($res->successful()) {
                     $bal = data_get($res->json(), 'data.sms_balance');
                     $balText = $bal !== null ? " • SMS Balance: {$bal}" : '';
+                    $senderId = trim((string) ($cfg['sms_sender_id'] ?? ''));
+                    $senderText = '';
+
+                    if ($senderId !== '') {
+                        try {
+                            $senderRes = Http::timeout(4)->acceptJson()->withHeaders(['api-key' => $token])
+                                ->get('https://sms.arkesel.com/api/v3/sender-ids/'.rawurlencode($senderId).'/status');
+                            if ($senderRes->successful()) {
+                                $senderStatus = (string) (data_get($senderRes->json(), 'data.status') ?? data_get($senderRes->json(), 'status') ?? '');
+                                if ($senderStatus !== '') {
+                                    $senderText = " • Sender '{$senderId}': {$senderStatus}";
+                                }
+                            }
+                        } catch (\Throwable) {
+                            // Ignore optional sender status lookup failure
+                        }
+                    }
 
                     return [
                         'key' => 'sms',
                         'name' => 'SMS Gateway (Arkesel)',
                         'status' => 'healthy',
                         'latency_ms' => $ms,
-                        'detail' => "Authenticated & reachable (HTTP {$res->status()}){$balText}",
+                        'detail' => "Authenticated & reachable (HTTP {$res->status()}){$balText}{$senderText}",
                     ];
                 }
 
@@ -586,5 +617,128 @@ class NotificationGatewayConfigService
             'latency_ms' => $ms,
             'detail' => "Unable to reach {$host}:{$port} ({$errstr}).",
         ];
+    }
+
+    /**
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkGoogleSheetsHealth(): array
+    {
+        $connection = \App\Modules\Integrations\Models\IntegrationConnection::query()
+            ->where('provider', 'google_sheets')
+            ->first();
+
+        $spreadsheetId = trim((string) ($connection?->spreadsheet_id ?: config('pyc.membership.google_sheets.spreadsheet_id', '')));
+        $apiKey = trim((string) (config('pyc.membership.google_sheets.api_key') ?: GatewayCredential::getSecret('google_sheets.api_key')));
+        $jsonPath = trim((string) config('pyc.membership.google_sheets.service_account_json_path', ''));
+        $hasServiceAccount = ($jsonPath !== '' && is_file($jsonPath))
+            || GatewayCredential::hasSecret('google_sheets.service_account_json');
+
+        if ($spreadsheetId === '') {
+            return [
+                'key' => 'google_sheets',
+                'name' => 'Google Sheets Sync',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'No Google Spreadsheet ID configured.',
+            ];
+        }
+
+        if (! $hasServiceAccount && $apiKey === '') {
+            return [
+                'key' => 'google_sheets',
+                'name' => 'Google Sheets Sync',
+                'status' => 'warning',
+                'latency_ms' => null,
+                'detail' => 'Spreadsheet ID set, but no API Key or Service Account JSON configured (public CSV fallback only).',
+            ];
+        }
+
+        return $this->checkTcpReachability('google_sheets', 'Google Sheets Sync', 'sheets.googleapis.com', 443, microtime(true));
+    }
+
+    /**
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkVoiceSynthesisHealth(): array
+    {
+        $key = trim((string) ($this->settingService->get('rosary.openai_api_key')
+            ?: config('services.openai.key', '')
+            ?: env('OPENAI_API_KEY', '')));
+
+        if ($key === '') {
+            return [
+                'key' => 'voice_synthesis',
+                'name' => 'Rosary Studio HD Voice API',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'Optional Studio HD Voice API key not configured (using browser/church voices).',
+            ];
+        }
+
+        $start = microtime(true);
+
+        try {
+            $res = Http::timeout(5)->withToken($key)->acceptJson()->get('https://api.openai.com/v1/models');
+            $ms = (int) round((microtime(true) - $start) * 1000);
+
+            if ($res->successful()) {
+                return [
+                    'key' => 'voice_synthesis',
+                    'name' => 'Rosary Studio HD Voice API',
+                    'status' => 'healthy',
+                    'latency_ms' => $ms,
+                    'detail' => "Authenticated & reachable (HTTP {$res->status()}).",
+                ];
+            }
+
+            return [
+                'key' => 'voice_synthesis',
+                'name' => 'Rosary Studio HD Voice API',
+                'status' => 'error',
+                'latency_ms' => $ms,
+                'detail' => "Voice Synthesis API returned HTTP {$res->status()}.",
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'key' => 'voice_synthesis',
+                'name' => 'Rosary Studio HD Voice API',
+                'status' => 'error',
+                'latency_ms' => (int) round((microtime(true) - $start) * 1000),
+                'detail' => 'Connection error: '.mb_substr($e->getMessage(), 0, 140),
+            ];
+        }
+    }
+
+    /**
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkInfrastructureHealth(): array
+    {
+        $start = microtime(true);
+
+        try {
+            \Illuminate\Support\Facades\DB::select('select 1');
+            $diskName = \App\Support\Shared\PublicStorage::diskName();
+            \Illuminate\Support\Facades\Cache::put('pyc.health.ping', 'ok', 10);
+            $cacheOk = \Illuminate\Support\Facades\Cache::get('pyc.health.ping') === 'ok';
+            $ms = (int) round((microtime(true) - $start) * 1000);
+
+            return [
+                'key' => 'infrastructure',
+                'name' => 'Core Database, Cache & Storage',
+                'status' => $cacheOk ? 'healthy' : 'warning',
+                'latency_ms' => $ms,
+                'detail' => "DB connected • Cache ".($cacheOk ? 'OK' : 'degraded')." • Storage disk: {$diskName}",
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'key' => 'infrastructure',
+                'name' => 'Core Database, Cache & Storage',
+                'status' => 'error',
+                'latency_ms' => (int) round((microtime(true) - $start) * 1000),
+                'detail' => 'Infrastructure error: '.mb_substr($e->getMessage(), 0, 140),
+            ];
+        }
     }
 }

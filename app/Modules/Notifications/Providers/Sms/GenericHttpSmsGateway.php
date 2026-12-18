@@ -43,7 +43,10 @@ class GenericHttpSmsGateway implements SmsGatewayInterface
         $senderField = (string) ($fields['sender'] ?? 'sender');
         $senderId = $message->senderId ?: (string) ($config['sender_id'] ?? 'SCC-PYC');
 
-        $recipientValue = $recipientField === 'recipients' ? [$message->recipient] : $message->recipient;
+        $recipient = str_contains(strtolower($endpoint), 'arkesel.com')
+            ? ltrim($message->recipient, '+')
+            : $message->recipient;
+        $recipientValue = $recipientField === 'recipients' ? [$recipient] : $recipient;
 
         $payload = [
             $recipientField => $recipientValue,

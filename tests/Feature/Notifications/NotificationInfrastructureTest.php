@@ -579,6 +579,22 @@ class NotificationInfrastructureTest extends TestCase
             ->postJson(route('communications.gateway.health'))
             ->assertOk()
             ->assertJson(['ok' => true])
-            ->assertJsonCount(4, 'checks');
+            ->assertJsonCount(7, 'checks');
+
+        $this->actingAs($admin)
+            ->get(route('admin.api-health.index'))
+            ->assertOk()
+            ->assertSee('API &amp; Gateway Liveliness Monitor', false);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.api-health.check'), ['key' => 'infrastructure'])
+            ->assertOk()
+            ->assertJson(['ok' => true])
+            ->assertJsonCount(1, 'checks')
+            ->assertJsonPath('checks.0.key', 'infrastructure');
+
+        $memberUser = User::factory()->create(['status' => 'active']);
+        $memberUser->assignRole(PycRole::Member->value);
+        $this->actingAs($memberUser)->get(route('admin.api-health.index'))->assertForbidden();
     }
 }

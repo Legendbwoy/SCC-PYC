@@ -298,7 +298,7 @@
         <div class="lg:col-span-7 pyc-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h2 class="text-base font-extrabold text-slate-900">Instant Official Receipts</h2>
-                <a href="{{ route('member.payments') }}" class="text-xs font-bold text-[#1E549F] hover:underline">View All &rarr;</a>
+                <a href="{{ route('member.payments') }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline"><x-pyc-icon name="eye" class="h-3.5 w-3.5" /><span>View All</span></a>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100 text-xs">

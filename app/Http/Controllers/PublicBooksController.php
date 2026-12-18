@@ -117,6 +117,59 @@ class PublicBooksController extends Controller
             ->with('status', "Added [{$validated['title']}] to the Catholic Books Library.");
     }
 
+    public function updateBook(Request $request): RedirectResponse
+    {
+        Gate::authorize('update', SystemSetting::class);
+
+        $validated = $request->validate([
+            'book_id' => ['required', 'string', 'max:64'],
+            'title' => ['required', 'string', 'max:160'],
+            'category' => ['required', 'in:GIRM,Ordo,Missal,Bible,Catechism,Hymnal,Other'],
+            'description' => ['nullable', 'string', 'max:400'],
+            'book_file' => ['nullable', 'file', 'mimes:pdf,txt,epub', 'max:25600'],
+        ]);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $books = $this->uploadedBooks();
+        $id = $validated['book_id'];
+
+        if (! isset($books[$id])) {
+            return redirect()->route('books')->withErrors(['book_id' => 'Book entry not found.']);
+        }
+
+        if ($request->hasFile('book_file')) {
+            if (! empty($books[$id]['path'])) {
+                PublicStorage::disk()->delete($books[$id]['path']);
+            }
+            /** @var UploadedFile $file */
+            $file = $request->file('book_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $path = "catholic-books/{$id}.{$ext}";
+            PublicStorage::disk()->putFileAs('catholic-books', $file, "{$id}.{$ext}");
+            $books[$id]['path'] = $path;
+            $books[$id]['size_kb'] = (int) ceil(($file->getSize() ?: 0) / 1024);
+        }
+
+        $books[$id]['title'] = trim($validated['title']);
+        $books[$id]['category'] = $validated['category'];
+        $books[$id]['description'] = trim((string) ($validated['description'] ?? ''));
+        $books[$id]['updated_at'] = now()->toIso8601String();
+
+        $this->settingService->set(
+            key: 'library.catholic_books',
+            value: json_encode($books, JSON_THROW_ON_ERROR),
+            group: 'library',
+            type: 'json',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('books')
+            ->with('status', "Updated [{$validated['title']}] in the Catholic Books Library.");
+    }
+
     public function destroyBook(Request $request): RedirectResponse
     {
         Gate::authorize('update', SystemSetting::class);

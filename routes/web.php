@@ -196,6 +196,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('roster.index');
         Route::post('/roster', [LiturgicalRosterController::class, 'store'])
             ->name('roster.store');
+        Route::put('/roster/{duty}', [LiturgicalRosterController::class, 'update'])
+            ->name('roster.update');
         Route::post('/roster/{duty}/notify', [LiturgicalRosterController::class, 'notify'])
             ->name('roster.notify');
         Route::delete('/roster/{duty}', [LiturgicalRosterController::class, 'destroy'])
@@ -314,6 +316,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/', [EventsPortalController::class, 'index'])->name('index');
             Route::post('/', [EventsPortalController::class, 'store'])->name('store');
             Route::get('/{event}', [EventsPortalController::class, 'show'])->name('show');
+            Route::put('/{event}', [EventsPortalController::class, 'update'])->name('update');
             Route::post('/{event}/banner', [EventsPortalController::class, 'updateBanner'])->name('banner.update');
             Route::delete('/{event}/banner', [EventsPortalController::class, 'removeBanner'])->name('banner.destroy');
             Route::post('/{event}/announce', [EventsPortalController::class, 'announce'])->name('announce');
@@ -391,6 +394,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::delete('/rosary-studio/audio', [RosaryStudioController::class, 'destroyAudio'])->name('rosary-studio.audio.destroy');
 
             Route::post('/books', [PublicBooksController::class, 'storeBook'])->name('books.store');
+            Route::put('/books', [PublicBooksController::class, 'updateBook'])->name('books.update');
             Route::delete('/books', [PublicBooksController::class, 'destroyBook'])->name('books.destroy');
 
             Route::get('/media', [MediaGalleryController::class, 'index'])->name('media.index');

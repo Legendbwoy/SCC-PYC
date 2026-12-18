@@ -140,7 +140,7 @@
         <div class="pyc-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h2 class="text-base font-extrabold text-slate-900">Top Member Arrears (Operational)</h2>
-                <a href="{{ route('contributions.obligations', ['status' => 'unpaid']) }}" class="text-xs font-bold text-[#1E549F] hover:underline">View all &rarr;</a>
+                <a href="{{ route('contributions.obligations', ['status' => 'unpaid']) }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline"><x-pyc-icon name="eye" class="h-3.5 w-3.5" /><span>View all</span></a>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200/80 text-xs">

@@ -106,6 +106,27 @@ class LiturgicalRosterController extends Controller
         return back()->with('status', "Notified {$member->fullName()} about {$duty->roleLabel()}.");
     }
 
+    public function update(Request $request, LiturgicalDuty $duty): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+
+        $validated = $request->validate([
+            'service_date' => ['required', 'date'],
+            'service_title' => ['required', 'string', 'max:160'],
+            'role_type' => ['required', 'in:first_reading,second_reading,psalm_cantor,knolta_server,choir,usher'],
+            'member_id' => ['required', 'exists:members,id'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $duty->update($validated);
+
+        return redirect()
+            ->route('roster.index')
+            ->with('status', "Updated {$duty->roleLabel()} assignment for {$duty->service_title}.");
+    }
+
     public function destroy(Request $request, LiturgicalDuty $duty): RedirectResponse
     {
         /** @var User $actor */

@@ -130,7 +130,7 @@
                     <!-- Single Recipient Selector -->
                     <div id="pycSingleTargetWrap" class="hidden">
                         <label class="block text-xs font-bold text-slate-700 mb-1">Select Member / Recipient *</label>
-                        <select id="pycTargetUserId" name="target_user_id" onchange="pycRefreshAudienceCount()" class="pyc-input text-sm bg-white">
+                        <select id="pycTargetUserId" name="target_user_id" data-searchable data-search-placeholder="Search member by name, email, or phone..." onchange="pycRefreshAudienceCount()" class="pyc-input text-sm bg-white">
                             <option value="">Choose a member...</option>
                             @foreach($membersList ?? collect() as $mUser)
                                 <option value="{{ $mUser->id }}">{{ $mUser->name }} ({{ $mUser->email ?: ($mUser->phone ?: 'No contact') }})</option>

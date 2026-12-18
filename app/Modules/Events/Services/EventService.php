@@ -92,6 +92,60 @@ class EventService implements EventRegistrationServiceInterface
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateEvent(PycEvent $event, array $data, User $actor): PycEvent
+    {
+        $startsAt = Carbon::parse((string) $data['starts_at'], 'Africa/Accra')->utc();
+        $endsAt = ! empty($data['ends_at'])
+            ? Carbon::parse((string) $data['ends_at'], 'Africa/Accra')->utc()
+            : null;
+
+        $oldValues = [
+            'title' => $event->title,
+            'event_type' => $event->event_type,
+            'venue' => $event->venue,
+            'starts_at' => $event->starts_at?->toIso8601String(),
+            'ends_at' => $event->ends_at?->toIso8601String(),
+            'capacity' => $event->capacity,
+            'status' => $event->status,
+        ];
+
+        $event->update([
+            'title' => trim((string) $data['title']),
+            'event_type' => (string) ($data['event_type'] ?? $event->event_type ?? 'activity'),
+            'description' => isset($data['description']) && trim((string) $data['description']) !== ''
+                ? trim((string) $data['description'])
+                : null,
+            'venue' => trim((string) $data['venue']),
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'capacity' => ! empty($data['capacity']) ? (int) $data['capacity'] : null,
+            'status' => (string) ($data['status'] ?? $event->status),
+        ]);
+
+        $this->auditLogger->log(
+            event: 'events.updated',
+            category: 'events',
+            description: "Updated event {$event->reference} ({$event->title}).",
+            auditable: $event,
+            oldValues: $oldValues,
+            newValues: [
+                'title' => $event->title,
+                'event_type' => $event->event_type,
+                'venue' => $event->venue,
+                'starts_at' => $event->starts_at?->toIso8601String(),
+                'ends_at' => $event->ends_at?->toIso8601String(),
+                'capacity' => $event->capacity,
+                'status' => $event->status,
+            ],
+            actor: $actor,
+        );
+
+        return $event->fresh() ?? $event;
+    }
+
     public function publishAndAnnounce(PycEvent $event, User $actor): int
     {
         $event->update([

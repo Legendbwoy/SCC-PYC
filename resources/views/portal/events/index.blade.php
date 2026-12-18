@@ -119,7 +119,8 @@
                     </div>
                     <div class="pt-2 flex flex-wrap gap-2.5">
                         <a href="{{ route('events.show', $featuredEvent) }}" class="btn-pyc-outline py-2 px-4 text-xs">
-                            View Details, Flyer &amp; Gallery
+                            <x-pyc-icon name="eye" class="h-3.5 w-3.5" />
+                            <span>View Details, Flyer &amp; Gallery</span>
                         </a>
                     </div>
                 </div>
@@ -193,7 +194,10 @@
                                 </span>
                             </td>
                             <td class="px-5 py-3.5 text-right text-xs">
-                                <a href="{{ route('events.show', $ev) }}" class="font-bold text-[#1E549F] hover:underline">Manage &rarr;</a>
+                                <a href="{{ route('events.show', $ev) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100">
+                                    <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
+                                    <span>Manage / Edit</span>
+                                </a>
                             </td>
                         </tr>
                     @empty

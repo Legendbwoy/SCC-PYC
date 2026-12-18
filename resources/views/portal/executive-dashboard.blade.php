@@ -317,8 +317,9 @@
             <div class="lg:col-span-7 pyc-card p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-slate-900">Membership Applications</h2>
-                    <a href="{{ route('membership.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                        View All &rarr;
+                    <a href="{{ route('membership.index') }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline">
+                        <x-pyc-icon name="eye" class="h-3.5 w-3.5" />
+                        <span>View All</span>
                     </a>
                 </div>
 
@@ -573,7 +574,7 @@
             <div class="lg:col-span-5 pyc-card p-6 space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-slate-900">Recent Transactions</h2>
-                    <a href="{{ route('payments.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">View All &rarr;</a>
+                    <a href="{{ route('payments.index') }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline"><x-pyc-icon name="eye" class="h-3.5 w-3.5" /><span>View All</span></a>
                 </div>
 
                 <div class="divide-y divide-slate-100">

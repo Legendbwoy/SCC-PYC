@@ -590,15 +590,19 @@
         <span>Home</span>
     </a>
     @if(!$isExecutive)
-        <a href="{{ route('member.events') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.events*') ? 'text-[#0F2D59]' : '' }}">
+        <a href="{{ route('member.events') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.events*') ? 'text-[#F5C542]' : '' }}">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
             <span>Events</span>
         </a>
-        <a href="{{ route('member.payments') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.payments*') || request()->routeIs('member.dues*') ? 'text-[#0F2D59]' : '' }}">
+        <a href="{{ route('member.payments') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.payments*') || request()->routeIs('member.dues*') ? 'text-[#F5C542]' : '' }}">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6"/></svg>
             <span>Payments</span>
         </a>
-        <a href="{{ route('member.profile') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.profile*') ? 'text-[#0F2D59]' : '' }}">
+        <a href="{{ route('roster.index') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('roster.*') ? 'text-[#F5C542]' : '' }}">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+            <span>Roster</span>
+        </a>
+        <a href="{{ route('member.profile') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('member.profile*') ? 'text-[#F5C542]' : '' }}">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
             <span>Profile</span>
         </a>
@@ -677,5 +681,44 @@
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
     <x-pyc-password-toggle />
+    <script>
+        (function () {
+            function initSearchableSelects() {
+                document.querySelectorAll('select[data-searchable]').forEach(function (sel) {
+                    if (sel.dataset.pycSearchInit === '1') return;
+                    sel.dataset.pycSearchInit = '1';
+
+                    const opts = Array.from(sel.options).map(o => ({
+                        value: o.value,
+                        text: o.text,
+                        selected: o.selected,
+                    }));
+
+                    const search = document.createElement('input');
+                    search.type = 'search';
+                    search.placeholder = sel.getAttribute('data-search-placeholder') || 'Type to filter list...';
+                    search.className = 'pyc-input py-1.5 text-xs mb-1.5 bg-white';
+                    sel.parentNode.insertBefore(search, sel);
+
+                    search.addEventListener('input', function () {
+                        const q = search.value.trim().toLowerCase();
+                        const currentVal = sel.value;
+                        sel.innerHTML = '';
+                        opts.forEach(function (item) {
+                            if (item.value === '' || !q || item.text.toLowerCase().includes(q)) {
+                                const opt = document.createElement('option');
+                                opt.value = item.value;
+                                opt.text = item.text;
+                                if (item.value === currentVal) opt.selected = true;
+                                sel.appendChild(opt);
+                            }
+                        });
+                    });
+                });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSearchableSelects);
+            else initSearchableSelects();
+        })();
+    </script>
 </body>
 </html>

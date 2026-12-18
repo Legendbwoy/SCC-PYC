@@ -281,17 +281,29 @@
                             @endif
                         </div>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                            <a href="{{ \App\Support\Shared\PublicStorage::url($bk['path']) }}" target="_blank" rel="noopener" class="font-bold text-[#1E549F] hover:underline">
-                                Open / Download ({{ $bk['size_kb'] ?? 0 }} KB) &rarr;
+                            <a href="{{ \App\Support\Shared\PublicStorage::url($bk['path']) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 font-bold text-[#1E549F] hover:underline">
+                                <x-pyc-icon name="download" class="h-3.5 w-3.5" />
+                                <span>Open / Download ({{ $bk['size_kb'] ?? 0 }} KB)</span>
                             </a>
                             @auth
                                 @can('settings.manage')
-                                    <form method="POST" action="{{ route('admin.books.destroy') }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <input type="hidden" name="book_id" value="{{ $bk['id'] }}">
-                                        <button type="submit" class="font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
-                                    </form>
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <button type="button"
+                                                onclick="pycOpenEditBook(@js($bk['id']), @js($bk['title']), @js($bk['category'] ?? 'Other'), @js($bk['description'] ?? ''))"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-[#0F2D59] hover:bg-sky-100 cursor-pointer">
+                                            <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
+                                            <span>Edit</span>
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.books.destroy') }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="book_id" value="{{ $bk['id'] }}">
+                                            <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                                <x-pyc-icon name="trash" class="h-3.5 w-3.5" />
+                                                <span>Delete</span>
+                                            </button>
+                                        </form>
+                                    </div>
                                 @endcan
                             @endauth
                         </div>
@@ -304,6 +316,61 @@
             </div>
         </section>
     </main>
+
+    @auth
+        @can('settings.manage')
+            <div id="pycEditBookModal"
+                 onclick="if (event.target === this) this.classList.add('hidden');"
+                 class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs p-4 flex items-center justify-center">
+                <div class="max-w-lg w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
+                    <div class="bg-[#0B2545] text-white px-6 py-4 flex items-center justify-between border-b-2 border-[#F5C542]">
+                        <h3 class="text-sm font-extrabold">Edit Catholic Book</h3>
+                        <button type="button" onclick="document.getElementById('pycEditBookModal').classList.add('hidden');" class="text-sky-200 hover:text-white cursor-pointer">&times;</button>
+                    </div>
+                    <form method="POST" action="{{ route('admin.books.update') }}" enctype="multipart/form-data" class="p-6 space-y-4 text-xs">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" id="pycEditBookId" name="book_id" value="">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Book Title *</label>
+                                <input type="text" id="pycEditBookTitle" name="title" required class="pyc-input py-2">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Category</label>
+                                <select id="pycEditBookCategory" name="category" class="pyc-input py-2 bg-white">
+                                    @foreach(['GIRM', 'Ordo', 'Missal', 'Bible', 'Catechism', 'Hymnal', 'Other'] as $cat)
+                                        <option value="{{ $cat }}">{{ $cat }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Description</label>
+                            <textarea id="pycEditBookDesc" name="description" rows="2" class="pyc-input py-2"></textarea>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Replace File (optional PDF/TXT/EPUB)</label>
+                            <input type="file" name="book_file" accept=".pdf,.txt,.epub" class="pyc-input py-1.5 bg-white">
+                        </div>
+                        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" onclick="document.getElementById('pycEditBookModal').classList.add('hidden');" class="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-600 cursor-pointer">Cancel</button>
+                            <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">Save Book Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <script>
+                window.pycOpenEditBook = function (id, title, category, desc) {
+                    document.getElementById('pycEditBookId').value = id;
+                    document.getElementById('pycEditBookTitle').value = title || '';
+                    document.getElementById('pycEditBookCategory').value = category || 'Other';
+                    document.getElementById('pycEditBookDesc').value = desc || '';
+                    document.getElementById('pycEditBookModal').classList.remove('hidden');
+                };
+            </script>
+        @endcan
+    @endauth
 
     <script>
         (function () {

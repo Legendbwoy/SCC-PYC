@@ -10,6 +10,75 @@
 ])
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
+            @if(auth()->user()->canAccessEventsAdmin() && auth()->user()->can('notifications.send'))
+                <details class="pyc-card p-6 group">
+                    <summary class="cursor-pointer flex items-center justify-between text-base font-extrabold text-slate-900 list-none">
+                        <span class="inline-flex items-center gap-2">
+                            <x-pyc-icon name="edit" class="h-4 w-4 text-[#1E549F]" />
+                            <span>Edit Event Details</span>
+                        </span>
+                        <span class="text-xs font-bold text-[#1E549F] group-open:hidden">Click to Edit &darr;</span>
+                        <span class="text-xs font-bold text-slate-400 hidden group-open:inline">Hide &uarr;</span>
+                    </summary>
+                    <form method="POST" action="{{ route('events.update', $event) }}" enctype="multipart/form-data" class="mt-4 pt-4 border-t border-slate-100 space-y-4 text-xs">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Event Title *</label>
+                                <input type="text" name="title" value="{{ old('title', $event->title) }}" required class="pyc-input py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Calendar Category</label>
+                                <select name="event_type" class="pyc-input py-2 text-sm bg-white">
+                                    @foreach(['activity' => 'Church Youth Activity', 'celebration' => 'Feast / Celebration', 'liturgy' => 'Liturgical Service / Retreat', 'sacrament' => 'Sacramental Event'] as $tVal => $tLbl)
+                                        <option value="{{ $tVal }}" @selected(old('event_type', $event->event_type ?? 'activity') === $tVal)>{{ $tLbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Venue *</label>
+                                <input type="text" name="venue" value="{{ old('venue', $event->venue) }}" required class="pyc-input py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Starts At *</label>
+                                <input type="datetime-local" name="starts_at" value="{{ old('starts_at', $event->starts_at->timezone('Africa/Accra')->format('Y-m-d\TH:i')) }}" required class="pyc-input py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Ends At (optional)</label>
+                                <input type="datetime-local" name="ends_at" value="{{ old('ends_at', $event->ends_at?->timezone('Africa/Accra')->format('Y-m-d\TH:i')) }}" class="pyc-input py-2 text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Capacity (optional)</label>
+                                <input type="number" name="capacity" min="1" value="{{ old('capacity', $event->capacity) }}" placeholder="Unlimited" class="pyc-input py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Status</label>
+                                <select name="status" class="pyc-input py-2 text-sm bg-white">
+                                    <option value="published" @selected(old('status', $event->status) === 'published')>Published</option>
+                                    <option value="draft" @selected(old('status', $event->status) === 'draft')>Draft</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-700 mb-1">Replace Flyer (optional)</label>
+                                <input type="file" name="banner_image" accept="image/jpeg,image/png,image/webp" class="pyc-input py-1.5 text-xs bg-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Description</label>
+                            <textarea name="description" rows="3" class="pyc-input py-2 text-sm">{{ old('description', $event->description) }}</textarea>
+                        </div>
+                        <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
+                            Save Event Changes
+                        </button>
+                    </form>
+                </details>
+            @endif
+
             <!-- Registrations & Attendance -->
             <div class="pyc-card overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">

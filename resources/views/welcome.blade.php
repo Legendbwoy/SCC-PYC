@@ -501,8 +501,9 @@
             <section id="events" class="lg:col-span-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="text-base font-extrabold text-[#0B2545]">Upcoming Church Events &amp; Calendar</h2>
-                    <a href="{{ auth()->check() ? route('member.events') : route('login') }}" class="text-xs font-bold text-[#1E549F] hover:underline">
-                        View All &rarr;
+                    <a href="{{ auth()->check() ? route('member.events') : route('login') }}" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline">
+                        <x-pyc-icon name="eye" class="h-3.5 w-3.5" />
+                        <span>View All</span>
                     </a>
                 </div>
 
@@ -532,8 +533,9 @@
                             </div>
                             <button type="button"
                                     onclick='pycOpenEventDetail(@json($evPayload))'
-                                    class="text-left text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">
-                                View details &rarr;
+                                    class="inline-flex items-center gap-1 text-left text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                <x-pyc-icon name="eye" class="h-3.5 w-3.5" />
+                                <span>View details</span>
                             </button>
                         </div>
                     @empty
@@ -694,8 +696,9 @@
                         @if(isset($executives) && $executives->count() > 5)
                             <button type="button"
                                     onclick="document.getElementById('pycAllKyeModal').classList.remove('hidden');"
-                                    class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
-                                View All ({{ $executives->count() }}) &rarr;
+                                    class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                <x-pyc-icon name="eye" class="h-3.5 w-3.5" />
+                                <span>View All ({{ $executives->count() }})</span>
                             </button>
                         @endif
                         @auth

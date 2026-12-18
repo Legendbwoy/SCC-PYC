@@ -170,19 +170,24 @@
                                             <option value="active" @selected($managedUser->status === 'active')>Active</option>
                                             <option value="suspended" @selected($managedUser->status === 'suspended')>Suspended</option>
                                         </select>
-                                        <button type="submit" class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
-                                            Save
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
+                                            <x-pyc-icon name="check" class="h-3.5 w-3.5" />
+                                            <span>Save</span>
                                         </button>
                                     </form>
                                     <details class="mt-2">
-                                        <summary class="text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">Reset Password (Offline / Temp)</summary>
+                                        <summary class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                            <x-pyc-icon name="lock" class="h-3 w-3" />
+                                            <span>Reset Password (Offline / Temp)</span>
+                                        </summary>
                                         <form method="POST" action="{{ route('admin.users.reset-password', $managedUser) }}" class="mt-2 flex flex-wrap items-center gap-2">
                                             @csrf
                                             <input type="text" name="new_password" autocomplete="off"
                                                    placeholder="Leave blank to auto-generate"
                                                    class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs w-52">
-                                            <button type="submit" class="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer">
-                                                Set Temp Password
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer">
+                                                <x-pyc-icon name="lock" class="h-3 w-3" />
+                                                <span>Set Temp Password</span>
                                             </button>
                                         </form>
                                     </details>

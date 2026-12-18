@@ -88,6 +88,37 @@ class EventsPortalController extends Controller
             ->with('status', "Created event {$event->reference} ({$event->title}).");
     }
 
+    public function update(Request $request, PycEvent $event): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->canAccessEventsAdmin() && $actor->can(PycPermission::NotificationsSend->value), 403);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'event_type' => ['required', 'in:activity,celebration,liturgy,sacrament'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'venue' => ['required', 'string', 'max:180'],
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
+            'status' => ['required', 'in:published,draft'],
+            'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $this->eventService->updateEvent($event, $validated, $actor);
+
+        if ($request->hasFile('banner_image')) {
+            /** @var UploadedFile $bannerFile */
+            $bannerFile = $request->file('banner_image');
+            $this->mediaService->updateEventBanner($event, $bannerFile, $actor);
+        }
+
+        return redirect()
+            ->route('events.show', $event)
+            ->with('status', "Updated event {$event->reference} ({$event->title}).");
+    }
+
     public function updateBanner(Request $request, PycEvent $event): RedirectResponse
     {
         /** @var User $actor */

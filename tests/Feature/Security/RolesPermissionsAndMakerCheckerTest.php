@@ -56,6 +56,25 @@ class RolesPermissionsAndMakerCheckerTest extends TestCase
         $this->assertFalse($organizer->can(PycPermission::UsersManage->value));
     }
 
+    public function test_logged_in_member_can_enable_two_factor_otp_for_login(): void
+    {
+        $member = User::factory()->create(['status' => 'active']);
+        $member->assignRole(PycRole::Member->value);
+
+        $this->actingAs($member)
+            ->get(route('profile.security'))
+            ->assertOk()
+            ->assertSee('Two-Factor Authentication (Login OTP / Authenticator App)')
+            ->assertSee('Enable Two-Factor Authentication');
+
+        $this->actingAs($member)
+            ->post('/user/two-factor-authentication')
+            ->assertRedirect();
+
+        $member->refresh();
+        $this->assertNotEmpty($member->two_factor_secret);
+    }
+
     public function test_super_administrator_and_auditor_cannot_bypass_financial_controls(): void
     {
         $superAdmin = User::factory()->create();

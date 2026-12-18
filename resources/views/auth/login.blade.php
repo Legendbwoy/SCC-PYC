@@ -16,7 +16,7 @@
                 </svg>
             </div>
             <input id="email" name="email" type="text" value="{{ old('email') }}" required autofocus autocomplete="username"
-                   placeholder="Email, Phone, or Member No. (PYC-...)"
+                   placeholder="Email, Phone, or Member No. (CYC-...)"
                    class="pyc-input pl-10 py-3">
         </div>
 

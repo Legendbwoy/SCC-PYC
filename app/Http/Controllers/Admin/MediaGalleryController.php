@@ -180,20 +180,51 @@ class MediaGalleryController extends Controller
 
         abort_unless(isset(MediaManagementService::BRANDING_SLOTS[$slot]), 404);
 
+        /** @var User $actor */
+        $actor = $request->user();
+        $label = MediaManagementService::BRANDING_SLOTS[$slot]['label'];
+
+        if ($slot === 'hero_image') {
+            $request->validate([
+                'images' => ['nullable', 'required_without:image', 'array', 'min:1', 'max:10'],
+                'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                'image' => ['nullable', 'required_without:images', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            ]);
+
+            /** @var list<UploadedFile> $files */
+            $files = array_values($request->file('images', []));
+            if ($files === [] && $request->hasFile('image')) {
+                /** @var UploadedFile $single */
+                $single = $request->file('image');
+                $files = [$single];
+            }
+
+            $added = $this->mediaService->addHeroSlides($files, $actor);
+
+            return back()->with('status', count($added).' banner slide(s) added to '.$label.'.');
+        }
+
         $request->validate([
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        /** @var User $actor */
-        $actor = $request->user();
         /** @var UploadedFile $file */
         $file = $request->file('image');
 
         $this->mediaService->updateBrandingSlot($slot, $file, $actor);
 
-        $label = MediaManagementService::BRANDING_SLOTS[$slot]['label'];
-
         return back()->with('status', "{$label} updated.");
+    }
+
+    public function removeHeroSlide(Request $request, int $index): RedirectResponse
+    {
+        Gate::authorize('update', SystemSetting::class);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $this->mediaService->removeHeroSlide($index, $actor);
+
+        return back()->with('status', 'Hero banner slide removed.');
     }
 
     public function removeBrandingImage(Request $request, string $slot): RedirectResponse
@@ -209,6 +240,56 @@ class MediaGalleryController extends Controller
         $label = MediaManagementService::BRANDING_SLOTS[$slot]['label'];
 
         return back()->with('status', "{$label} reset to default.");
+    }
+
+    public function download(Request $request, MediaAsset $mediaAsset): \Symfony\Component\HttpFoundation\StreamedResponse|RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->canManageGallery($actor), 403);
+
+        if ($mediaAsset->isExternalVideo()) {
+            return redirect()->away((string) $mediaAsset->external_url);
+        }
+
+        try {
+            return $this->mediaService->streamDownload($mediaAsset);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['gallery' => $e->getMessage()]);
+        }
+    }
+
+    public function downloadBulk(Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse|RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->canManageGallery($actor), 403);
+
+        $validated = $request->validate([
+            'asset_ids' => ['nullable', 'array', 'max:50'],
+            'asset_ids.*' => ['integer'],
+        ]);
+
+        $query = MediaAsset::query()
+            ->with('event')
+            ->whereNull('external_url')
+            ->latest('id');
+
+        if (! empty($validated['asset_ids'])) {
+            $query->whereIn('id', array_map('intval', $validated['asset_ids']));
+        }
+
+        $assets = $query->limit(50)->get();
+
+        try {
+            $zipPath = $this->mediaService->buildBulkZip($assets);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['gallery' => $e->getMessage()]);
+        }
+
+        $zipName = 'scc-cyc-media-'.now()->format('Ymd-His').'.zip';
+
+        return response()->download($zipPath, $zipName)->deleteFileAfterSend(true);
     }
 
     private function canManageGallery(User $user): bool

@@ -17,9 +17,9 @@ class ReferenceGeneratorTest extends TestCase
     {
         $generator = app(ReferenceGenerator::class);
 
-        $this->assertSame('PYC-2026-0001', $generator->next(ReferenceType::Member, 2026));
-        $this->assertSame('PYC-2026-0002', $generator->next(ReferenceType::Member, 2026));
-        $this->assertSame('PYC-2027-0001', $generator->next(ReferenceType::Member, 2027));
+        $this->assertSame('CYC-2026-0001', $generator->next(ReferenceType::Member, 2026));
+        $this->assertSame('CYC-2026-0002', $generator->next(ReferenceType::Member, 2026));
+        $this->assertSame('CYC-2027-0001', $generator->next(ReferenceType::Member, 2027));
 
         $this->assertSame('PYC-PAY-2026-00001', $generator->next(ReferenceType::Payment, 2026));
         $this->assertSame('PYC-RCT-2026-00001', $generator->next(ReferenceType::Receipt, 2026));

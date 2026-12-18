@@ -66,7 +66,7 @@ class MediaAndEventGalleryTest extends TestCase
         // Public homepage renders the featured gallery photo
         $this->get('/')
             ->assertOk()
-            ->assertSee('Parish &amp; Event Media Gallery', false)
+            ->assertSee('Church &amp; Event Media Gallery', false)
             ->assertSee('Retreat Worship');
 
         // Event banner upload & removal
@@ -233,5 +233,112 @@ class MediaAndEventGalleryTest extends TestCase
 
         $this->assertDatabaseMissing('executive_profiles', ['id' => $exec->id]);
         Storage::disk('public')->assertMissing($photoPath);
+    }
+
+    public function test_admin_can_upload_multiple_hero_banner_slides_for_automatic_slider_and_remove_slides(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->withConfirmedTwoFactor()->create(['status' => 'active']);
+        $admin->assignRole(PycRole::SuperAdministrator->value);
+
+        $this->actingAs($admin)
+            ->post(route('admin.media.branding.update', 'hero_image'), [
+                'images' => [
+                    UploadedFile::fake()->image('banner1.jpg', 1200, 700),
+                    UploadedFile::fake()->image('banner2.jpg', 1200, 700),
+                ],
+            ])
+            ->assertRedirect();
+
+        $branding = app(\App\Support\Shared\SystemSettingService::class)->branding();
+        $this->assertCount(2, $branding['hero_slides']);
+        $this->assertCount(2, $branding['hero_slide_urls']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('pycHeroSlider')
+            ->assertSee('pycGoToHeroSlide(1)', false);
+
+        // Remove first slide cleanly
+        $this->actingAs($admin)
+            ->delete(route('admin.media.branding.hero-slide.destroy', 0))
+            ->assertRedirect();
+
+        $brandingAfter = app(\App\Support\Shared\SystemSettingService::class)->branding();
+        $this->assertCount(1, $brandingAfter['hero_slides']);
+    }
+
+    public function test_public_and_admin_gallery_support_single_and_bulk_zip_downloads_for_photos_and_videos(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->withConfirmedTwoFactor()->create(['status' => 'active']);
+        $admin->assignRole(PycRole::SuperAdministrator->value);
+
+        Storage::disk('public')->put('gallery/photo-one.jpg', 'fake-jpg-bytes');
+        Storage::disk('public')->put('gallery/clip-one.mp4', 'fake-mp4-bytes');
+        Storage::disk('public')->put('gallery/internal-only.jpg', 'secret-bytes');
+
+        $publicPhoto = MediaAsset::query()->create([
+            'collection' => 'parish_gallery',
+            'title' => 'Youth Choir',
+            'disk' => 'public',
+            'file_path' => 'gallery/photo-one.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 14,
+            'is_public' => true,
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $publicVideo = MediaAsset::query()->create([
+            'collection' => 'parish_gallery',
+            'title' => 'Procession Clip',
+            'disk' => 'public',
+            'file_path' => 'gallery/clip-one.mp4',
+            'mime_type' => 'video/mp4',
+            'file_size' => 14,
+            'is_public' => true,
+            'uploaded_by' => $admin->id,
+        ]);
+
+        $privatePhoto = MediaAsset::query()->create([
+            'collection' => 'parish_gallery',
+            'title' => 'Internal Draft',
+            'disk' => 'public',
+            'file_path' => 'gallery/internal-only.jpg',
+            'mime_type' => 'image/jpeg',
+            'file_size' => 12,
+            'is_public' => false,
+            'uploaded_by' => $admin->id,
+        ]);
+
+        // Public single download works for public photo & video, blocks internal photo
+        $this->get(route('gallery.download', $publicPhoto))
+            ->assertOk()
+            ->assertHeader('content-disposition', 'attachment; filename=youth-choir-'.$publicPhoto->id.'.jpg');
+
+        $this->get(route('gallery.download', $publicVideo))
+            ->assertOk()
+            ->assertHeader('content-disposition', 'attachment; filename=procession-clip-'.$publicVideo->id.'.mp4');
+
+        $this->get(route('gallery.download', $privatePhoto))->assertNotFound();
+
+        // Public bulk ZIP download succeeds
+        $bulkRes = $this->post(route('gallery.download-bulk'), [
+            'asset_ids' => [$publicPhoto->id, $publicVideo->id],
+        ])->assertOk();
+        $this->assertStringContainsString('.zip', (string) $bulkRes->headers->get('content-disposition'));
+
+        // Admin can download internal photo & bulk ZIP
+        $this->actingAs($admin)
+            ->get(route('admin.media.download', $privatePhoto))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->post(route('admin.media.download-bulk'), [
+                'asset_ids' => [$publicPhoto->id, $privatePhoto->id],
+            ])
+            ->assertOk();
     }
 }

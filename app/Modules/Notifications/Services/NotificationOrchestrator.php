@@ -362,7 +362,7 @@ class NotificationOrchestrator
      *
      * @return array{total: int, succeeded: int, failed: int}
      */
-    public function retryAllFailed(?string $channel, User $actor): array
+    public function retryAllFailed(?string $channel, User $actor, ?string $search = null): array
     {
         $retryableStatuses = [
             DeliveryStatus::Failed->value,
@@ -375,9 +375,30 @@ class NotificationOrchestrator
             ? [$channel]
             : ['sms', 'email'];
 
-        $deliveries = NotificationDelivery::query()
+        $query = NotificationDelivery::query()
             ->whereIn('channel', $channels)
-            ->whereIn('status', $retryableStatuses)
+            ->whereIn('status', $retryableStatuses);
+
+        $search = trim((string) $search);
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $numericId = ctype_digit(ltrim($search, '#')) ? (int) ltrim($search, '#') : null;
+
+            $query->where(static function ($q) use ($like, $numericId): void {
+                $q->where('recipient_name', 'like', $like)
+                    ->orWhere('recipient_address', 'like', $like)
+                    ->orWhereHas('log', static function ($lq) use ($like): void {
+                        $lq->where('template_code', 'like', $like)
+                            ->orWhere('event_name', 'like', $like);
+                    });
+
+                if ($numericId !== null && $numericId > 0) {
+                    $q->orWhere('id', $numericId);
+                }
+            });
+        }
+
+        $deliveries = $query
             ->orderBy('id')
             ->limit(200)
             ->get();

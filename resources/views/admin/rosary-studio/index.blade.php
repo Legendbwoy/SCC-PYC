@@ -544,6 +544,41 @@
                     @csrf
                     @method('PUT')
                     <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Rosary Leader Voice</label>
+                        <select name="default_leader_voice" class="pyc-input py-2 text-xs bg-white">
+                            @foreach([
+                                '' => 'Auto-Select Best Available Voice',
+                                'church:leader' => 'Church Leader Voice (Recorded)',
+                                'neural:andrew' => 'Natural Voice — Andrew (Male)',
+                                'neural:aria' => 'Natural Voice — Aria (Female)',
+                                'neural:christopher' => 'Natural Voice — Christopher (Male)',
+                                'neural:jenny' => 'Natural Voice — Jenny (Female)',
+                                'studio:onyx' => 'Studio HD — Fr. Thomas / Onyx (Male)',
+                                'studio:nova' => 'Studio HD — Sr. Clara / Nova (Female)',
+                                'studio:echo' => 'Studio HD — Daniel / Echo (Male)',
+                                'studio:shimmer' => 'Studio HD — Mary / Shimmer (Female)',
+                            ] as $vKey => $vLabel)
+                                <option value="{{ $vKey }}" @selected(($defaultLeaderVoice ?? '') === $vKey)>{{ $vLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Response Voice (2nd Half)</label>
+                        <select name="default_response_voice" class="pyc-input py-2 text-xs bg-white">
+                            @foreach([
+                                'chorus:congregation' => 'Choir / Congregation Chorus (3-Voice Unison)',
+                                'church:response' => 'Church Choir / Congregation (Recorded)',
+                                'solo' => 'Same as Leader (Solo)',
+                                'neural:aria' => 'Natural Voice — Aria (Female)',
+                                'neural:andrew' => 'Natural Voice — Andrew (Male)',
+                                'studio:alloy' => 'Studio HD — Congregation Blend (Alloy)',
+                                'studio:shimmer' => 'Studio HD — Mary / Shimmer (Female)',
+                            ] as $vKey => $vLabel)
+                                <option value="{{ $vKey }}" @selected(($defaultResponseVoice ?? 'chorus:congregation') === $vKey)>{{ $vLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Synthesis API Key</label>
                         <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
                                placeholder="{{ $hasRosaryOpenAiKey ? '•••••••••••••••• (leave blank to keep)' : 'sk-...' }}"

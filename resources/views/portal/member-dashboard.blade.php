@@ -48,6 +48,23 @@
         </div>
     @endslot
 
+    @if(! $user->hasConfirmedTwoFactorAuthentication())
+        <div class="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="h-8 w-8 rounded-xl bg-[#0F2D59] text-[#F5C542] flex items-center justify-center shrink-0">
+                    <x-pyc-icon name="lock" class="h-4 w-4" />
+                </span>
+                <div class="text-xs">
+                    <p class="font-extrabold text-[#0F2D59]">Secure Your Account with Login OTP (2FA)</p>
+                    <p class="text-slate-600">Enable Two-Factor Authentication to require a 6-digit authenticator OTP when signing in.</p>
+                </div>
+            </div>
+            <a href="{{ route('profile.security') }}" class="btn-pyc-primary py-2 px-4 text-xs shrink-0">
+                Enable 2FA / OTP
+            </a>
+        </div>
+    @endif
+
     <!-- Top Row: Digital Membership Card + Itemized Dues Statement & Paystack Checkout -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Digital Membership Card (Matching Reference Mockup) -->

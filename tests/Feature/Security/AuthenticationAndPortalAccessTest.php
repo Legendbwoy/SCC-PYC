@@ -151,6 +151,6 @@ class AuthenticationAndPortalAccessTest extends TestCase
         ])->assertRedirect('/dashboard');
 
         $this->assertAuthenticated();
-        $this->assertDatabaseCount('users', 7);
+        $this->assertDatabaseCount('users', 8);
     }
 }

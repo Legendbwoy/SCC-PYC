@@ -47,7 +47,7 @@
 
     <!-- Centered Auth Card -->
     <div class="relative z-10 sm:mx-auto sm:w-full sm:max-w-[420px]">
-        <div class="bg-white/95 backdrop-blur-md py-9 px-6 shadow-[0_20px_50px_-15px_rgba(15,45,89,0.18)] ring-1 ring-white/80 rounded-3xl sm:px-9">
+        <div class="bg-white/95 backdrop-blur-md py-9 px-6 shadow-[0_20px_50px_-15px_rgba(15,45,89,0.18)] ring-1 ring-white/80 border-t-4 border-[#E5B83B] rounded-3xl sm:px-9">
             <!-- CYC Crest Header -->
             <div class="text-center mb-6">
                 <a href="{{ route('home') }}" class="inline-block focus:outline-none">

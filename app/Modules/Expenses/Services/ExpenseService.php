@@ -91,7 +91,7 @@ class ExpenseService implements ExpenseApprovalServiceInterface
             throw new AuthorizationException('You are not authorized to submit expenses for approval.');
         }
 
-        $submitted = DB::transaction(function () use ($expense, $actor): Expense {
+        return DB::transaction(function () use ($expense, $actor): Expense {
             $locked = Expense::query()->lockForUpdate()->findOrFail($expense->id);
             if ($locked->status !== 'draft') {
                 throw new InvalidArgumentException("Only draft expenses can be submitted (current status: {$locked->status}).");
@@ -259,7 +259,7 @@ class ExpenseService implements ExpenseApprovalServiceInterface
             throw new AuthorizationException('You are not authorized to disburse and post expenses.');
         }
 
-        $submitted = DB::transaction(function () use ($expense, $actor): Expense {
+        return DB::transaction(function () use ($expense, $actor): Expense {
             $locked = Expense::query()->with('category.account')->lockForUpdate()->findOrFail($expense->id);
 
             if ($locked->status === 'paid' && $locked->journal_entry_id !== null) {

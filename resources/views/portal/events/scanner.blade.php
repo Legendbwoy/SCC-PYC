@@ -52,7 +52,7 @@
                                    required
                                    autofocus
                                    autocomplete="off"
-                                   placeholder="PASS-1-12-ABCD1234 or SCC-PYC-0001"
+                                   placeholder="PASS-1-12-ABCD1234 or CYC-2026-0001"
                                    class="pyc-input py-2.5 text-xs flex-1 font-mono">
                             <button type="submit" id="pycScannerSubmitBtn" class="btn-pyc-primary py-2.5 px-4 text-xs shrink-0">
                                 Log Check-In

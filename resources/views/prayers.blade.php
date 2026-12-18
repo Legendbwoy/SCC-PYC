@@ -226,7 +226,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-[11px]">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
                             <div>
                                 <label class="block font-bold text-slate-500 mb-0.5">Audio Language</label>
                                 <select id="pycAudioLang" onchange="pycSaveRosaryState()" class="pyc-input py-1.5 text-xs bg-white">
@@ -234,19 +234,6 @@
                                     <option value="la">Latin (Latina)</option>
                                     <option value="both">English &amp; Latin</option>
                                 </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-500 mb-0.5">Leader Voice</label>
-                                <select id="pycVoiceLeader" onchange="pycSaveRosaryState()" class="pyc-input py-1.5 text-xs bg-white">
-                                    <option value="">Default System Voice</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-500 mb-0.5">Response Voice (2nd Half)</label>
-                                <select id="pycVoiceResponse" onchange="pycUpdateVoiceHint(); pycSaveRosaryState();" class="pyc-input py-1.5 text-xs bg-white">
-                                    <option value="solo">Same as Leader (Solo)</option>
-                                </select>
-                                <p id="pycVoiceEngineHint" class="text-[10px] text-slate-500 mt-0.5 leading-tight"></p>
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-500 mb-0.5">Prayer Pace</label>
@@ -258,6 +245,21 @@
                                 </select>
                             </div>
                         </div>
+
+                        <!-- Voice selection is admin-configured in Rosary & Voice Studio -->
+                        <div class="hidden" aria-hidden="true">
+                            <select id="pycVoiceLeader"><option value="">Default System Voice</option></select>
+                            <select id="pycVoiceResponse"><option value="solo">Same as Leader (Solo)</option></select>
+                            <p id="pycVoiceEngineHint"></p>
+                        </div>
+
+                        @if(auth()->check() && auth()->user()->can('settings.manage'))
+                            <div class="flex justify-end">
+                                <a href="{{ route('admin.rosary-studio.index') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">
+                                    Configure Rosary Voices in Studio &rarr;
+                                </a>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Mystery Meditation Strip (shown during decades) -->
@@ -908,6 +910,16 @@
                     parishVoices = Array.isArray(data.parishVoices) ? data.parishVoices : [];
                     parishRecordings = data.parishRecordings || {};
                     populateVoices();
+
+                    const lEl = document.getElementById('pycVoiceLeader');
+                    const rEl = document.getElementById('pycVoiceResponse');
+                    if (data.defaultLeaderVoice && lEl && [...lEl.options].some(o => o.value === data.defaultLeaderVoice)) {
+                        lEl.value = data.defaultLeaderVoice;
+                    }
+                    if (data.defaultResponseVoice && rEl && [...rEl.options].some(o => o.value === data.defaultResponseVoice)) {
+                        rEl.value = data.defaultResponseVoice;
+                    }
+                    pycUpdateVoiceHint();
                 } catch (_) {}
             }
 
@@ -1359,17 +1371,7 @@
                     if (typeof s.decadeChime === 'boolean') document.getElementById('pycDecadeChime').checked = s.decadeChime;
                     if (s.bgBellsVol) document.getElementById('pycBgBellsVol').value = s.bgBellsVol;
                     if (typeof s.bgBells === 'boolean') document.getElementById('pycBgBells').checked = s.bgBells;
-                    setTimeout(() => {
-                        const lEl = document.getElementById('pycVoiceLeader');
-                        const rEl = document.getElementById('pycVoiceResponse');
-                        if (s.leaderVoice && lEl && [...lEl.options].some(o => o.value === s.leaderVoice)) {
-                            lEl.value = s.leaderVoice;
-                        }
-                        if (s.responseVoice && rEl && [...rEl.options].some(o => o.value === s.responseVoice)) {
-                            rEl.value = s.responseVoice;
-                        }
-                        pycUpdateVoiceHint();
-                    }, 250);
+                    pycUpdateVoiceHint();
 
                     if (beadIndex > 0) {
                         const banner = document.getElementById('pycRosaryResumeBanner');

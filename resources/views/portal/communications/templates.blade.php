@@ -30,6 +30,7 @@
                             <option value="finance">finance</option>
                             <option value="events">events</option>
                             <option value="security">security</option>
+                            <option value="announcements">announcements</option>
                             <option value="general">general</option>
                         </select>
                     </div>
@@ -196,6 +197,7 @@
                                 <option value="finance">finance</option>
                                 <option value="events">events</option>
                                 <option value="security">security</option>
+                                <option value="announcements">announcements</option>
                                 <option value="general">general</option>
                             </select>
                         </div>

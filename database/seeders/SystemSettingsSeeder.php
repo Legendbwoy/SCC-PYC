@@ -20,7 +20,7 @@ class SystemSettingsSeeder extends Seeder
             ],
             'organization.short_name' => [
                 'group' => 'organization',
-                'value' => config('pyc.organization.short_name', 'SCC-PYC'),
+                'value' => config('pyc.organization.short_name', 'SCC-CYC'),
                 'description' => 'Organization short code',
                 'public' => true,
             ],

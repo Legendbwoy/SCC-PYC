@@ -21,6 +21,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
@@ -124,9 +125,18 @@ class CommunicationsController extends Controller
         $code = $template->code;
         $channel = $template->channel;
 
-        $template->update(['current_version_id' => null]);
-        $template->versions()->delete();
-        $template->delete();
+        DB::transaction(function () use ($template): void {
+            $versionIds = $template->versions()->pluck('id');
+            if ($versionIds->isNotEmpty()) {
+                NotificationDelivery::query()
+                    ->whereIn('notification_template_version_id', $versionIds)
+                    ->update(['notification_template_version_id' => null]);
+            }
+
+            $template->update(['current_version_id' => null]);
+            $template->versions()->delete();
+            $template->delete();
+        });
 
         $this->auditLogger->log(
             event: 'notifications.template_deleted',
@@ -149,7 +159,7 @@ class CommunicationsController extends Controller
         $validated = $request->validate([
             'code' => $existing ? ['nullable', 'string', 'max:80'] : ['required', 'string', 'max:80', 'regex:/^[a-z0-9_]+$/'],
             'name' => ['required', 'string', 'max:150'],
-            'category' => ['required', 'string', Rule::in(['membership', 'events', 'finance', 'security', 'general'])],
+            'category' => ['required', 'string', Rule::in(['membership', 'events', 'finance', 'security', 'announcements', 'general'])],
             'channel' => $existing ? ['nullable', 'string', Rule::in(['sms', 'email', 'in_app'])] : ['required', 'string', Rule::in(['sms', 'email', 'in_app'])],
             'subject' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:10000'],
@@ -170,11 +180,11 @@ class CommunicationsController extends Controller
             category: $validated['category'],
             channel: $existing ? $existing->channel : (string) $validated['channel'],
             body: $validated['body'],
-            subject: $validated['subject'] ?: null,
+            subject: ! empty($validated['subject']) ? (string) $validated['subject'] : null,
             requiredVariables: $vars,
             isTransactional: $request->boolean('is_transactional', true),
             isActive: $request->boolean('is_active', true),
-            changeNotes: $validated['change_notes'] ?: null,
+            changeNotes: ! empty($validated['change_notes']) ? (string) $validated['change_notes'] : null,
             actor: $actor,
         );
     }
@@ -462,10 +472,12 @@ class CommunicationsController extends Controller
 
         $validated = $request->validate([
             'channel' => ['nullable', 'string', Rule::in(['sms', 'email'])],
+            'q' => ['nullable', 'string', 'max:120'],
         ]);
 
         $channel = $validated['channel'] ?? null;
-        $summary = $this->orchestrator->retryAllFailed($channel, $actor);
+        $search = $validated['q'] ?? null;
+        $summary = $this->orchestrator->retryAllFailed($channel, $actor, $search);
 
         if ($summary['total'] === 0) {
             return back()->with('status', 'No failed or pending SMS/Email deliveries found to retry.');

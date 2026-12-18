@@ -150,6 +150,8 @@ Route::get('/api/liturgical-calendar', static function (Request $request, Liturg
 })->name('liturgical-calendar.month');
 
 Route::get('/gallery', PublicGalleryController::class)->name('gallery');
+Route::get('/gallery/download/{mediaAsset}', [PublicGalleryController::class, 'download'])->name('gallery.download');
+Route::post('/gallery/download-bulk', [PublicGalleryController::class, 'downloadBulk'])->name('gallery.download-bulk');
 Route::get('/readings', PublicReadingsController::class)->name('readings');
 Route::get('/books', [PublicBooksController::class, 'index'])->name('books');
 Route::get('/api/books/bible', [PublicBooksController::class, 'bibleChapter'])->name('books.bible');
@@ -423,10 +425,13 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::delete('/books', [PublicBooksController::class, 'destroyBook'])->name('books.destroy');
 
             Route::get('/media', [MediaGalleryController::class, 'index'])->name('media.index');
+            Route::get('/media/download/{mediaAsset}', [MediaGalleryController::class, 'download'])->name('media.download');
+            Route::post('/media/download-bulk', [MediaGalleryController::class, 'downloadBulk'])->name('media.download-bulk');
             Route::post('/media/gallery', [MediaGalleryController::class, 'storeGallery'])->name('media.gallery.store');
             Route::patch('/media/gallery/{mediaAsset}', [MediaGalleryController::class, 'updateGallery'])->name('media.gallery.update');
             Route::delete('/media/gallery/{mediaAsset}', [MediaGalleryController::class, 'destroyGallery'])->name('media.gallery.destroy');
             Route::post('/media/branding/{slot}', [MediaGalleryController::class, 'updateBrandingImage'])->name('media.branding.update');
+            Route::delete('/media/branding/hero_image/slide/{index}', [MediaGalleryController::class, 'removeHeroSlide'])->name('media.branding.hero-slide.destroy');
             Route::delete('/media/branding/{slot}', [MediaGalleryController::class, 'removeBrandingImage'])->name('media.branding.destroy');
 
             Route::get('/executives', [ExecutiveProfileController::class, 'index'])->name('executives.index');

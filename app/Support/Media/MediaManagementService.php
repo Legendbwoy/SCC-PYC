@@ -294,9 +294,225 @@ class MediaManagementService
             actor: $actor,
         );
 
+        if ($slot === 'hero_image') {
+            $slidesRaw = (string) $this->settingService->get('branding.hero_slides', '');
+            $slides = $slidesRaw !== '' ? json_decode($slidesRaw, true) : [];
+            if (is_array($slides)) {
+                foreach ($slides as $slidePath) {
+                    if (is_string($slidePath) && $slidePath !== '' && $slidePath !== $oldPath) {
+                        $this->deleteStoredFile($slidePath);
+                    }
+                }
+            }
+            $this->settingService->set(
+                key: 'branding.hero_slides',
+                value: '[]',
+                group: 'branding',
+                type: 'json',
+                description: 'Homepage Hero Banner Slides',
+                isPublic: true,
+                actor: $actor,
+            );
+        }
+
         if ($oldPath !== '') {
             $this->deleteStoredFile($oldPath);
         }
+    }
+
+    /**
+     * @param  list<UploadedFile>  $files
+     * @return list<string>
+     */
+    public function addHeroSlides(array $files, User $actor): array
+    {
+        $meta = self::BRANDING_SLOTS['hero_image'];
+        $slidesRaw = (string) $this->settingService->get('branding.hero_slides', '');
+        $decoded = $slidesRaw !== '' ? json_decode($slidesRaw, true) : [];
+        $slides = is_array($decoded)
+            ? array_values(array_filter(array_map('strval', $decoded), static fn (string $p): bool => $p !== ''))
+            : [];
+
+        $legacyPath = (string) $this->settingService->get($meta['setting_key'], '');
+        if ($slides === [] && $legacyPath !== '') {
+            $slides[] = $legacyPath;
+        }
+
+        $added = [];
+        foreach ($files as $file) {
+            $stored = $this->storeVerifiedImage($file, $meta['directory']);
+            if ($stored !== null) {
+                $slides[] = $stored;
+                $added[] = $stored;
+            }
+        }
+
+        if ($added === []) {
+            throw new InvalidArgumentException('Unable to store hero banner images.');
+        }
+
+        $this->settingService->set(
+            key: 'branding.hero_slides',
+            value: json_encode($slides, JSON_THROW_ON_ERROR),
+            group: 'branding',
+            type: 'json',
+            description: 'Homepage Hero Banner Slides',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        $this->settingService->set(
+            key: $meta['setting_key'],
+            value: $slides[0] ?? '',
+            group: 'branding',
+            type: 'string',
+            description: $meta['label'],
+            isPublic: true,
+            actor: $actor,
+        );
+
+        return $added;
+    }
+
+    public function removeHeroSlide(int $index, User $actor): void
+    {
+        $meta = self::BRANDING_SLOTS['hero_image'];
+        $slidesRaw = (string) $this->settingService->get('branding.hero_slides', '');
+        $decoded = $slidesRaw !== '' ? json_decode($slidesRaw, true) : [];
+        $slides = is_array($decoded)
+            ? array_values(array_filter(array_map('strval', $decoded), static fn (string $p): bool => $p !== ''))
+            : [];
+
+        $legacyPath = (string) $this->settingService->get($meta['setting_key'], '');
+        if ($slides === [] && $legacyPath !== '') {
+            $slides[] = $legacyPath;
+        }
+
+        if (! isset($slides[$index])) {
+            return;
+        }
+
+        $removedPath = $slides[$index];
+        array_splice($slides, $index, 1);
+
+        $this->settingService->set(
+            key: 'branding.hero_slides',
+            value: json_encode(array_values($slides), JSON_THROW_ON_ERROR),
+            group: 'branding',
+            type: 'json',
+            description: 'Homepage Hero Banner Slides',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        $this->settingService->set(
+            key: $meta['setting_key'],
+            value: $slides[0] ?? '',
+            group: 'branding',
+            type: 'string',
+            description: $meta['label'],
+            isPublic: true,
+            actor: $actor,
+        );
+
+        if ($removedPath !== '') {
+            $this->deleteStoredFile($removedPath);
+        }
+    }
+
+    public function downloadFilename(MediaAsset $asset): string
+    {
+        $ext = strtolower(pathinfo((string) $asset->file_path, PATHINFO_EXTENSION) ?: 'bin');
+        $base = \Illuminate\Support\Str::slug($asset->title ?: ($asset->event?->title ?: 'cyc-media')) ?: 'cyc-media';
+
+        return "{$base}-{$asset->id}.{$ext}";
+    }
+
+    public function streamDownload(MediaAsset $asset): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        if ($asset->isExternalVideo() || empty($asset->file_path)) {
+            throw new InvalidArgumentException('This external video link cannot be downloaded directly.');
+        }
+
+        $disk = PublicStorage::disk();
+        $path = (string) $asset->file_path;
+        if (! $disk->exists($path)) {
+            throw new InvalidArgumentException('Media file could not be found in storage.');
+        }
+
+        $filename = $this->downloadFilename($asset);
+        $mime = $asset->mime_type ?: 'application/octet-stream';
+
+        return response()->streamDownload(function () use ($disk, $path): void {
+            $stream = $disk->readStream($path);
+            if (is_resource($stream)) {
+                fpassthru($stream);
+                fclose($stream);
+            } else {
+                echo $disk->get($path);
+            }
+        }, $filename, [
+            'Content-Type' => $mime,
+        ]);
+    }
+
+    /**
+     * @param  iterable<int, MediaAsset>  $assets
+     */
+    public function buildBulkZip(iterable $assets): string
+    {
+        $disk = PublicStorage::disk();
+        $tmpDir = storage_path('app/private/tmp');
+        if (! is_dir($tmpDir)) {
+            mkdir($tmpDir, 0755, true);
+        }
+
+        $zipPath = $tmpDir.'/cyc-gallery-'.\Illuminate\Support\Str::random(12).'.zip';
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            throw new InvalidArgumentException('Unable to create ZIP archive for download.');
+        }
+
+        $added = 0;
+        $usedNames = [];
+
+        foreach ($assets as $asset) {
+            if ($added >= 50) {
+                break;
+            }
+            if ($asset->isExternalVideo() || empty($asset->file_path)) {
+                continue;
+            }
+
+            $path = (string) $asset->file_path;
+            if (! $disk->exists($path)) {
+                continue;
+            }
+
+            $name = $this->downloadFilename($asset);
+            if (isset($usedNames[$name])) {
+                $ext = pathinfo($name, PATHINFO_EXTENSION);
+                $stem = pathinfo($name, PATHINFO_FILENAME);
+                $name = "{$stem}-".(++$usedNames[$name]).".{$ext}";
+            } else {
+                $usedNames[$name] = 1;
+            }
+
+            $contents = $disk->get($path);
+            if ($contents !== null && $contents !== false) {
+                $zip->addFromString($name, $contents);
+                $added++;
+            }
+        }
+
+        $zip->close();
+
+        if ($added === 0) {
+            @unlink($zipPath);
+            throw new InvalidArgumentException('No downloadable photo or video files were found.');
+        }
+
+        return $zipPath;
     }
 
     public function updateUserAvatar(User $targetUser, UploadedFile $file, User $actor): User

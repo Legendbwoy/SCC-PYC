@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Modules\Events\Models\PycEvent;
+use App\Support\Media\MediaManagementService;
 use App\Support\Media\Models\MediaAsset;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PublicGalleryController extends Controller
 {
@@ -60,5 +64,53 @@ class PublicGalleryController extends Controller
                 'event_id' => $eventFilter,
             ],
         ]);
+    }
+
+    public function download(MediaAsset $mediaAsset, MediaManagementService $mediaService): StreamedResponse|RedirectResponse
+    {
+        abort_unless($mediaAsset->is_public, 404);
+
+        if ($mediaAsset->isExternalVideo()) {
+            return redirect()->away((string) $mediaAsset->external_url);
+        }
+
+        try {
+            return $mediaService->streamDownload($mediaAsset);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['gallery' => $e->getMessage()]);
+        }
+    }
+
+    public function downloadBulk(Request $request, MediaManagementService $mediaService): BinaryFileResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'asset_ids' => ['nullable', 'array', 'max:50'],
+            'asset_ids.*' => ['integer'],
+            'event_id' => ['nullable', 'integer'],
+        ]);
+
+        $query = MediaAsset::query()
+            ->with('event')
+            ->where('is_public', true)
+            ->whereNull('external_url')
+            ->latest('id');
+
+        if (! empty($validated['asset_ids'])) {
+            $query->whereIn('id', array_map('intval', $validated['asset_ids']));
+        } elseif (! empty($validated['event_id'])) {
+            $query->where('event_id', (int) $validated['event_id']);
+        }
+
+        $assets = $query->limit(50)->get();
+
+        try {
+            $zipPath = $mediaService->buildBulkZip($assets);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['gallery' => $e->getMessage()]);
+        }
+
+        $zipName = 'scc-cyc-gallery-'.now()->format('Ymd-His').'.zip';
+
+        return response()->download($zipPath, $zipName)->deleteFileAfterSend(true);
     }
 }

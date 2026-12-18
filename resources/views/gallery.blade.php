@@ -76,6 +76,7 @@
                     'embedUrl' => $asset->embedUrl(),
                     'thumb' => $asset->thumbnailUrl(),
                     'isVideo' => $asset->isVideo(),
+                    'downloadUrl' => $asset->isExternalVideo() ? null : route('gallery.download', $asset),
                     'title' => $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship'),
                     'caption' => $asset->caption ?? '',
                 ])->values();
@@ -98,6 +99,7 @@
                                 'embedUrl' => $item->embedUrl(),
                                 'thumb' => $item->thumbnailUrl(),
                                 'isVideo' => $item->isVideo(),
+                                'downloadUrl' => $item->isExternalVideo() ? null : route('gallery.download', $item),
                                 'title' => $albumName,
                                 'caption' => $item->caption ?? '',
                             ])->values();
@@ -121,9 +123,51 @@
                 </div>
             </div>
 
+            <!-- Bulk Download Toolbar -->
+            <div class="pyc-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="pycGallerySelectAll" onchange="pycToggleSelectAllPublic(this.checked)" class="rounded border-slate-300 text-[#0F2D59]">
+                        <span>Select All</span>
+                    </label>
+                    <span id="pycPublicSelectedCount" class="text-slate-500">0 selected</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <form id="pycPublicBulkForm" method="POST" action="{{ route('gallery.download-bulk') }}" data-no-loader>
+                        @csrf
+                        <div id="pycPublicBulkInputs"></div>
+                        <button type="submit"
+                                id="pycPublicBulkBtn"
+                                disabled
+                                class="btn-pyc-outline py-1.5 px-3.5 text-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                            <x-pyc-icon name="download" />
+                            <span>Download Selected (ZIP)</span>
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ route('gallery.download-bulk') }}" data-no-loader>
+                        @csrf
+                        @if(ctype_digit((string) ($filters['event_id'] ?? '')))
+                            <input type="hidden" name="event_id" value="{{ $filters['event_id'] }}">
+                        @endif
+                        <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">
+                            <x-pyc-icon name="download" />
+                            <span>Download All (ZIP)</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 @foreach($assets as $idx => $asset)
-                    <div class="pyc-card-interactive overflow-hidden flex flex-col justify-between">
+                    <div class="pyc-card-interactive overflow-hidden flex flex-col justify-between relative">
+                        @if(! $asset->isExternalVideo())
+                            <label class="absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center h-6 w-6 rounded-md bg-white/90 shadow cursor-pointer" title="Select for bulk download">
+                                <input type="checkbox"
+                                       value="{{ $asset->id }}"
+                                       onchange="pycSyncPublicSelection()"
+                                       class="pyc-public-media-cb rounded border-slate-300 text-[#0F2D59]">
+                            </label>
+                        @endif
                         <button type="button"
                                 onclick="pycOpenAlbumSlides(@js($gallerySlides), {{ $idx }})"
                                 class="relative block w-full aspect-[4/3] bg-slate-900 overflow-hidden group cursor-pointer text-left">
@@ -162,12 +206,23 @@
                             </div>
                         </button>
 
-                        <div class="p-4 space-y-1">
-                            <h2 class="text-sm font-extrabold text-slate-900 truncate">
-                                {{ $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship') }}
-                            </h2>
-                            @if($asset->caption)
-                                <p class="text-xs text-slate-500 line-clamp-2">{{ $asset->caption }}</p>
+                        <div class="p-4 flex items-start justify-between gap-2">
+                            <div class="min-w-0 space-y-1">
+                                <h2 class="text-sm font-extrabold text-slate-900 truncate">
+                                    {{ $asset->title ?: ($asset->event?->title ?: 'Church Youth Fellowship') }}
+                                </h2>
+                                @if($asset->caption)
+                                    <p class="text-xs text-slate-500 line-clamp-2">{{ $asset->caption }}</p>
+                                @endif
+                            </div>
+                            @if(! $asset->isExternalVideo())
+                                <a href="{{ route('gallery.download', $asset) }}"
+                                   data-no-loader
+                                   title="Download {{ $asset->isVideo() ? 'Video' : 'Photo' }}"
+                                   aria-label="Download {{ $asset->isVideo() ? 'Video' : 'Photo' }}"
+                                   class="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-sky-50 border border-sky-200 text-[#0F2D59] hover:bg-sky-100 shrink-0 transition">
+                                    <x-pyc-icon name="download" class="h-4 w-4" />
+                                </a>
                             @endif
                         </div>
                     </div>
@@ -207,7 +262,16 @@
                         <h3 id="pycPubTitle" class="text-sm font-extrabold text-slate-900 truncate"></h3>
                         <p id="pycPubCaption" class="text-xs text-slate-500 truncate"></p>
                     </div>
-                    <button type="button" onclick="pycClosePublicGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs shrink-0">Close</button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a id="pycPubDownloadBtn"
+                           href="#"
+                           data-no-loader
+                           class="hidden btn-pyc-outline py-1.5 px-3.5 text-xs">
+                            <x-pyc-icon name="download" />
+                            <span>Download</span>
+                        </a>
+                        <button type="button" onclick="pycClosePublicGallery();" class="btn-pyc-primary py-1.5 px-4 text-xs">Close</button>
+                    </div>
                 </div>
                 <div id="pycPubThumbs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
             </div>
@@ -227,6 +291,17 @@
             document.getElementById('pycPubTitle').textContent = slide.title || 'CYC Album';
             document.getElementById('pycPubCaption').textContent = slide.caption || '';
             document.getElementById('pycPubCounter').textContent = `Slide ${pycSlideIdx + 1} of ${pycSlides.length}`;
+
+            const dlBtn = document.getElementById('pycPubDownloadBtn');
+            if (dlBtn) {
+                if (slide.downloadUrl) {
+                    dlBtn.href = slide.downloadUrl;
+                    dlBtn.classList.remove('hidden');
+                } else {
+                    dlBtn.href = '#';
+                    dlBtn.classList.add('hidden');
+                }
+            }
 
             img.classList.add('hidden'); img.src = '';
             vid.pause(); vid.classList.add('hidden'); vid.src = '';
@@ -250,6 +325,24 @@
                     ${s.thumb ? `<img src="${s.thumb}" class="h-full w-full object-cover" alt="">` : `<span class="text-[9px] font-bold text-white flex items-center justify-center h-full">VID</span>`}
                 </button>
             `).join('');
+        }
+
+        function pycSyncPublicSelection() {
+            const cbs = Array.from(document.querySelectorAll('.pyc-public-media-cb'));
+            const selected = cbs.filter(cb => cb.checked).map(cb => cb.value);
+            const countEl = document.getElementById('pycPublicSelectedCount');
+            const btn = document.getElementById('pycPublicBulkBtn');
+            const inputs = document.getElementById('pycPublicBulkInputs');
+            if (countEl) countEl.textContent = `${selected.length} selected`;
+            if (btn) btn.disabled = selected.length === 0;
+            if (inputs) {
+                inputs.innerHTML = selected.map(id => `<input type="hidden" name="asset_ids[]" value="${id}">`).join('');
+            }
+        }
+
+        function pycToggleSelectAllPublic(checked) {
+            document.querySelectorAll('.pyc-public-media-cb').forEach(cb => { cb.checked = checked; });
+            pycSyncPublicSelection();
         }
 
         function pycOpenAlbumSlides(slides, startIdx) {

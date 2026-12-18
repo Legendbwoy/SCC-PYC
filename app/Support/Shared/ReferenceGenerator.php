@@ -26,7 +26,9 @@ class ReferenceGenerator
     public function next(ReferenceType $type, ?int $year = null): string
     {
         $resolvedYear = $year ?? (int) Carbon::now((string) config('pyc.organization.timezone', 'Africa/Accra'))->year;
-        $prefix = strtoupper((string) config('pyc.organization.reference_prefix', 'PYC'));
+        $prefix = $type === ReferenceType::Member
+            ? 'CYC'
+            : strtoupper((string) config('pyc.organization.reference_prefix', 'PYC'));
 
         $nextNumber = DB::transaction(function () use ($type, $resolvedYear): int {
             $sequence = ReferenceSequence::query()

@@ -162,9 +162,38 @@
                 <p class="text-xs text-slate-400">Upload event moments or church fellowship photos using the form above.</p>
             </div>
         @else
+            <div class="flex flex-wrap items-center justify-between gap-3 py-2 border-y border-slate-100 mb-4">
+                <div class="flex items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                        <input type="checkbox" onchange="pycToggleAdminMediaAll(this.checked)" class="rounded border-slate-300 text-[#0F2D59]">
+                        <span>Select All</span>
+                    </label>
+                    <span id="pycAdminMediaCount" class="text-slate-500">0 selected</span>
+                </div>
+                <form id="pycAdminBulkForm" method="POST" action="{{ route('admin.media.download-bulk') }}" data-no-loader>
+                    @csrf
+                    <div id="pycAdminBulkInputs"></div>
+                    <button type="submit"
+                            id="pycAdminBulkBtn"
+                            disabled
+                            class="btn-pyc-outline py-1.5 px-3.5 text-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                        <x-pyc-icon name="download" />
+                        <span>Download Selected (ZIP)</span>
+                    </button>
+                </form>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 @foreach($assets as $asset)
-                    <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs flex flex-col justify-between">
+                    <div class="rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs flex flex-col justify-between relative">
+                        @if(! $asset->isExternalVideo())
+                            <label class="absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center h-6 w-6 rounded-md bg-white/90 shadow cursor-pointer" title="Select for bulk download">
+                                <input type="checkbox"
+                                       value="{{ $asset->id }}"
+                                       onchange="pycSyncAdminMediaSelection()"
+                                       class="pyc-admin-media-cb rounded border-slate-300 text-[#0F2D59]">
+                            </label>
+                        @endif
                         <div>
                             <button type="button"
                                     onclick="pycOpenMediaLightbox(@js($asset->url()), @js($asset->embedUrl()), @js($asset->isVideo()), @js(($asset->title ?: ($asset->event?->title ?: 'CYC Gallery')) . ($asset->caption ? ' — ' . $asset->caption : '')))"
@@ -224,8 +253,15 @@
 
                         <div class="px-3.5 py-2.5 bg-slate-50/80 border-t border-slate-100 space-y-2 text-[11px]">
                             <div class="flex items-center justify-between text-slate-400">
-                                <span>{{ $asset->formattedSize() }}</span>
-                                <span>{{ $asset->created_at?->format('d M Y') }}</span>
+                                <span>{{ $asset->formattedSize() }} &bull; {{ $asset->created_at?->format('d M Y') }}</span>
+                                @if(! $asset->isExternalVideo())
+                                    <a href="{{ route('admin.media.download', $asset) }}"
+                                       data-no-loader
+                                       class="inline-flex items-center gap-1 font-bold text-[#0F2D59] hover:underline">
+                                        <x-pyc-icon name="download" class="h-3.5 w-3.5" />
+                                        <span>Download</span>
+                                    </a>
+                                @endif
                             </div>
 
                             @if($canManageGallery)
@@ -333,17 +369,64 @@
 
                     @if($canManageBranding)
                         <div class="space-y-2 pt-2 border-t border-slate-200/70">
-                            <form method="POST" action="{{ route('admin.media.branding.update', $slotKey) }}" enctype="multipart/form-data" class="space-y-2">
-                                @csrf
-                                <x-pyc-dropzone name="image"
-                                                :required="true"
-                                                label="Click or drag & drop image"
-                                                hint="JPG, PNG, or WEBP"
-                                                :compact="true" />
-                                <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
-                                    {{ $currentUrl ? 'Replace Image' : 'Upload Image' }}
-                                </button>
-                            </form>
+                            @if($slotKey === 'hero_image')
+                                @php
+                                    $heroSlideUrls = $branding['hero_slide_urls'] ?? [];
+                                @endphp
+                                @if(count($heroSlideUrls) > 0)
+                                    <div class="space-y-1.5">
+                                        <p class="text-[11px] font-bold text-slate-600">Active Banner Slides ({{ count($heroSlideUrls) }})</p>
+                                        <div class="grid grid-cols-3 gap-2">
+                                            @foreach($heroSlideUrls as $slideIdx => $slideUrl)
+                                                <div class="relative group rounded-lg overflow-hidden border border-slate-200 bg-white h-14">
+                                                    <img src="{{ $slideUrl }}" alt="Hero slide {{ $slideIdx + 1 }}" class="h-full w-full object-cover">
+                                                    <form method="POST"
+                                                          action="{{ route('admin.media.branding.hero-slide.destroy', $slideIdx) }}"
+                                                          data-swal-confirm="Remove banner slide #{{ $slideIdx + 1 }}?"
+                                                          data-swal-title="Remove Banner Slide"
+                                                          data-swal-confirm-text="Yes, Remove"
+                                                          data-swal-variant="danger"
+                                                          class="absolute top-1 right-1">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit"
+                                                                title="Remove slide"
+                                                                aria-label="Remove slide"
+                                                                class="h-5 w-5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow hover:bg-rose-700 cursor-pointer">
+                                                            &times;
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <form method="POST" action="{{ route('admin.media.branding.update', $slotKey) }}" enctype="multipart/form-data" class="space-y-2">
+                                    @csrf
+                                    <x-pyc-dropzone name="images[]"
+                                                    :multiple="true"
+                                                    :required="true"
+                                                    label="Click or drag & drop banner photos"
+                                                    hint="Select 1 or multiple JPG, PNG, or WEBP slides"
+                                                    :compact="true" />
+                                    <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
+                                        Add Banner Slide(s)
+                                    </button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('admin.media.branding.update', $slotKey) }}" enctype="multipart/form-data" class="space-y-2">
+                                    @csrf
+                                    <x-pyc-dropzone name="image"
+                                                    :required="true"
+                                                    label="Click or drag & drop image"
+                                                    hint="JPG, PNG, or WEBP"
+                                                    :compact="true" />
+                                    <button type="submit" class="btn-pyc-primary w-full py-2 text-xs">
+                                        {{ $currentUrl ? 'Replace Image' : 'Upload Image' }}
+                                    </button>
+                                </form>
+                            @endif
 
                             @if($currentUrl)
                                 <form method="POST"
@@ -368,6 +451,25 @@
     </div>
 
     <!-- Lightbox Preview Modal (Images, Videos & External Embeds) -->
+    <script>
+        function pycSyncAdminMediaSelection() {
+            const selected = Array.from(document.querySelectorAll('.pyc-admin-media-cb'))
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            const countEl = document.getElementById('pycAdminMediaCount');
+            const btn = document.getElementById('pycAdminBulkBtn');
+            const inputs = document.getElementById('pycAdminBulkInputs');
+            if (countEl) countEl.textContent = `${selected.length} selected`;
+            if (btn) btn.disabled = selected.length === 0;
+            if (inputs) {
+                inputs.innerHTML = selected.map(id => `<input type="hidden" name="asset_ids[]" value="${id}">`).join('');
+            }
+        }
+        function pycToggleAdminMediaAll(checked) {
+            document.querySelectorAll('.pyc-admin-media-cb').forEach(cb => { cb.checked = checked; });
+            pycSyncAdminMediaSelection();
+        }
+    </script>
     <div id="pycLightboxModal"
          onclick="if (event.target === this) { this.classList.add('hidden'); const v = document.getElementById('pycLightboxVideo'); if (v) v.pause(); const f = document.getElementById('pycLightboxFrame'); if (f) f.src = ''; }"
          class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs p-4 flex items-center justify-center">

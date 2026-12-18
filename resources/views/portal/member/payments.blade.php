@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Payment & Dues',
     'heading' => 'Payment & Dues',
-    'subheading' => 'Manage your contributions, pay securely via Paystack, and preview or download your official PYC-RCT-* receipts.',
+    'subheading' => 'Manage your contributions, pay securely via Paystack, and preview or download your official CYC receipts.',
 ])
     @if($member === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">
@@ -132,7 +132,7 @@
         <!-- Automatic Official Receipt Info Banner -->
         <div class="rounded-2xl bg-sky-50 border border-sky-200/80 px-5 py-3.5 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-semibold text-[#0F2D59]">
             <span class="h-5 w-5 rounded-full bg-[#1E549F] text-white flex items-center justify-center text-xs font-bold shrink-0">i</span>
-            <span>Every verified payment automatically generates a previewable &amp; downloadable <code class="font-mono">PYC-RCT-*</code> receipt.</span>
+            <span>Every verified payment automatically generates a previewable &amp; downloadable official receipt.</span>
         </div>
 
         <!-- Payment & Official Receipt History -->

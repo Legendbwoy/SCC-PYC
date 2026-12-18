@@ -150,7 +150,7 @@ class MembershipAndGoogleSyncTest extends TestCase
 
         $pending->refresh();
         $this->assertNotNull($pending->member_number);
-        $this->assertMatchesRegularExpression('/^PYC-\d{4}-0001$/', (string) $pending->member_number);
+        $this->assertMatchesRegularExpression('/^CYC-\d{4}-0001$/', (string) $pending->member_number);
         $this->assertDatabaseCount('member_invitations', 1);
 
         // Issue fresh invitation directly via service to capture plain_token and verify SHA-256 hash storage

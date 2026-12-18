@@ -112,6 +112,8 @@ class PublicRosaryAudioController extends Controller
             'voices' => $voices,
             'parishVoices' => $parishVoices,
             'parishRecordings' => $parishMap,
+            'defaultLeaderVoice' => (string) ($this->settingService->get('rosary.default_leader_voice') ?? ''),
+            'defaultResponseVoice' => (string) ($this->settingService->get('rosary.default_response_voice') ?? 'chorus:congregation'),
         ]);
     }
 

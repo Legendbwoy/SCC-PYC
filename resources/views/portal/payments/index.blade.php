@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Payments & Receipts',
     'heading' => 'Payments, Cash Approvals & Official Receipts',
-    'subheading' => 'Paystack online payments, dual-authorized manual cash collection, settlement reconciliation, and PYC-RCT-* receipts.',
+    'subheading' => 'Paystack online payments, dual-authorized manual cash collection, settlement reconciliation, and official receipts.',
 ])
     <!-- Top Summary & Actions -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

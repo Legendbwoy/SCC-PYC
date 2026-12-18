@@ -34,6 +34,8 @@ class RosaryStudioController extends Controller
             'rosaryCorePrayers' => CatholicPrayersCatalog::rosaryCorePrayers(),
             'parishRecordings' => $this->parishRecordings(),
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
+            'defaultLeaderVoice' => (string) ($this->settingService->get('rosary.default_leader_voice') ?? ''),
+            'defaultResponseVoice' => (string) ($this->settingService->get('rosary.default_response_voice') ?? 'chorus:congregation'),
         ]);
     }
 
@@ -44,10 +46,34 @@ class RosaryStudioController extends Controller
         $validated = $request->validate([
             'rosary_openai_api_key' => ['nullable', 'string', 'max:255'],
             'clear_rosary_openai_api_key' => ['nullable', 'boolean'],
+            'default_leader_voice' => ['nullable', 'string', 'max:64'],
+            'default_response_voice' => ['nullable', 'string', 'max:64'],
         ]);
 
         /** @var User $actor */
         $actor = $request->user();
+
+        if (array_key_exists('default_leader_voice', $validated)) {
+            $this->settingService->set(
+                key: 'rosary.default_leader_voice',
+                value: (string) ($validated['default_leader_voice'] ?? ''),
+                group: 'rosary',
+                type: 'string',
+                isPublic: true,
+                actor: $actor,
+            );
+        }
+
+        if (array_key_exists('default_response_voice', $validated)) {
+            $this->settingService->set(
+                key: 'rosary.default_response_voice',
+                value: (string) ($validated['default_response_voice'] ?? 'chorus:congregation'),
+                group: 'rosary',
+                type: 'string',
+                isPublic: true,
+                actor: $actor,
+            );
+        }
 
         if (! empty($validated['clear_rosary_openai_api_key'])) {
             $this->settingService->set(

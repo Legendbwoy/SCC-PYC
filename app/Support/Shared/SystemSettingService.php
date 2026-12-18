@@ -95,6 +95,20 @@ class SystemSettingService
         $logoPath = (string) $this->get('branding.logo_path', config('pyc.branding.logo_path', ''));
         $faviconPath = (string) $this->get('branding.favicon_path', config('pyc.branding.favicon_path', ''));
         $heroPath = (string) $this->get('branding.hero_image_path', '');
+        $heroSlidesRaw = (string) $this->get('branding.hero_slides', '');
+        $decodedHeroSlides = $heroSlidesRaw !== '' ? json_decode($heroSlidesRaw, true) : null;
+        $heroSlides = is_array($decodedHeroSlides)
+            ? array_values(array_filter(array_map('strval', $decodedHeroSlides), static fn (string $p): bool => $p !== ''))
+            : [];
+
+        if ($heroSlides === [] && $heroPath !== '') {
+            $heroSlides = [$heroPath];
+        }
+
+        $heroSlideUrls = array_values(array_filter(array_map(
+            static fn (string $p): ?string => PublicStorage::url($p),
+            $heroSlides
+        )));
         $loginBgPath = (string) $this->get('branding.login_bg_path', '');
         $defaultEventBannerPath = (string) $this->get('branding.default_event_banner_path', '');
 
@@ -124,7 +138,9 @@ class SystemSettingService
             'favicon_path' => $faviconPath,
             'favicon_url' => $faviconPath !== '' ? PublicStorage::url($faviconPath) : $defaultLogoUrl,
             'hero_image_path' => $heroPath,
-            'hero_image_url' => $heroPath !== '' ? PublicStorage::url($heroPath) : null,
+            'hero_image_url' => $heroSlideUrls[0] ?? ($heroPath !== '' ? PublicStorage::url($heroPath) : null),
+            'hero_slides' => $heroSlides,
+            'hero_slide_urls' => $heroSlideUrls,
             'login_bg_path' => $loginBgPath,
             'login_bg_url' => $loginBgPath !== '' ? PublicStorage::url($loginBgPath) : null,
             'default_event_banner_path' => $defaultEventBannerPath,

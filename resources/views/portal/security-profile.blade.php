@@ -49,7 +49,8 @@
         </div>
     @endif
 
-    <div class="pyc-card p-6 sm:p-7 space-y-4">
+    @if($user->isExecutiveOfficer())
+        <div class="pyc-card p-6 sm:p-7 space-y-4">
         <div>
             <h2 class="text-lg font-extrabold text-slate-900">API access tokens</h2>
             <p class="mt-1 text-sm text-slate-600">Tokens inherit your account permissions, expire after 90 days, and are shown only once when created.</p>
@@ -87,12 +88,13 @@
             @endforelse
         </div>
     </div>
+    @endif
 
     <!-- Two-Factor Authentication Card -->
     <div class="pyc-card p-6 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (TOTP)</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (Login OTP / Authenticator App)</h2>
                 <p class="mt-1 text-xs sm:text-sm text-slate-600">
                     @if($user->requiresTwoFactor())
                         Mandatory for all CYC executive and administrative officers (Google Authenticator, Microsoft Authenticator, Authy, or 1Password).
@@ -139,7 +141,12 @@
                     </div>
 
                     <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-                        <p class="text-sm font-bold text-slate-900">Step 2: Enter 6-Digit Code to Confirm</p>
+                        <p class="text-sm font-bold text-slate-900">Step 2: Enter 6-Digit OTP Code to Confirm</p>
+                        @if($errors->confirmTwoFactorAuthentication->any())
+                            <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-800">
+                                {{ $errors->confirmTwoFactorAuthentication->first() }}
+                            </div>
+                        @endif
                         <form method="POST" action="{{ url('/user/confirmed-two-factor-authentication') }}" class="space-y-3">
                             @csrf
                             <div>

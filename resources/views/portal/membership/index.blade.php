@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Membership Register',
     'heading' => 'Membership & Applications',
-    'subheading' => 'Review pending Google Form applications, resolve duplicate candidates, approve members, and issue PYC-YYYY-NNNN invitations.',
+    'subheading' => 'Review pending Google Form applications, resolve duplicate candidates, approve members, and issue CYC-YYYY-NNNN invitations.',
 ])
     @can('members.create')
         @slot('headerActions')

@@ -51,6 +51,7 @@
                       data-swal-variant="primary">
                     @csrf
                     <input type="hidden" name="channel" value="sms">
+                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
                     <button type="submit"
                             @disabled(($retryableSmsCount ?? 0) === 0)
                             class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
@@ -67,6 +68,7 @@
                       data-swal-variant="primary">
                     @csrf
                     <input type="hidden" name="channel" value="email">
+                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
                     <button type="submit"
                             @disabled(($retryableEmailCount ?? 0) === 0)
                             class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
@@ -82,6 +84,7 @@
                       data-swal-confirm-text="Yes, Retry All"
                       data-swal-variant="warning">
                     @csrf
+                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
                     <button type="submit"
                             @disabled($totalRetryable === 0)
                             class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#13386B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">

@@ -15,12 +15,65 @@
 
     <!-- Top Full-Bleed Split Hero & Liturgical Calendar Grid -->
     <section id="home" class="grid grid-cols-1 lg:grid-cols-12 bg-[#EBF2FA] border-b border-slate-200/80">
-        <!-- Left 8 Columns: Royal Navy Hero with Admin-Configurable Banner -->
+        <!-- Left 8 Columns: Royal Navy Hero with Admin-Configurable Banner Slider -->
+        @php
+            $heroSlides = $pycBranding['hero_slide_urls'] ?? (! empty($pycBranding['hero_image_url']) ? [$pycBranding['hero_image_url']] : []);
+        @endphp
         <div class="lg:col-span-8 relative overflow-hidden bg-gradient-to-br from-[#071B3A] via-[#0F3060] to-[#1A4B90] text-white flex flex-col justify-between min-h-[380px] lg:min-h-[420px]">
-            @if(!empty($pycBranding['hero_image_url']))
-                <img src="{{ $pycBranding['hero_image_url'] }}" alt="{{ $pycBranding['organization_name'] ?? 'CYC' }}"
-                     class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center">
+            @if(count($heroSlides) > 0)
+                <div id="pycHeroSlider" class="pointer-events-none absolute inset-0">
+                    @foreach($heroSlides as $idx => $slideUrl)
+                        <img src="{{ $slideUrl }}"
+                             alt="{{ $pycBranding['organization_name'] ?? 'CYC' }} Banner {{ $idx + 1 }}"
+                             data-hero-slide="{{ $idx }}"
+                             class="pyc-hero-slide absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 {{ $idx === 0 ? 'opacity-100' : 'opacity-0' }}">
+                    @endforeach
+                </div>
                 <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#071B3A]/95 via-[#0B254B]/80 to-[#0F3060]/30"></div>
+                @if(count($heroSlides) > 1)
+                    <div class="absolute bottom-4 right-5 z-20 flex items-center gap-1.5">
+                        @foreach($heroSlides as $idx => $slideUrl)
+                            <button type="button"
+                                    onclick="window.pycGoToHeroSlide({{ $idx }})"
+                                    aria-label="Go to banner slide {{ $idx + 1 }}"
+                                    data-hero-dot="{{ $idx }}"
+                                    class="pyc-hero-dot h-2 rounded-full transition-all cursor-pointer {{ $idx === 0 ? 'w-6 bg-[#F5C542]' : 'w-2 bg-white/45 hover:bg-white/75' }}"></button>
+                        @endforeach
+                    </div>
+                    <script>
+                        (function () {
+                            const slides = Array.from(document.querySelectorAll('.pyc-hero-slide'));
+                            const dots = Array.from(document.querySelectorAll('.pyc-hero-dot'));
+                            if (slides.length <= 1) return;
+                            let current = 0;
+                            let timer = null;
+
+                            function show(idx) {
+                                current = (idx + slides.length) % slides.length;
+                                slides.forEach((el, i) => {
+                                    el.classList.toggle('opacity-100', i === current);
+                                    el.classList.toggle('opacity-0', i !== current);
+                                });
+                                dots.forEach((dot, i) => {
+                                    dot.className = 'pyc-hero-dot h-2 rounded-full transition-all cursor-pointer ' +
+                                        (i === current ? 'w-6 bg-[#F5C542]' : 'w-2 bg-white/45 hover:bg-white/75');
+                                });
+                            }
+
+                            function startTimer() {
+                                if (timer) clearInterval(timer);
+                                timer = setInterval(() => show(current + 1), 5000);
+                            }
+
+                            window.pycGoToHeroSlide = function (idx) {
+                                show(idx);
+                                startTimer();
+                            };
+
+                            startTimer();
+                        })();
+                    </script>
+                @endif
             @else
                 <div class="pointer-events-none absolute inset-0 opacity-35">
                     <div class="absolute -top-20 right-16 h-80 w-80 rounded-full bg-sky-300/35 blur-3xl"></div>

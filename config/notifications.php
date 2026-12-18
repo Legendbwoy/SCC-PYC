@@ -44,7 +44,7 @@ return [
             'auth_header_name' => env('SMS_AUTH_HEADER_NAME', 'X-API-Key'),
             'basic_username' => env('SMS_BASIC_USERNAME'),
             'basic_password' => env('SMS_BASIC_PASSWORD'),
-            'sender_id' => env('SMS_SENDER_ID', 'SCC-PYC'),
+            'sender_id' => env('SMS_SENDER_ID', 'SCC-CYC'),
             'timeout' => (int) env('SMS_TIMEOUT', 20),
             'encoding' => env('SMS_REQUEST_ENCODING', 'json'), // json | form
             'custom_headers' => [],

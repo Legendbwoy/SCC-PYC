@@ -242,7 +242,7 @@ class MemberOnboardingAccountService
                 name: 'Member Onboarding Portal Login Credentials',
                 category: 'security',
                 channel: 'sms',
-                body: 'Welcome to St. Cecilia PYC, {{member_name}} ({{member_number}})! Sign in at {{login_url}} | Login ID: {{login_id}} | Temp Password: {{temp_password}} (change required on first login).',
+                body: 'Welcome to St. Cecilia CYC, {{member_name}} ({{member_number}})! Sign in at {{login_url}} | Login ID: {{login_id}} | Temp Password: {{temp_password}} (change required on first login).',
                 subject: null,
                 requiredVariables: $requiredVars,
                 isTransactional: true,

@@ -757,5 +757,54 @@ class NotificationInfrastructureTest extends TestCase
             ->assertOk()
             ->assertSee('admin@stceciliapyc.org')
             ->assertDontSee('+233245556677');
+
+        // Templates can be created, edited, and deleted even after being referenced by deliveries
+        $this->actingAs($admin)
+            ->post(route('communications.templates.store'), [
+                'code' => 'custom_youth_notice',
+                'name' => 'Custom Youth Notice',
+                'category' => 'announcements',
+                'channel' => 'sms',
+                'body' => 'Hello {{member_name}}, meeting at 2pm.',
+                'required_variables_csv' => 'member_name',
+                'is_transactional' => '0',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('communications.templates'));
+
+        $tpl = \App\Modules\Notifications\Models\NotificationTemplate::query()
+            ->where('code', 'custom_youth_notice')
+            ->where('channel', 'sms')
+            ->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put(route('communications.templates.update', $tpl), [
+                'name' => 'Updated Youth Notice',
+                'category' => 'general',
+                'body' => 'Hi {{member_name}}, meeting moved to 3pm.',
+                'required_variables_csv' => 'member_name',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('communications.templates'));
+
+        $tpl->refresh();
+        $this->assertSame('Updated Youth Notice', $tpl->name);
+
+        // Attach a delivery referencing this template version, then delete the template cleanly
+        NotificationDelivery::query()->create([
+            'notification_log_id' => $bulkLog->id,
+            'notification_template_version_id' => $tpl->current_version_id,
+            'channel' => 'in_app',
+            'provider' => 'database',
+            'recipient_address' => (string) $admin->id,
+            'rendered_body' => 'Test',
+            'status' => DeliveryStatus::Sent->value,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('communications.templates.destroy', $tpl))
+            ->assertRedirect(route('communications.templates'));
+
+        $this->assertDatabaseMissing('notification_templates', ['id' => $tpl->id]);
     }
 }

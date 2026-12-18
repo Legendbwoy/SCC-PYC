@@ -373,9 +373,13 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
                 ->name('gateway.paystack');
             Route::post('/gateway/hubtel', [CommunicationsController::class, 'updateHubtelGateway'])
                 ->name('gateway.hubtel');
+            Route::post('/gateway/health-check', [CommunicationsController::class, 'checkGatewayHealth'])
+                ->name('gateway.health');
             Route::get('/deliveries', [CommunicationsController::class, 'deliveries'])->name('deliveries');
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');
+            Route::post('/deliveries/{delivery}/resend', [CommunicationsController::class, 'resendDelivery'])
+                ->name('deliveries.resend');
             Route::get('/campaigns', [CommunicationsController::class, 'campaigns'])->name('campaigns');
             Route::get('/campaigns/preview-audience', [CommunicationsController::class, 'previewAudience'])
                 ->name('campaigns.preview-audience');

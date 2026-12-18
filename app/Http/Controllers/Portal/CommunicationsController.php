@@ -203,6 +203,12 @@ class CommunicationsController extends Controller
             actor: $actor,
         );
 
+        if ($delivery->status === 'failed') {
+            return redirect()
+                ->route('communications.index')
+                ->withErrors(['destination' => "Test {$validated['channel']} (#{$delivery->id}) failed: ".($delivery->error_message ?: 'Unknown gateway error')]);
+        }
+
         return redirect()
             ->route('communications.index')
             ->with('status', "Test {$validated['channel']} notification (#{$delivery->id}) processed with status: {$delivery->status}.");
@@ -379,6 +385,19 @@ class CommunicationsController extends Controller
             ->with('status', 'Hubtel payment gateway configuration updated (Active gateway: '.strtoupper($validated['active_payment_gateway']).').');
     }
 
+    public function checkGatewayHealth(Request $request): \Illuminate\Http\JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsManageProviders->value), 403);
+
+        return response()->json([
+            'ok' => true,
+            'checked_at' => now()->timezone('Africa/Accra')->format('d M Y, H:i:s'),
+            'checks' => $this->gatewayConfigService->checkHealth(),
+        ]);
+    }
+
     public function deliveries(Request $request): View
     {
         abort_unless($request->user()?->can(PycPermission::NotificationsViewDeliveryLogs->value), 403);
@@ -410,8 +429,35 @@ class CommunicationsController extends Controller
         abort_unless($actor->can(PycPermission::NotificationsRetryFailed->value), 403);
 
         $this->orchestrator->retryFailedDelivery($delivery, $actor);
+        $delivery->refresh();
 
-        return back()->with('status', "Retry queued for delivery #{$delivery->id}.");
+        if ($delivery->status === 'failed') {
+            return back()->withErrors(['delivery' => "Retry for delivery #{$delivery->id} failed: ".($delivery->last_error ?: 'Unknown gateway error')]);
+        }
+
+        return back()->with('status', "Delivery #{$delivery->id} retried (status: {$delivery->status}).");
+    }
+
+    public function resendDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::NotificationsSend->value) || $actor->can(PycPermission::NotificationsRetryFailed->value),
+            403
+        );
+
+        try {
+            $updated = $this->orchestrator->resendDelivery($delivery, $actor);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['delivery' => $e->getMessage()]);
+        }
+
+        if ($updated->status === 'failed') {
+            return back()->withErrors(['delivery' => "Resend for delivery #{$updated->id} failed: ".($updated->last_error ?: 'Unknown gateway error')]);
+        }
+
+        return back()->with('status', "Delivery #{$updated->id} resent (status: {$updated->status}).");
     }
 
     public function campaigns(Request $request): View

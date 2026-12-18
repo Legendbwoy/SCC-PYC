@@ -533,5 +533,52 @@ class NotificationInfrastructureTest extends TestCase
                 && $request['recipients'] === ['233245556677']
                 && $request['sender'] === 'SCC-PYC';
         });
+
+        // Admin can resend a previously queued or accepted SMS delivery synchronously
+        $admin = User::factory()->withConfirmedTwoFactor()->create(['status' => 'active']);
+        $admin->assignRole(PycRole::SuperAdministrator->value);
+
+        $log = NotificationLog::query()->create([
+            'idempotency_key' => 'resend-test-1',
+            'user_id' => $admin->id,
+            'category' => 'security',
+            'is_transactional' => true,
+            'event_name' => 'notifications.test_send',
+            'status' => DeliveryStatus::Queued->value,
+            'initiated_by' => $admin->id,
+        ]);
+        $delivery = NotificationDelivery::query()->create([
+            'notification_log_id' => $log->id,
+            'channel' => 'sms',
+            'provider' => 'generic_http',
+            'recipient_address' => '+233245556677',
+            'recipient_name' => 'Admin Joseph',
+            'rendered_body' => 'Resend test',
+            'status' => DeliveryStatus::Accepted->value,
+            'provider_reference' => 'OLD-REF',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('communications.deliveries.resend', $delivery))
+            ->assertRedirect();
+
+        $delivery->refresh();
+        $this->assertSame(DeliveryStatus::Accepted->value, $delivery->status);
+        $this->assertSame('ARK-MSG-12345', $delivery->provider_reference);
+
+        // Super Admin can run API & Gateway health check endpoint
+        Http::fake([
+            'https://sms.arkesel.com/api/v2/clients/balance-details' => Http::response([
+                'status' => 'success',
+                'data' => ['sms_balance' => '2500'],
+            ], 200),
+            '*' => Http::response(['status' => true, 'data' => []], 200),
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson(route('communications.gateway.health'))
+            ->assertOk()
+            ->assertJson(['ok' => true])
+            ->assertJsonCount(4, 'checks');
     }
 }

@@ -7,6 +7,8 @@ namespace App\Modules\Notifications\Services;
 use App\Models\User;
 use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Shared\SystemSettingService;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
@@ -341,5 +343,248 @@ class NotificationGatewayConfigService
         }
 
         return filter_var($val, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Performs live non-destructive connectivity & auth checks for configured gateways.
+     *
+     * @return list<array{key: string, name: string, status: string, latency_ms: ?int, detail: string}>
+     */
+    public function checkHealth(): array
+    {
+        $this->applyRuntimeConfig();
+        $cfg = $this->currentConfig();
+
+        return [
+            $this->checkSmsHealth($cfg),
+            $this->checkEmailHealth($cfg),
+            $this->checkPaystackHealth($cfg),
+            $this->checkHubtelHealth($cfg),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $cfg
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkSmsHealth(array $cfg): array
+    {
+        $endpoint = trim((string) ($cfg['sms_endpoint'] ?? ''));
+        if (empty($cfg['sms_enabled']) || $endpoint === '') {
+            return [
+                'key' => 'sms',
+                'name' => 'SMS Gateway',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'SMS gateway is disabled or endpoint URL is not set.',
+            ];
+        }
+
+        $start = microtime(true);
+
+        try {
+            if (str_contains(strtolower($endpoint), 'arkesel.com')) {
+                $token = (string) config('notifications.sms.generic_http.api_token', '');
+                $res = Http::timeout(5)->acceptJson()->withHeaders(['api-key' => $token])->get('https://sms.arkesel.com/api/v2/clients/balance-details');
+                $ms = (int) round((microtime(true) - $start) * 1000);
+
+                if ($res->successful()) {
+                    $bal = data_get($res->json(), 'data.sms_balance');
+                    $balText = $bal !== null ? " • SMS Balance: {$bal}" : '';
+
+                    return [
+                        'key' => 'sms',
+                        'name' => 'SMS Gateway (Arkesel)',
+                        'status' => 'healthy',
+                        'latency_ms' => $ms,
+                        'detail' => "Authenticated & reachable (HTTP {$res->status()}){$balText}",
+                    ];
+                }
+
+                return [
+                    'key' => 'sms',
+                    'name' => 'SMS Gateway (Arkesel)',
+                    'status' => 'error',
+                    'latency_ms' => $ms,
+                    'detail' => "Arkesel check returned HTTP {$res->status()}: ".mb_substr((string) data_get($res->json(), 'message', 'Authentication or endpoint error'), 0, 120),
+                ];
+            }
+
+            $host = (string) (parse_url($endpoint, PHP_URL_HOST) ?? '');
+            $scheme = strtolower((string) (parse_url($endpoint, PHP_URL_SCHEME) ?? 'https'));
+            $port = (int) (parse_url($endpoint, PHP_URL_PORT) ?? ($scheme === 'http' ? 80 : 443));
+
+            return $this->checkTcpReachability('sms', 'SMS Gateway', $host, $port, $start);
+        } catch (\Throwable $e) {
+            return [
+                'key' => 'sms',
+                'name' => 'SMS Gateway',
+                'status' => 'error',
+                'latency_ms' => (int) round((microtime(true) - $start) * 1000),
+                'detail' => 'Connection error: '.mb_substr($e->getMessage(), 0, 140),
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $cfg
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkEmailHealth(array $cfg): array
+    {
+        $mailer = strtolower((string) ($cfg['mail_mailer'] ?? 'smtp'));
+        $host = trim((string) ($cfg['mail_host'] ?? ''));
+        $port = (int) ($cfg['mail_port'] ?? 587);
+
+        if (empty($cfg['email_enabled'])) {
+            return [
+                'key' => 'email',
+                'name' => 'Email SMTP',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'Email delivery is currently paused.',
+            ];
+        }
+
+        if ($mailer !== 'smtp') {
+            return [
+                'key' => 'email',
+                'name' => 'Email Transport',
+                'status' => 'warning',
+                'latency_ms' => null,
+                'detail' => "Active mailer is '{$mailer}' (not SMTP).",
+            ];
+        }
+
+        if ($host === '') {
+            return [
+                'key' => 'email',
+                'name' => 'Email SMTP',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'SMTP host is not configured.',
+            ];
+        }
+
+        return $this->checkTcpReachability('email', 'Email SMTP', $host, $port, microtime(true));
+    }
+
+    /**
+     * @param  array<string, mixed>  $cfg
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkPaystackHealth(array $cfg): array
+    {
+        if (empty($cfg['paystack_enabled']) || empty($cfg['has_paystack_secret_key'])) {
+            return [
+                'key' => 'paystack',
+                'name' => 'Paystack Payments',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'Paystack is disabled or secret key is not set.',
+            ];
+        }
+
+        $baseUrl = rtrim((string) ($cfg['paystack_base_url'] ?? 'https://api.paystack.co'), '/');
+        $secret = (string) config('pyc.payments.paystack.secret_key', '');
+        $start = microtime(true);
+
+        try {
+            $res = Http::timeout(5)->withToken($secret)->acceptJson()->get("{$baseUrl}/bank?perPage=1");
+            $ms = (int) round((microtime(true) - $start) * 1000);
+
+            if ($res->successful()) {
+                return [
+                    'key' => 'paystack',
+                    'name' => 'Paystack Payments',
+                    'status' => 'healthy',
+                    'latency_ms' => $ms,
+                    'detail' => "Authenticated with Paystack API (HTTP {$res->status()}).",
+                ];
+            }
+
+            return [
+                'key' => 'paystack',
+                'name' => 'Paystack Payments',
+                'status' => 'error',
+                'latency_ms' => $ms,
+                'detail' => "Paystack API returned HTTP {$res->status()}.",
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'key' => 'paystack',
+                'name' => 'Paystack Payments',
+                'status' => 'error',
+                'latency_ms' => (int) round((microtime(true) - $start) * 1000),
+                'detail' => 'Connection error: '.mb_substr($e->getMessage(), 0, 140),
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $cfg
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkHubtelHealth(array $cfg): array
+    {
+        $apiId = trim((string) ($cfg['hubtel_api_id'] ?? ''));
+        $baseUrl = trim((string) ($cfg['hubtel_base_url'] ?? 'https://payproxyapi.hubtel.com'));
+
+        if (empty($cfg['hubtel_enabled']) || $apiId === '' || empty($cfg['has_hubtel_api_secret'])) {
+            return [
+                'key' => 'hubtel',
+                'name' => 'Hubtel Payments',
+                'status' => 'not_configured',
+                'latency_ms' => null,
+                'detail' => 'Hubtel is disabled or API credentials are not set.',
+            ];
+        }
+
+        $host = (string) (parse_url($baseUrl, PHP_URL_HOST) ?? '');
+        $scheme = strtolower((string) (parse_url($baseUrl, PHP_URL_SCHEME) ?? 'https'));
+        $port = (int) (parse_url($baseUrl, PHP_URL_PORT) ?? ($scheme === 'http' ? 80 : 443));
+
+        return $this->checkTcpReachability('hubtel', 'Hubtel Payments', $host, $port, microtime(true));
+    }
+
+    /**
+     * @return array{key: string, name: string, status: string, latency_ms: ?int, detail: string}
+     */
+    private function checkTcpReachability(string $key, string $name, string $host, int $port, float $start): array
+    {
+        if ($host === '') {
+            return [
+                'key' => $key,
+                'name' => $name,
+                'status' => 'error',
+                'latency_ms' => null,
+                'detail' => 'Invalid host URL.',
+            ];
+        }
+
+        $errno = 0;
+        $errstr = '';
+        $socket = @fsockopen($host, $port, $errno, $errstr, 5.0);
+        $ms = (int) round((microtime(true) - $start) * 1000);
+
+        if (is_resource($socket)) {
+            fclose($socket);
+
+            return [
+                'key' => $key,
+                'name' => $name,
+                'status' => 'healthy',
+                'latency_ms' => $ms,
+                'detail' => "Connected to {$host}:{$port}.",
+            ];
+        }
+
+        return [
+            'key' => $key,
+            'name' => $name,
+            'status' => 'error',
+            'latency_ms' => $ms,
+            'detail' => "Unable to reach {$host}:{$port} ({$errstr}).",
+        ];
     }
 }

@@ -134,12 +134,10 @@ class NotificationOrchestrator
             actor: $actor,
         );
 
-        $queue = (string) config('notifications.queues.high_priority', 'high_priority');
-
         if ($channel === 'sms') {
-            SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queue);
+            SendSmsNotificationJob::dispatchSync($delivery->id);
         } else {
-            SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queue);
+            SendEmailNotificationJob::dispatchSync($delivery->id);
         }
 
         return $delivery->fresh() ?? $delivery;
@@ -347,13 +345,43 @@ class NotificationOrchestrator
         $this->auditLogger->log(
             event: 'notifications.manual_retry_queued',
             category: 'notifications',
-            description: "Authorized manual retry queued for delivery #{$delivery->id} ({$delivery->channel}).",
+            description: "Authorized manual retry executed for delivery #{$delivery->id} ({$delivery->channel}).",
             auditable: $delivery,
             actor: $actor,
         );
 
-        RetryNotificationJob::dispatch($delivery->id)
-            ->onQueue((string) config('notifications.queues.high_priority', 'high_priority'));
+        RetryNotificationJob::dispatchSync($delivery->id);
+    }
+
+    public function resendDelivery(NotificationDelivery $delivery, User $actor): NotificationDelivery
+    {
+        if (! in_array($delivery->channel, ['sms', 'email'], true)) {
+            throw new \InvalidArgumentException('Only SMS and Email deliveries can be resent.');
+        }
+
+        $delivery->update([
+            'status' => DeliveryStatus::Queued->value,
+            'provider_reference' => null,
+            'attempts' => 0,
+            'last_error' => null,
+            'next_retry_at' => null,
+        ]);
+
+        $this->auditLogger->log(
+            event: 'notifications.manual_resend_dispatched',
+            category: 'notifications',
+            description: "Authorized manual resend executed for delivery #{$delivery->id} ({$delivery->channel}).",
+            auditable: $delivery,
+            actor: $actor,
+        );
+
+        if ($delivery->channel === 'sms') {
+            SendSmsNotificationJob::dispatchSync($delivery->id);
+        } else {
+            SendEmailNotificationJob::dispatchSync($delivery->id);
+        }
+
+        return $delivery->fresh() ?? $delivery;
     }
 
     private function dispatchOrThrow(DispatchNotificationData $data): NotificationLog

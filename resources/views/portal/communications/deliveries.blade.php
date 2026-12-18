@@ -66,20 +66,35 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap text-xs">
-                                @if(in_array($delivery->status, ['failed', 'retrying', 'unknown']) && auth()->user()->can('notifications.retry_failed'))
-                                    <form method="POST"
-                                          action="{{ route('communications.deliveries.retry', $delivery) }}"
-                                          data-swal-confirm="Retry sending this notification delivery?"
-                                          data-swal-title="Retry Notification Delivery"
-                                          data-swal-confirm-text="Yes, Retry Now"
-                                          data-swal-variant="primary">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
-                                            <x-pyc-icon name="refresh" />
-                                            <span>Retry</span>
-                                        </button>
-                                    </form>
-                                @endif
+                                <div class="inline-flex items-center gap-1.5">
+                                    @if(in_array($delivery->status, ['failed', 'retrying', 'unknown', 'queued']) && auth()->user()->can('notifications.retry_failed'))
+                                        <form method="POST"
+                                              action="{{ route('communications.deliveries.retry', $delivery) }}"
+                                              data-swal-confirm="Retry sending this notification delivery?"
+                                              data-swal-title="Retry Notification Delivery"
+                                              data-swal-confirm-text="Yes, Retry Now"
+                                              data-swal-variant="primary">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
+                                                <x-pyc-icon name="refresh" />
+                                                <span>Retry</span>
+                                            </button>
+                                        </form>
+                                    @elseif(in_array($delivery->channel, ['sms', 'email']) && (auth()->user()->can('notifications.send') || auth()->user()->can('notifications.retry_failed')))
+                                        <form method="POST"
+                                              action="{{ route('communications.deliveries.resend', $delivery) }}"
+                                              data-swal-confirm="Resend this {{ strtoupper($delivery->channel) }} message to {{ $delivery->recipient_address }}?"
+                                              data-swal-title="Resend Notification"
+                                              data-swal-confirm-text="Yes, Resend"
+                                              data-swal-variant="primary">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-[#0F2D59] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#13386B] cursor-pointer">
+                                                <x-pyc-icon name="send" />
+                                                <span>Resend</span>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

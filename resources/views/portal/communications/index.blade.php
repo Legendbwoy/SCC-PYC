@@ -101,6 +101,103 @@
     </div>
 
     @can('notifications.manage_providers')
+        <!-- API & Gateway Connection Health Checks -->
+        <div class="pyc-card p-6 mt-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">API &amp; Gateway Connection Health</h2>
+                    <p class="text-xs text-slate-500">Run live non-destructive connectivity and authentication checks across SMS, Email SMTP, Paystack, and Hubtel.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="pycHealthCheckedAt" class="text-[11px] text-slate-400"></span>
+                    <button type="button"
+                            id="pycRunHealthBtn"
+                            onclick="window.pycRunGatewayHealthCheck()"
+                            class="btn-pyc-primary py-2 px-4 text-xs">
+                        Run Live Health Check
+                    </button>
+                </div>
+            </div>
+
+            <div id="pycHealthGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                @foreach([
+                    ['key' => 'sms', 'name' => 'SMS Gateway'],
+                    ['key' => 'email', 'name' => 'Email SMTP'],
+                    ['key' => 'paystack', 'name' => 'Paystack Payments'],
+                    ['key' => 'hubtel', 'name' => 'Hubtel Payments'],
+                ] as $item)
+                    <div data-health-card="{{ $item['key'] }}" class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span data-health-name class="text-xs font-extrabold text-slate-900">{{ $item['name'] }}</span>
+                            <span data-health-badge class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">Idle</span>
+                        </div>
+                        <p data-health-detail class="text-[11px] text-slate-500">Click "Run Live Health Check" to test connection.</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
+        <script>
+            window.pycRunGatewayHealthCheck = async function () {
+                const btn = document.getElementById('pycRunHealthBtn');
+                const ts = document.getElementById('pycHealthCheckedAt');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Checking...';
+                }
+
+                try {
+                    const res = await fetch(@json(route('communications.gateway.health')), {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                        },
+                    });
+                    const data = await res.json();
+                    if (res.ok && Array.isArray(data.checks)) {
+                        if (ts && data.checked_at) ts.textContent = `Last checked: ${data.checked_at}`;
+                        for (const chk of data.checks) {
+                            const card = document.querySelector(`[data-health-card="${chk.key}"]`);
+                            if (!card) continue;
+                            const nameEl = card.querySelector('[data-health-name]');
+                            const badgeEl = card.querySelector('[data-health-badge]');
+                            const detailEl = card.querySelector('[data-health-detail]');
+
+                            if (nameEl) nameEl.textContent = chk.name;
+                            if (detailEl) {
+                                const lat = chk.latency_ms !== null && chk.latency_ms !== undefined ? ` (${chk.latency_ms} ms)` : '';
+                                detailEl.textContent = `${chk.detail}${lat}`;
+                            }
+                            if (badgeEl) {
+                                badgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold';
+                                if (chk.status === 'healthy') {
+                                    badgeEl.classList.add('bg-emerald-100', 'text-emerald-800');
+                                    badgeEl.textContent = 'Healthy';
+                                } else if (chk.status === 'warning') {
+                                    badgeEl.classList.add('bg-amber-100', 'text-amber-800');
+                                    badgeEl.textContent = 'Warning';
+                                } else if (chk.status === 'error') {
+                                    badgeEl.classList.add('bg-rose-100', 'text-rose-800');
+                                    badgeEl.textContent = 'Failed';
+                                } else {
+                                    badgeEl.classList.add('bg-slate-200', 'text-slate-700');
+                                    badgeEl.textContent = 'Not Configured';
+                                }
+                            }
+                        }
+                    }
+                } catch (_) {
+                    if (window.pycToast) window.pycToast('error', 'Failed to run gateway health check.');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = 'Run Live Health Check';
+                    }
+                }
+            };
+        </script>
+
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
             <!-- SMS API Gateway Configuration -->
             <div class="pyc-card p-6 space-y-4">

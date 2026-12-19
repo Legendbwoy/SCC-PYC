@@ -829,15 +829,44 @@
         <x-pyc-idle-timeout-modal />
     @endif
     @auth
+        <div id="pycPortalQuizInvite" class="hidden fixed bottom-20 left-4 lg:bottom-6 lg:left-6 z-40 max-w-sm rounded-2xl bg-[#0B2545] text-white border-2 border-[#F5C542] p-4 shadow-2xl space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">Multiplayer Quiz Invite</p>
+                    <p id="pycPortalQuizInviteText" class="font-bold mt-0.5"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('pycPortalQuizInvite').classList.add('hidden')" class="text-sky-200 hover:text-white cursor-pointer">&times;</button>
+            </div>
+            <div class="flex justify-end">
+                <a id="pycPortalQuizInviteLink" href="{{ route('games.index', ['tab' => 'multiplayer']) }}" class="btn-pyc-gold py-1.5 px-4 text-[11px]">Join Match &rarr;</a>
+            </div>
+        </div>
         <script>
             (function () {
                 const csrf = @json(csrf_token());
-                function pingPresence() {
-                    fetch(@json(route('games.presence')), {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
-                        body: JSON.stringify({}),
-                    }).catch(function () {});
+                let dismissedInviteCode = null;
+                async function pingPresence() {
+                    try {
+                        const res = await fetch(@json(route('games.presence')), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                            body: JSON.stringify({}),
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const invites = Array.isArray(data.invites) ? data.invites : [];
+                        const box = document.getElementById('pycPortalQuizInvite');
+                        if (invites.length > 0 && box) {
+                            const inv = invites[0];
+                            if (inv.code !== dismissedInviteCode) {
+                                document.getElementById('pycPortalQuizInviteText').textContent = `${inv.host_name} invited you to "${inv.title}" (${inv.code})`;
+                                document.getElementById('pycPortalQuizInviteLink').href = `{{ route('games.index') }}?tab=multiplayer&join=${encodeURIComponent(inv.code)}`;
+                                box.classList.remove('hidden');
+                            }
+                        } else if (box) {
+                            box.classList.add('hidden');
+                        }
+                    } catch (_) {}
                 }
                 pingPresence();
                 setInterval(pingPresence, 30000);

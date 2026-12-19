@@ -112,6 +112,13 @@
                         @endforeach
                     </div>
                 </div>
+
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Saved Bookmarks</p>
+                    <div id="pycBibleBookmarksList" class="space-y-1.5 text-xs">
+                        <p class="text-[11px] text-slate-400">No bookmarks saved yet.</p>
+                    </div>
+                </div>
             </div>
 
             <div class="lg:col-span-8 pyc-card p-6 space-y-4">
@@ -133,6 +140,11 @@
                         <button type="button" id="pycBibleCopyBtn" onclick="pycCopyBiblePassage()"
                                 class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#0B2545] px-3 py-1.5 text-xs font-bold cursor-pointer transition">
                             <span id="pycBibleCopyLabel">Copy</span>
+                        </button>
+                        <button type="button" onclick="pycSaveBibleBookmark()"
+                                class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-1.5 text-xs font-bold cursor-pointer transition"
+                                title="Save passage to your bookmarks">
+                            <span id="pycBibleBookmarkLabel">Bookmark</span>
                         </button>
                         <button type="button" id="pycBibleSpeakBtn" onclick="pycToggleBibleAudio()"
                                 class="inline-flex items-center gap-1.5 rounded-full bg-[#0F2D59] hover:bg-[#16407B] text-white px-4 py-1.5 text-xs font-extrabold cursor-pointer transition">
@@ -766,6 +778,72 @@
                     pycToggleBibleAudio(idx);
                 }
             });
+
+            const BOOKMARK_KEY = 'pyc-bible-bookmarks-v1';
+            function getBibleBookmarks() {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_) { return []; }
+            }
+            function renderBibleBookmarks() {
+                const wrap = document.getElementById('pycBibleBookmarksList');
+                if (!wrap) return;
+                const list = getBibleBookmarks();
+                if (list.length === 0) {
+                    wrap.innerHTML = '<p class="text-[11px] text-slate-400">No bookmarks saved yet.</p>';
+                    return;
+                }
+                wrap.innerHTML = '';
+                list.forEach((bm, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-1.5 rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-1.5';
+                    const jump = document.createElement('button');
+                    jump.type = 'button';
+                    jump.className = 'text-left text-[11px] font-bold text-[#0F2D59] hover:underline truncate cursor-pointer flex-1';
+                    jump.textContent = `${bm.ref} (${(bm.translation || 'dra').toUpperCase()})`;
+                    jump.onclick = () => {
+                        document.getElementById('pycBibleBook').value = bm.book;
+                        document.getElementById('pycBibleChapter').value = bm.chapter;
+                        document.getElementById('pycBibleVerses').value = bm.verses || '';
+                        const vSel = document.getElementById('pycBibleVersion');
+                        if (vSel && bm.translation) vSel.value = bm.translation;
+                        pycLoadBibleChapter();
+                    };
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'text-slate-400 hover:text-rose-600 text-xs font-bold px-1 cursor-pointer';
+                    del.textContent = '×';
+                    del.onclick = () => {
+                        const next = getBibleBookmarks();
+                        next.splice(idx, 1);
+                        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(next));
+                        renderBibleBookmarks();
+                    };
+                    row.appendChild(jump);
+                    row.appendChild(del);
+                    wrap.appendChild(row);
+                });
+            }
+            window.pycSaveBibleBookmark = function () {
+                const book = document.getElementById('pycBibleBook').value;
+                const chapter = parseInt(document.getElementById('pycBibleChapter').value || '1', 10) || 1;
+                const verses = document.getElementById('pycBibleVerses').value.trim();
+                const translation = document.getElementById('pycBibleVersion')?.value || 'dra';
+                const ref = document.getElementById('pycBibleTitle').textContent.trim() || `${book} ${chapter}`;
+
+                const list = getBibleBookmarks().filter(b => !(b.ref === ref && b.translation === translation));
+                list.unshift({ book, chapter, verses, translation, ref });
+                localStorage.setItem(BOOKMARK_KEY, JSON.stringify(list.slice(0, 15)));
+                renderBibleBookmarks();
+
+                const lbl = document.getElementById('pycBibleBookmarkLabel');
+                if (lbl) {
+                    lbl.textContent = 'Saved!';
+                    setTimeout(() => { lbl.textContent = 'Bookmark'; }, 1500);
+                }
+            };
+            renderBibleBookmarks();
         })();
     </script>
     <x-pyc-faith-chatbot />

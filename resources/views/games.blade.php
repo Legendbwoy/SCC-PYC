@@ -1815,6 +1815,17 @@
 
             refreshPresence();
             setInterval(() => refreshPresence(), 12000);
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const initTab = urlParams.get('tab');
+            const initJoin = urlParams.get('join');
+            if (initTab) {
+                pycSwitchGameTab(initTab);
+            }
+            if (initJoin) {
+                pycSwitchGameTab('multiplayer');
+                pycMpJoinCode(initJoin);
+            }
         })();
     </script>
     <x-pyc-faith-chatbot />

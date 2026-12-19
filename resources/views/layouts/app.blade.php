@@ -379,6 +379,24 @@
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
                     </button>
 
+                    <details class="relative" id="pycOnlineUsersMenu">
+                        <summary class="list-none inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 px-2.5 py-1.5 text-xs font-bold text-emerald-200 transition cursor-pointer"
+                                 title="Members & Officers Currently Online">
+                            <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="hidden sm:inline">Online</span>
+                            <span id="pycTopOnlineCount" class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-[#081F3F] text-[10px] font-extrabold leading-none">0</span>
+                        </summary>
+                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                            <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-[#0B2545]">Currently Online</span>
+                                <span id="pycTopOnlineBreakdown" class="text-[10px] font-bold text-emerald-700">0 active</span>
+                            </div>
+                            <div id="pycTopOnlineList" class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                                <p class="px-4 py-4 text-center text-slate-400">Loading online users...</p>
+                            </div>
+                        </div>
+                    </details>
+
                     <details class="relative">
                         <summary class="list-none relative rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-white transition cursor-pointer"
                                  title="Notifications & Preferences">
@@ -810,6 +828,61 @@
     @if($isExecutive)
         <x-pyc-idle-timeout-modal />
     @endif
+    @auth
+        <script>
+            (function () {
+                const csrf = @json(csrf_token());
+                function pingPresence() {
+                    fetch(@json(route('games.presence')), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({}),
+                    }).catch(function () {});
+                }
+                pingPresence();
+                setInterval(pingPresence, 30000);
+
+                @if($isExecutive)
+                function esc(s) {
+                    return String(s || '').replace(/[&<>"']/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                    });
+                }
+                async function refreshOnlineUsers() {
+                    try {
+                        const res = await fetch(@json(route('portal.online-users')));
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const countEl = document.getElementById('pycTopOnlineCount');
+                        const breakEl = document.getElementById('pycTopOnlineBreakdown');
+                        const listEl = document.getElementById('pycTopOnlineList');
+                        if (countEl) countEl.textContent = String(data.count || 0);
+                        if (breakEl) breakEl.textContent = `${data.officers_count || 0} Officer(s) • ${data.members_count || 0} Member(s)`;
+                        if (listEl) {
+                            const users = Array.isArray(data.users) ? data.users : [];
+                            if (users.length === 0) {
+                                listEl.innerHTML = '<p class="px-4 py-4 text-center text-slate-400">No active users right now.</p>';
+                            } else {
+                                listEl.innerHTML = users.map(function (u) {
+                                    const statusBadge = u.status === 'in_game'
+                                        ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">In Quiz</span>'
+                                        : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Online</span>';
+                                    const sub = u.society_name ? `${esc(u.role)} • ${esc(u.society_name)}` : esc(u.role);
+                                    return `<div class="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50">` +
+                                        `<div class="min-w-0"><p class="font-bold text-slate-900 truncate">${esc(u.name)}</p><p class="text-[10px] text-slate-500 truncate">${sub}</p></div>` +
+                                        `<div class="flex flex-col items-end gap-0.5 shrink-0">${statusBadge}<span class="text-[9px] text-slate-400">${esc(u.last_seen_ago)}</span></div>` +
+                                        `</div>`;
+                                }).join('');
+                            }
+                        }
+                    } catch (_) {}
+                }
+                refreshOnlineUsers();
+                setInterval(refreshOnlineUsers, 25000);
+                @endif
+            })();
+        </script>
+    @endauth
     <script>
         (function () {
             function initSearchableSelects() {

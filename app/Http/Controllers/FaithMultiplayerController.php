@@ -22,6 +22,57 @@ class FaithMultiplayerController extends Controller
         private readonly SystemSettingService $settingService,
     ) {}
 
+    public function onlineUsers(Request $request): JsonResponse
+    {
+        /** @var User|null $actor */
+        $actor = $request->user();
+        abort_unless($actor !== null && $actor->isExecutiveOfficer(), 403);
+
+        if (! $this->tablesReady()) {
+            return response()->json([
+                'count' => 0,
+                'officers_count' => 0,
+                'members_count' => 0,
+                'users' => [],
+            ]);
+        }
+
+        $rows = FaithGamePresence::query()
+            ->with(['user:id,name', 'user.roles:id,name'])
+            ->where('last_seen_at', '>=', now()->subSeconds(90))
+            ->where('status', '!=', 'offline')
+            ->orderByDesc('last_seen_at')
+            ->limit(100)
+            ->get();
+
+        $officersCount = 0;
+        $membersCount = 0;
+        $users = $rows->map(function (FaithGamePresence $p) use (&$officersCount, &$membersCount): array {
+            $role = $p->user?->primaryRoleName() ?? 'Member';
+            if ($role === 'Member') {
+                $membersCount++;
+            } else {
+                $officersCount++;
+            }
+
+            return [
+                'user_id' => $p->user_id,
+                'name' => $p->player_name,
+                'role' => $role,
+                'society_name' => $p->society_name,
+                'status' => $p->status,
+                'last_seen_ago' => $p->last_seen_at?->diffForHumans(short: true) ?? 'now',
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'count' => count($users),
+            'officers_count' => $officersCount,
+            'members_count' => $membersCount,
+            'users' => $users,
+        ]);
+    }
+
     public function presence(Request $request): JsonResponse
     {
         if (! $this->tablesReady()) {

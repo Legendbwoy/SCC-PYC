@@ -166,6 +166,7 @@ Route::post('/api/faith-guide/faqs', [FaithGuideController::class, 'storeFaq'])
     ->middleware(['auth', 'throttle:20,1'])
     ->name('faith-guide.store');
 Route::post('/games/presence', [FaithMultiplayerController::class, 'presence'])->middleware('throttle:40,1')->name('games.presence');
+Route::get('/portal/online-users', [FaithMultiplayerController::class, 'onlineUsers'])->middleware(['auth', 'throttle:60,1'])->name('portal.online-users');
 Route::post('/games/rooms', [FaithMultiplayerController::class, 'createRoom'])->middleware('throttle:15,1')->name('games.rooms.create');
 Route::post('/games/rooms/join', [FaithMultiplayerController::class, 'joinRoom'])->middleware('throttle:20,1')->name('games.rooms.join');
 Route::post('/games/rooms/{room}/invite', [FaithMultiplayerController::class, 'inviteMember'])->middleware('throttle:20,1')->name('games.rooms.invite');

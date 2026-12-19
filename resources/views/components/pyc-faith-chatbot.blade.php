@@ -16,9 +16,9 @@
 
 <!-- Faith Guide Drawer -->
 <div id="pycFaithGuideDrawer"
-     class="hidden fixed bottom-20 right-4 lg:bottom-20 lg:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[78vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+     class="hidden flex-col fixed bottom-20 right-4 lg:bottom-20 lg:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[78vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
     <!-- Header -->
-    <div class="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-[#F5C542] flex items-center justify-between gap-2 shrink-0">
+    <div id="pycFaithGuideHeader" class="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-[#F5C542] flex items-center justify-between gap-2 shrink-0 cursor-move select-none touch-none">
         <div>
             <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">Catholic Apologetics &amp; Revival</p>
             <h3 class="text-sm font-extrabold">CYC Faith Guide</h3>
@@ -103,16 +103,86 @@
         const STORE_URL = @json(route('faith-guide.store'));
         const CSRF = @json(csrf_token());
         let cachedFaqs = null;
+        let suppressNextToggleClick = false;
+
+        function makeDraggable(handleEl, targetEl, options = {}) {
+            if (!handleEl || !targetEl) return;
+            let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            handleEl.addEventListener('pointerdown', function (e) {
+                if (options.ignoreSelector && e.target instanceof Element && e.target.closest(options.ignoreSelector)) {
+                    return;
+                }
+                if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+                const rect = targetEl.getBoundingClientRect();
+                dragging = true;
+                moved = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                origLeft = rect.left;
+                origTop = rect.top;
+
+                if (handleEl.setPointerCapture) {
+                    try { handleEl.setPointerCapture(e.pointerId); } catch (_) {}
+                }
+            });
+
+            window.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+                    moved = true;
+                }
+                if (!moved) return;
+
+                const maxLeft = Math.max(8, window.innerWidth - targetEl.offsetWidth - 8);
+                const maxTop = Math.max(8, window.innerHeight - targetEl.offsetHeight - 8);
+                const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + dx));
+                const nextTop = Math.max(8, Math.min(maxTop, origTop + dy));
+
+                targetEl.style.left = nextLeft + 'px';
+                targetEl.style.top = nextTop + 'px';
+                targetEl.style.right = 'auto';
+                targetEl.style.bottom = 'auto';
+            });
+
+            window.addEventListener('pointerup', function () {
+                if (!dragging) return;
+                dragging = false;
+                if (moved && options.onMoved) {
+                    options.onMoved();
+                }
+            });
+        }
+
+        const toggleBtn = document.getElementById('pycFaithGuideToggle');
+        const drawerEl = document.getElementById('pycFaithGuideDrawer');
+        const headerEl = document.getElementById('pycFaithGuideHeader');
+
+        makeDraggable(toggleBtn, toggleBtn, {
+            onMoved: function () {
+                suppressNextToggleClick = true;
+                setTimeout(() => { suppressNextToggleClick = false; }, 120);
+            },
+        });
+
+        makeDraggable(headerEl, drawerEl, {
+            ignoreSelector: 'button',
+        });
 
         function esc(str) {
             return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
         }
 
         window.pycToggleFaithGuide = function (force) {
+            if (suppressNextToggleClick && typeof force !== 'boolean') return;
             const drawer = document.getElementById('pycFaithGuideDrawer');
             if (!drawer) return;
             const show = typeof force === 'boolean' ? force : drawer.classList.contains('hidden');
             drawer.classList.toggle('hidden', !show);
+            drawer.classList.toggle('flex', show);
             if (show) {
                 document.getElementById('pycFgInput')?.focus();
             }
@@ -125,6 +195,7 @@
             const bBrowse = document.getElementById('pycFgTabBrowse');
             if (mode === 'browse') {
                 chatEl?.classList.add('hidden');
+                chatEl?.classList.remove('flex');
                 browseEl?.classList.remove('hidden');
                 if (bChat) bChat.className = 'px-2.5 py-1 rounded-lg bg-white/10 text-sky-100 text-[10px] font-extrabold cursor-pointer';
                 if (bBrowse) bBrowse.className = 'px-2.5 py-1 rounded-lg bg-[#F5C542] text-[#0B2545] text-[10px] font-extrabold cursor-pointer';
@@ -132,6 +203,7 @@
             } else {
                 browseEl?.classList.add('hidden');
                 chatEl?.classList.remove('hidden');
+                chatEl?.classList.add('flex');
                 if (bChat) bChat.className = 'px-2.5 py-1 rounded-lg bg-[#F5C542] text-[#0B2545] text-[10px] font-extrabold cursor-pointer';
                 if (bBrowse) bBrowse.className = 'px-2.5 py-1 rounded-lg bg-white/10 text-sky-100 text-[10px] font-extrabold cursor-pointer';
             }

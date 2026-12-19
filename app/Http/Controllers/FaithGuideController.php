@@ -31,7 +31,7 @@ class FaithGuideController extends Controller
             'question' => ['required', 'string', 'max:500'],
         ]);
 
-        $question = trim($validated['question']);
+        $question = trim(strip_tags((string) $validated['question']));
         $search = CatholicApologeticsCatalog::search($question, $this->settingService);
         $best = $search['best'];
         $related = array_map(

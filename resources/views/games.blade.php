@@ -117,30 +117,45 @@
                             <h2 class="text-lg font-extrabold text-[#0B2545]">Catholic &amp; Scripture Trivia</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select id="pycTriviaCategory" onchange="pycStartTrivia()" class="pyc-input py-1.5 text-xs bg-white w-auto">
+                            <select id="pycTriviaCategory" onchange="pycResetTriviaToReady()" class="pyc-input py-1.5 text-xs bg-white w-auto">
                                 <option value="ALL">All Categories</option>
                                 <option value="Bible & Gospel">Bible &amp; Gospel</option>
                                 <option value="Saints & St. Cecilia">Saints &amp; St. Cecilia</option>
                                 <option value="The Mass & Liturgy">The Mass &amp; Liturgy</option>
                                 <option value="Sacraments & Catechism">Sacraments &amp; Catechism</option>
                             </select>
-                            <select id="pycTriviaLevel" onchange="pycStartTrivia()" class="pyc-input py-1.5 text-xs bg-white w-auto">
+                            <select id="pycTriviaLevel" onchange="pycResetTriviaToReady()" class="pyc-input py-1.5 text-xs bg-white w-auto">
                                 <option value="ALL">All Levels</option>
                                 <option value="Beginner">Beginner</option>
                                 <option value="Intermediate">Intermediate (+5)</option>
                                 <option value="Scholar">Scholar (+10)</option>
                             </select>
                             <button type="button" id="pycTrivia5050Btn" onclick="pycUseTrivia5050()"
-                                    class="rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-extrabold text-amber-900 cursor-pointer transition">
+                                    class="hidden rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-extrabold text-amber-900 cursor-pointer transition">
                                 50/50 Lifeline
                             </button>
-                            <button type="button" onclick="pycStartTrivia()" class="btn-pyc-primary py-1.5 px-4 text-xs">
-                                Start / Restart
+                            <button type="button" id="pycTriviaPauseBtn" onclick="pycToggleTriviaPause()"
+                                    class="hidden rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0B2545] cursor-pointer transition">
+                                Pause
+                            </button>
+                            <button type="button" id="pycTriviaStartBtn" onclick="pycStartTrivia()" class="btn-pyc-primary py-1.5 px-4 text-xs">
+                                Start Quiz
                             </button>
                         </div>
                     </div>
 
-                    <div id="pycTriviaStatus" class="space-y-2 text-xs">
+                    <div id="pycTriviaReady" class="rounded-2xl bg-slate-50/80 border border-slate-200 p-6 text-center space-y-3 pyc-anim-pop">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F]">8 Questions &bull; 20s Per Question</p>
+                        <h3 class="text-lg font-extrabold text-[#0B2545]">Ready to Test Your Catholic &amp; Bible Knowledge?</h3>
+                        <p class="text-xs text-slate-600 max-w-md mx-auto">
+                            Choose your Category and Level above, then click <strong>Start Quiz</strong> when you are ready. You can pause and continue anytime.
+                        </p>
+                        <button type="button" onclick="pycStartTrivia()" class="btn-pyc-primary px-6 py-2.5 text-xs">
+                            Start Quiz Now
+                        </button>
+                    </div>
+
+                    <div id="pycTriviaStatus" class="hidden space-y-2 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <span id="pycTriviaProgress" class="font-bold text-slate-600">Question 1 of 8</span>
                             <div class="flex items-center gap-2.5">
@@ -154,7 +169,20 @@
                         </div>
                     </div>
 
-                    <div id="pycTriviaStage" class="space-y-4">
+                    <div id="pycTriviaPausedOverlay" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-8 text-center space-y-3 pyc-anim-pop">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Game Paused</p>
+                        <h3 class="text-lg font-extrabold text-[#0B2545]">Take a breather &mdash; your timer and streak are saved.</h3>
+                        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                            <button type="button" onclick="pycToggleTriviaPause()" class="btn-pyc-primary px-6 py-2 text-xs">
+                                Continue Quiz
+                            </button>
+                            <button type="button" onclick="pycStartTrivia()" class="btn-pyc-outline px-4 py-2 text-xs">
+                                Restart Round
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="pycTriviaStage" class="hidden space-y-4">
                         <div id="pycTriviaQuestionCard" class="rounded-2xl bg-slate-50/80 border border-slate-200 p-5 pyc-anim-pop">
                             <div class="flex flex-wrap items-center gap-2 mb-2">
                                 <span id="pycTriviaCatBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-[#0F2D59] text-[10px] font-extrabold uppercase tracking-wider"></span>
@@ -910,6 +938,9 @@
             }
 
             window.pycSwitchGameTab = function (tab) {
+                if (tab !== 'trivia' && triviaTimer && !triviaPaused && !triviaAnswered) {
+                    pycToggleTriviaPause(true);
+                }
                 document.querySelectorAll('.pyc-game-panel').forEach(p => p.classList.add('hidden'));
                 document.getElementById(`pycGamePanel-${tab}`)?.classList.remove('hidden');
                 document.querySelectorAll('[data-game-tab]').forEach(btn => {
@@ -921,11 +952,61 @@
 
             // ---------------- GAME 1: TRIVIA ----------------
             let triviaQueue = [], triviaIdx = 0, triviaScore = 0, triviaStreak = 0, triviaCorrectCount = 0;
-            let triviaTimer = null, triviaSec = 20, triviaAnswered = false, trivia5050Used = false;
+            let triviaTimer = null, triviaSec = 20, triviaAnswered = false, trivia5050Used = false, triviaPaused = false;
             let currentIndexedOpts = [];
+
+            window.pycResetTriviaToReady = function () {
+                if (triviaTimer) clearInterval(triviaTimer);
+                triviaTimer = null;
+                triviaPaused = false;
+                document.getElementById('pycTriviaReady')?.classList.remove('hidden');
+                document.getElementById('pycTriviaStage')?.classList.add('hidden');
+                document.getElementById('pycTriviaStatus')?.classList.add('hidden');
+                document.getElementById('pycTriviaSummary')?.classList.add('hidden');
+                document.getElementById('pycTriviaPausedOverlay')?.classList.add('hidden');
+                document.getElementById('pycTrivia5050Btn')?.classList.add('hidden');
+                document.getElementById('pycTriviaPauseBtn')?.classList.add('hidden');
+                const startBtn = document.getElementById('pycTriviaStartBtn');
+                if (startBtn) startBtn.textContent = 'Start Quiz';
+            };
+
+            function startTriviaCountdown() {
+                if (triviaTimer) clearInterval(triviaTimer);
+                triviaTimer = setInterval(() => {
+                    if (triviaPaused || triviaAnswered) return;
+                    triviaSec--;
+                    document.getElementById('pycTriviaTimer').textContent = `${triviaSec}s`;
+                    updateTriviaTimerBar();
+                    if (triviaSec <= 0) {
+                        clearInterval(triviaTimer);
+                        if (!triviaAnswered) handleTriviaAnswer(null, false, triviaQueue[triviaIdx]?.note || '', currentIndexedOpts, document.getElementById('pycTriviaOptions'), true);
+                    }
+                }, 1000);
+            }
+
+            window.pycToggleTriviaPause = function (forcePause = null) {
+                const stage = document.getElementById('pycTriviaStage');
+                const overlay = document.getElementById('pycTriviaPausedOverlay');
+                const pauseBtn = document.getElementById('pycTriviaPauseBtn');
+                if (!triviaQueue.length || document.getElementById('pycTriviaStatus')?.classList.contains('hidden')) return;
+
+                triviaPaused = typeof forcePause === 'boolean' ? forcePause : !triviaPaused;
+                if (triviaPaused) {
+                    if (triviaTimer) clearInterval(triviaTimer);
+                    stage?.classList.add('hidden');
+                    overlay?.classList.remove('hidden');
+                    if (pauseBtn) pauseBtn.textContent = 'Continue';
+                } else {
+                    overlay?.classList.add('hidden');
+                    stage?.classList.remove('hidden');
+                    if (pauseBtn) pauseBtn.textContent = 'Pause';
+                    if (!triviaAnswered) startTriviaCountdown();
+                }
+            };
 
             window.pycStartTrivia = function () {
                 if (triviaTimer) clearInterval(triviaTimer);
+                triviaPaused = false;
                 const cat = document.getElementById('pycTriviaCategory')?.value || 'ALL';
                 const lvl = document.getElementById('pycTriviaLevel')?.value || 'ALL';
                 const pool = TRIVIA_BANK.filter((q) => {
@@ -936,7 +1017,13 @@
                 triviaQueue = shuffle(pool.length > 0 ? pool : TRIVIA_BANK).slice(0, 8);
                 triviaIdx = 0; triviaScore = 0; triviaStreak = 0; triviaCorrectCount = 0; trivia5050Used = false;
                 const b50 = document.getElementById('pycTrivia5050Btn');
-                if (b50) { b50.disabled = false; b50.classList.remove('opacity-40'); b50.textContent = '50/50 Lifeline'; }
+                if (b50) { b50.disabled = false; b50.classList.remove('opacity-40', 'hidden'); b50.textContent = '50/50 Lifeline'; }
+                const pBtn = document.getElementById('pycTriviaPauseBtn');
+                if (pBtn) { pBtn.classList.remove('hidden'); pBtn.textContent = 'Pause'; }
+                const startBtn = document.getElementById('pycTriviaStartBtn');
+                if (startBtn) startBtn.textContent = 'Restart';
+                document.getElementById('pycTriviaReady')?.classList.add('hidden');
+                document.getElementById('pycTriviaPausedOverlay')?.classList.add('hidden');
                 document.getElementById('pycTriviaStage').classList.remove('hidden');
                 document.getElementById('pycTriviaStatus').classList.remove('hidden');
                 document.getElementById('pycTriviaSummary').classList.add('hidden');
@@ -1003,15 +1090,7 @@
                 triviaSec = 20;
                 document.getElementById('pycTriviaTimer').textContent = `${triviaSec}s`;
                 updateTriviaTimerBar();
-                triviaTimer = setInterval(() => {
-                    triviaSec--;
-                    document.getElementById('pycTriviaTimer').textContent = `${triviaSec}s`;
-                    updateTriviaTimerBar();
-                    if (triviaSec <= 0) {
-                        clearInterval(triviaTimer);
-                        if (!triviaAnswered) handleTriviaAnswer(null, false, q.note, currentIndexedOpts, optsEl, true);
-                    }
-                }, 1000);
+                startTriviaCountdown();
             }
 
             function handleTriviaAnswer(clickedBtn, isCorrect, note, indexedOpts, optsEl, timedOut = false) {
@@ -1060,6 +1139,8 @@
                 if (triviaIdx >= triviaQueue.length) {
                     document.getElementById('pycTriviaStage').classList.add('hidden');
                     document.getElementById('pycTriviaStatus').classList.add('hidden');
+                    document.getElementById('pycTriviaPauseBtn')?.classList.add('hidden');
+                    document.getElementById('pycTrivia5050Btn')?.classList.add('hidden');
                     document.getElementById('pycTriviaSummary').classList.remove('hidden');
                     const acc = Math.round((triviaCorrectCount / triviaQueue.length) * 100);
                     document.getElementById('pycTriviaFinalScore').textContent = `${triviaScore} Points (${acc}%)`;
@@ -1398,7 +1479,7 @@
                 }
             };
 
-            pycStartTrivia();
+            pycResetTriviaToReady();
             pycStartWhoAmI();
             pycStartVestments();
             pycStartMassOrder();

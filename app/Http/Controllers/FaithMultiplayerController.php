@@ -217,6 +217,14 @@ class FaithMultiplayerController extends Controller
 
     public function inviteMember(Request $request, FaithGameRoom $room): JsonResponse
     {
+        [$playerKey] = $this->resolvePlayer($request);
+        $isJoined = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $playerKey)
+            ->where('invite_status', 'joined')
+            ->exists();
+        abort_unless($isJoined, 403, 'You must join this room before inviting others.');
+
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
         ]);
@@ -249,6 +257,12 @@ class FaithMultiplayerController extends Controller
     public function roomState(Request $request, FaithGameRoom $room): JsonResponse
     {
         [$playerKey] = $this->resolvePlayer($request);
+        $isJoined = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $playerKey)
+            ->where('invite_status', 'joined')
+            ->exists();
+        abort_unless($isJoined, 403, 'Join the room to view live match state.');
 
         return response()->json($this->serializeRoom($room, $playerKey));
     }
@@ -256,6 +270,8 @@ class FaithMultiplayerController extends Controller
     public function startRoom(Request $request, FaithGameRoom $room): JsonResponse
     {
         [$playerKey, $playerName] = $this->resolvePlayer($request);
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_host'] ?? false), 403, 'Only the room host can start the match.');
 
         if ($room->status === 'waiting') {
             $room->update([
@@ -320,13 +336,24 @@ class FaithMultiplayerController extends Controller
         ]);
 
         [$playerKey, $playerName, $societyName, $user] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $isJoined = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $playerKey)
+            ->where('invite_status', 'joined')
+            ->exists();
+        abort_unless($isJoined, 403, 'You must join this room to send messages.');
+
+        $cleanBody = trim(strip_tags((string) $validated['body']));
+        if ($cleanBody === '') {
+            return response()->json(['message' => 'Message cannot be empty.'], 422);
+        }
 
         FaithGameMessage::query()->create([
             'room_id' => $room->id,
             'user_id' => $user?->id,
             'sender_name' => $playerName,
             'society_name' => $societyName,
-            'body' => trim($validated['body']),
+            'body' => $cleanBody,
         ]);
 
         return response()->json($this->serializeRoom($room, $playerKey));

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Liturgical;
 
+use App\Support\Shared\SystemSettingService;
+
 /**
  * Provides the 73-book Catholic Bible index, Order of the Roman Missal,
  * and General Instruction of the Roman Missal (GIRM) reference sections.
@@ -286,6 +288,150 @@ class CatholicBooksCatalog
                     'Red: Palm Sunday, Good Friday, Pentecost, Apostles, and Martyrs (including St. Cecilia).',
                     'Green: Ordinary Time. Violet: Advent, Lent, and Masses for the Dead. Rose: Gaudete & Laetare Sundays.',
                 ],
+            ],
+        ];
+    }
+
+    public const CUSTOM_HYMNS_SETTING_KEY = 'liturgical.custom_hymns';
+
+    /**
+     * @return list<array{id: string, number: string, title: string, category: string, lyrics: string, custom?: bool}>
+     */
+    public static function allHymns(SystemSettingService $settingService): array
+    {
+        return array_merge(self::customHymns($settingService), self::builtInHymns());
+    }
+
+    /**
+     * @return list<array{id: string, number: string, title: string, category: string, lyrics: string, custom: bool}>
+     */
+    public static function customHymns(SystemSettingService $settingService): array
+    {
+        $raw = $settingService->get(self::CUSTOM_HYMNS_SETTING_KEY, []);
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($raw as $item) {
+            if (! is_array($item) || empty($item['title']) || empty($item['lyrics'])) {
+                continue;
+            }
+            $out[] = [
+                'id' => (string) ($item['id'] ?? uniqid('hymn_', true)),
+                'number' => (string) ($item['number'] ?? ''),
+                'title' => (string) $item['title'],
+                'category' => (string) ($item['category'] ?? 'Entrance'),
+                'lyrics' => (string) $item['lyrics'],
+                'custom' => true,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Public-domain traditional Catholic hymns for Mass, Adoration, Marian devotion, and Youth.
+     *
+     * @return list<array{id: string, number: string, title: string, category: string, lyrics: string}>
+     */
+    public static function builtInHymns(): array
+    {
+        return [
+            [
+                'id' => 'h1',
+                'number' => 'Hymn 1',
+                'title' => 'Holy God, We Praise Thy Name',
+                'category' => 'Entrance',
+                'lyrics' => "1. Holy God, we praise Thy Name;\nLord of all, we bow before Thee!\nAll on earth Thy scepter claim,\nAll in Heaven above adore Thee;\nInfinite Thy vast domain,\nEverlasting is Thy reign.\n\n2. Hark! the loud celestial hymn\nAngel choirs above are raising,\nCherubim and seraphim,\nIn unceasing chorus praising;\nFill the heavens with sweet accord:\nHoly, holy, holy, Lord!\n\n3. Holy Father, Holy Son,\nHoly Spirit, Three we name Thee;\nWhile in essence only One,\nUndivided God we claim Thee;\nAnd adoring bend the knee,\nWhile we own the mystery.",
+            ],
+            [
+                'id' => 'h2',
+                'number' => 'Hymn 2',
+                'title' => 'Come, Holy Ghost, Creator Blest',
+                'category' => 'Entrance',
+                'lyrics' => "1. Come, Holy Ghost, Creator blest,\nAnd in our hearts take up Thy rest;\nCome with Thy grace and heavenly aid\nTo fill the hearts which Thou hast made.\n\n2. O Comforter, to Thee we cry,\nO heavenly gift of God Most High,\nO fount of life and fire of love,\nAnd sweet anointing from above.\n\n3. Praise be to Thee, Father and Son,\nAnd Holy Spirit, Three in One;\nAnd may the Son on us bestow\nThe gifts that from the Spirit flow.",
+            ],
+            [
+                'id' => 'h3',
+                'number' => 'Hymn 3',
+                'title' => 'All Creatures of Our God and King',
+                'category' => 'Entrance',
+                'lyrics' => "1. All creatures of our God and King,\nLift up your voice and with us sing,\nAlleluia! Alleluia!\nThou burning sun with golden beam,\nThou silver moon with softer gleam!\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!\n\n2. Let all things their Creator bless,\nAnd worship Him in humbleness,\nO praise Him! Alleluia!\nPraise, praise the Father, praise the Son,\nAnd praise the Spirit, Three in One!\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!",
+            ],
+            [
+                'id' => 'h4',
+                'number' => 'Hymn 4',
+                'title' => 'Take My Life, and Let It Be',
+                'category' => 'Offertory',
+                'lyrics' => "1. Take my life, and let it be\nConsecrated, Lord, to Thee;\nTake my moments and my days,\nLet them flow in ceaseless praise.\n\n2. Take my hands, and let them move\nAt the impulse of Thy love;\nTake my feet, and let them be\nSwift and beautiful for Thee.\n\n3. Take my voice, and let me sing\nAlways, only, for my King;\nTake my lips, and let them be\nFilled with messages from Thee.",
+            ],
+            [
+                'id' => 'h5',
+                'number' => 'Hymn 5',
+                'title' => 'Soul of My Saviour (Anima Christi)',
+                'category' => 'Communion',
+                'lyrics' => "1. Soul of my Saviour, sanctify my breast;\nBody of Christ, be Thou my saving guest;\nBlood of my Saviour, bathe me in Thy tide,\nWash me with water flowing from Thy side.\n\n2. Strength and protection may Thy Passion be;\nO blessed Jesus, hear and answer me;\nDeep in Thy wounds, Lord, hide and shelter me;\nSo shall I never, never part from Thee.\n\n3. Guard and defend me from the foe malign;\nIn death's dread moments make me only Thine;\nCall me, and bid me come to Thee on high,\nWhere I may praise Thee with Thy saints for aye.",
+            ],
+            [
+                'id' => 'h6',
+                'number' => 'Hymn 6',
+                'title' => 'Sweet Sacrament Divine',
+                'category' => 'Communion',
+                'lyrics' => "1. Sweet Sacrament divine,\nHid in Thine earthly home,\nLo, round Thy lowly shrine,\nWith suppliant hearts we come;\nJesus, to Thee our voice we raise\nIn songs of love and heartfelt praise:\nSweet Sacrament divine.\n\n2. Sweet Sacrament of peace,\nDear home for every heart,\nWhere restless yearnings cease\nAnd sorrows all depart;\nThere in Thine ear all trustfully\nWe tell our tale of misery:\nSweet Sacrament of peace.",
+            ],
+            [
+                'id' => 'h7',
+                'number' => 'Hymn 7',
+                'title' => 'O Bread of Heaven, Beneath This Veil',
+                'category' => 'Communion',
+                'lyrics' => "1. O Bread of Heaven, beneath this veil\nThou dost my very God conceal;\nMy Jesus, dearest treasure, hail;\nI love Thee and adoring kneel;\nEach loving soul by Thee is fed\nWith Thine own self in form of bread.\n\n2. O Food of Life, Thou who dost give\nThe pledge of immortality;\nI live; no, 'tis not I that live;\nGod gives me life, God lives in me:\nHe feeds my soul, He guides my ways,\nAnd every grief with joy repays.",
+            ],
+            [
+                'id' => 'h8',
+                'number' => 'Hymn 8',
+                'title' => 'Tantum Ergo Sacramentum (Down in Adoration Falling)',
+                'category' => 'Adoration & Benediction',
+                'lyrics' => "1. Tantum ergo Sacramentum\nVeneremur cernui:\nEt antiquum documentum\nNovo cedat ritui:\nPraestet fides supplementum\nSensuum defectui.\n\n2. Genitori, Genitoque\nLaus et iubilatio,\nSalus, honor, virtus quoque\nSit et benedictio:\nProcedenti ab utroque\nCompar sit laudatio. Amen.\n\n(English: Down in adoration falling, / Lo! the sacred Host we hail; / Lo! o'er ancient forms departing, / Newer rites of grace prevail; / Faith for all defects supplying, / Where the feeble senses fail.)",
+            ],
+            [
+                'id' => 'h9',
+                'number' => 'Hymn 9',
+                'title' => 'O Salutaris Hostia (O Saving Victim)',
+                'category' => 'Adoration & Benediction',
+                'lyrics' => "1. O salutaris Hostia,\nQuae caeli pandis ostium:\nBella premunt hostilia,\nDa robur, fer auxilium.\n\n2. Uni trinoque Domino\nSit sempiterna gloria,\nQui vitam sine termino\nNobis donet in patria. Amen.\n\n(English: O saving Victim, opening wide / The gate of heaven to man below; / Our foes press on from every side: / Thine aid supply, Thy strength bestow.)",
+            ],
+            [
+                'id' => 'h10',
+                'number' => 'Hymn 10',
+                'title' => 'Immaculate Mary (Lourdes Hymn)',
+                'category' => 'Marian',
+                'lyrics' => "1. Immaculate Mary, thy praises we sing,\nWho reignest in splendor with Jesus our King.\nAve, ave, ave, Maria!\nAve, ave, ave, Maria!\n\n2. In heaven the blessed thy glory proclaim,\nOn earth we, thy children, invoke thy fair name.\nAve, ave, ave, Maria!\nAve, ave, ave, Maria!\n\n3. We pray for our Mother, the Church upon earth,\nAnd bless, sweetest Lady, the land of our birth.\nAve, ave, ave, Maria!\nAve, ave, ave, Maria!",
+            ],
+            [
+                'id' => 'h11',
+                'number' => 'Hymn 11',
+                'title' => 'Salve Regina (Hail, Holy Queen)',
+                'category' => 'Marian',
+                'lyrics' => "Salve, Regina, Mater misericordiae,\nvita, dulcedo, et spes nostra, salve.\nAd te clamamus exsules filii Hevae,\nad te suspiramus, gementes et flentes\nin hac lacrimarum valle.\n\nEia, ergo, advocata nostra, illos tuos\nmisericordes oculos ad nos converte;\net Iesum, benedictum fructum ventris tui,\nnobis post hoc exsilium ostende.\nO clemens, O pia, O dulcis Virgo Maria.",
+            ],
+            [
+                'id' => 'h12',
+                'number' => 'Hymn 12',
+                'title' => 'Be Thou My Vision',
+                'category' => 'Recessional & Youth',
+                'lyrics' => "1. Be Thou my Vision, O Lord of my heart;\nNaught be all else to me, save that Thou art—\nThou my best thought, by day or by night,\nWaking or sleeping, Thy presence my light.\n\n2. Be Thou my Wisdom, and Thou my true Word;\nI ever with Thee and Thou with me, Lord;\nThou my great Father, I Thy true son;\nThou in me dwelling, and I with Thee one.\n\n3. High King of Heaven, my victory won,\nMay I reach Heaven's joys, O bright Heaven's Sun!\nHeart of my own heart, whatever befall,\nStill be my Vision, O Ruler of all.",
+            ],
+            [
+                'id' => 'h13',
+                'number' => 'Hymn 13',
+                'title' => 'Faith of Our Fathers',
+                'category' => 'Recessional & Youth',
+                'lyrics' => "1. Faith of our fathers, living still\nIn spite of dungeon, fire, and sword,\nO how our hearts beat high with joy\nWhene'er we hear that glorious word!\n\nRefrain:\nFaith of our fathers, holy faith!\nWe will be true to thee till death!\n\n2. Faith of our fathers, we will love\nBoth friend and foe in all our strife,\nAnd preach thee, too, as love knows how,\nBy kindly words and virtuous life.",
             ],
         ];
     }

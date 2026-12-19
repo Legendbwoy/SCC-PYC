@@ -20,7 +20,44 @@ class FaithGamesCatalog
      */
     public static function allTriviaQuestions(SystemSettingService $settingService): array
     {
-        return array_merge(self::customTriviaQuestions($settingService), self::triviaQuestions());
+        return array_merge(
+            self::customTriviaQuestions($settingService),
+            self::triviaQuestions(),
+            FaithGamesExpandedBank::generate(),
+        );
+    }
+
+    /**
+     * Returns a balanced, randomized subset (plus all custom questions) for fast page load & offline caching.
+     *
+     * @return list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}>
+     */
+    public static function sampledTriviaQuestions(SystemSettingService $settingService, int $perCategory = 35): array
+    {
+        $custom = self::customTriviaQuestions($settingService);
+        $pool = array_merge(self::triviaQuestions(), FaithGamesExpandedBank::generate());
+
+        $byCat = [];
+        foreach ($pool as $q) {
+            $byCat[$q['category']][] = $q;
+        }
+
+        $sampled = $custom;
+        foreach ($byCat as $items) {
+            shuffle($items);
+            foreach (array_slice($items, 0, $perCategory) as $item) {
+                $sampled[] = $item;
+            }
+        }
+
+        return $sampled;
+    }
+
+    public static function totalTriviaBankCount(SystemSettingService $settingService): int
+    {
+        return count(self::customTriviaQuestions($settingService))
+            + count(self::triviaQuestions())
+            + count(FaithGamesExpandedBank::generate());
     }
 
     /**

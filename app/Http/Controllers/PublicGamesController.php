@@ -38,7 +38,8 @@ class PublicGamesController extends Controller
         }
 
         return view('games', [
-            'triviaQuestions' => FaithGamesCatalog::allTriviaQuestions($this->settingService),
+            'triviaQuestions' => FaithGamesCatalog::sampledTriviaQuestions($this->settingService, 40),
+            'triviaBankTotal' => FaithGamesCatalog::totalTriviaBankCount($this->settingService),
             'customTriviaQuestions' => FaithGamesCatalog::customTriviaQuestions($this->settingService),
             'whoAmIChallenges' => FaithGamesCatalog::allWhoAmIChallenges($this->settingService),
             'customWhoAmIChallenges' => FaithGamesCatalog::customWhoAmIChallenges($this->settingService),
@@ -49,6 +50,32 @@ class PublicGamesController extends Controller
             'userSociety' => $userSociety,
             'canManageQuestions' => $user?->isExecutiveOfficer() ?? false,
             'leaderboard' => $this->leaderboardData(),
+        ]);
+    }
+
+    public function triviaBank(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'category' => ['nullable', 'string', 'max:60'],
+            'level' => ['nullable', 'in:ALL,Beginner,Intermediate,Scholar'],
+        ]);
+
+        $cat = trim((string) ($validated['category'] ?? 'ALL')) ?: 'ALL';
+        $lvl = trim((string) ($validated['level'] ?? 'ALL')) ?: 'ALL';
+
+        $all = FaithGamesCatalog::allTriviaQuestions($this->settingService);
+        $filtered = array_values(array_filter($all, static function (array $q) use ($cat, $lvl): bool {
+            $catOk = $cat === 'ALL' || $q['category'] === $cat;
+            $lvlOk = $lvl === 'ALL' || ($q['level'] ?? 'Beginner') === $lvl;
+
+            return $catOk && $lvlOk;
+        }));
+
+        shuffle($filtered);
+
+        return response()->json([
+            'questions' => array_slice($filtered, 0, 80),
+            'total_bank' => count($all),
         ]);
     }
 

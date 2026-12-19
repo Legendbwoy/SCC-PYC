@@ -56,6 +56,9 @@ class PublicBooksController extends Controller
             'initialChapterData' => $initialChapterData,
             'uploadedBooks' => $this->uploadedBooks(),
             'officialSources' => CatholicBooksCatalog::officialSources(),
+            'hymns' => CatholicBooksCatalog::allHymns($this->settingService),
+            'customHymns' => CatholicBooksCatalog::customHymns($this->settingService),
+            'canManageHymns' => $request->user()?->isExecutiveOfficer() ?? false,
             'bibleReaderVoice' => (string) ($this->settingService->get('rosary.default_bible_voice') ?: 'neural:ryan'),
         ]);
     }
@@ -210,6 +213,70 @@ class PublicBooksController extends Controller
         return redirect()
             ->route('books')
             ->with('status', 'Removed book from the Catholic Books Library.');
+    }
+
+    public function storeHymn(Request $request): RedirectResponse
+    {
+        /** @var User|null $actor */
+        $actor = $request->user();
+        abort_unless($actor !== null && $actor->isExecutiveOfficer(), 403);
+
+        $validated = $request->validate([
+            'number' => ['nullable', 'string', 'max:32'],
+            'title' => ['required', 'string', 'max:160'],
+            'category' => ['required', 'string', 'max:60'],
+            'lyrics' => ['required', 'string', 'max:6000'],
+        ]);
+
+        $hymns = CatholicBooksCatalog::customHymns($this->settingService);
+        array_unshift($hymns, [
+            'id' => 'hymn_'.Str::random(8),
+            'number' => trim((string) ($validated['number'] ?? '')) ?: 'NCH',
+            'title' => trim($validated['title']),
+            'category' => trim($validated['category']),
+            'lyrics' => trim($validated['lyrics']),
+            'custom' => true,
+        ]);
+
+        $this->settingService->set(
+            key: CatholicBooksCatalog::CUSTOM_HYMNS_SETTING_KEY,
+            value: json_encode(array_values($hymns), JSON_THROW_ON_ERROR),
+            group: 'liturgical',
+            type: 'json',
+            description: 'Custom parish & New Catholic Hymnal entries.',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('books', ['tab' => 'hymnal'])
+            ->with('status', "Added hymn \"{$validated['title']}\" to the Catholic Hymnal.");
+    }
+
+    public function destroyHymn(Request $request, string $id): RedirectResponse
+    {
+        /** @var User|null $actor */
+        $actor = $request->user();
+        abort_unless($actor !== null && $actor->isExecutiveOfficer(), 403);
+
+        $hymns = array_values(array_filter(
+            CatholicBooksCatalog::customHymns($this->settingService),
+            static fn (array $h): bool => $h['id'] !== $id
+        ));
+
+        $this->settingService->set(
+            key: CatholicBooksCatalog::CUSTOM_HYMNS_SETTING_KEY,
+            value: json_encode($hymns, JSON_THROW_ON_ERROR),
+            group: 'liturgical',
+            type: 'json',
+            description: 'Custom parish & New Catholic Hymnal entries.',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('books', ['tab' => 'hymnal'])
+            ->with('status', 'Removed custom hymn from Catholic Hymnal.');
     }
 
     /**

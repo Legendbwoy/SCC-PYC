@@ -158,7 +158,12 @@ Route::post('/gallery/download-bulk', [PublicGalleryController::class, 'download
 Route::get('/readings', PublicReadingsController::class)->name('readings');
 Route::get('/books', [PublicBooksController::class, 'index'])->name('books');
 Route::get('/api/books/bible', [PublicBooksController::class, 'bibleChapter'])->name('books.bible');
+Route::middleware('auth')->group(function (): void {
+    Route::post('/books/hymns', [PublicBooksController::class, 'storeHymn'])->name('books.hymns.store');
+    Route::delete('/books/hymns/{id}', [PublicBooksController::class, 'destroyHymn'])->name('books.hymns.destroy');
+});
 Route::get('/games', [PublicGamesController::class, 'index'])->name('games.index');
+Route::get('/api/games/trivia-bank', [PublicGamesController::class, 'triviaBank'])->middleware('throttle:30,1')->name('games.trivia-bank');
 Route::post('/games/score', [PublicGamesController::class, 'storeScore'])->middleware('throttle:20,1')->name('games.score');
 Route::get('/api/faith-guide/faqs', [FaithGuideController::class, 'faqs'])->name('faith-guide.faqs');
 Route::post('/api/faith-guide/ask', [FaithGuideController::class, 'ask'])->middleware('throttle:30,1')->name('faith-guide.ask');

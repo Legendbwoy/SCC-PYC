@@ -113,7 +113,7 @@
                 <section id="pycGamePanel-trivia" class="pyc-game-panel pyc-card p-6 space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                         <div>
-                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Timed 8-Question Round</p>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Timed 8-Question Round &bull; {{ number_format($triviaBankTotal ?? count($triviaQuestions)) }} Questions</p>
                             <h2 class="text-lg font-extrabold text-[#0B2545]">Catholic &amp; Scripture Trivia</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -137,6 +137,11 @@
                             <button type="button" id="pycTriviaPauseBtn" onclick="pycToggleTriviaPause()"
                                     class="hidden rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-[#0B2545] cursor-pointer transition">
                                 Pause
+                            </button>
+                            <button type="button" onclick="pycLoadFreshTriviaSet()"
+                                    class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0F2D59] cursor-pointer transition"
+                                    title="Load a fresh batch from the {{ number_format($triviaBankTotal ?? 4000) }}+ question bank">
+                                Fresh Set
                             </button>
                             <button type="button" id="pycTriviaStartBtn" onclick="pycStartTrivia()" class="btn-pyc-primary py-1.5 px-4 text-xs">
                                 Start Quiz
@@ -686,7 +691,7 @@
 
     <script>
         (function () {
-            const TRIVIA_BANK = @json($triviaQuestions);
+            let TRIVIA_BANK = @json($triviaQuestions);
             const WHO_AM_I_BANK = @json($whoAmIChallenges);
             const VESTMENT_BANK = @json($liturgicalMatches);
             const MASS_SEQUENCES = @json($massSequences);
@@ -1002,6 +1007,22 @@
                     if (pauseBtn) pauseBtn.textContent = 'Pause';
                     if (!triviaAnswered) startTriviaCountdown();
                 }
+            };
+
+            window.pycLoadFreshTriviaSet = async function () {
+                const cat = document.getElementById('pycTriviaCategory')?.value || 'ALL';
+                const lvl = document.getElementById('pycTriviaLevel')?.value || 'ALL';
+                try {
+                    const res = await fetch(`{{ route('games.trivia-bank') }}?category=${encodeURIComponent(cat)}&level=${encodeURIComponent(lvl)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data.questions) && data.questions.length > 0) {
+                            TRIVIA_BANK = data.questions;
+                            if (window.pycToast) window.pycToast('success', 'Loaded a fresh question set from the 4,000+ bank!');
+                        }
+                    }
+                } catch (_) {}
+                pycStartTrivia();
             };
 
             window.pycStartTrivia = function () {

@@ -55,6 +55,7 @@
                 <button type="button" data-book-tab="missal" onclick="pycSwitchBookTab('missal')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Roman Missal</button>
                 <button type="button" data-book-tab="girm" onclick="pycSwitchBookTab('girm')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">GIRM</button>
                 <button type="button" data-book-tab="ordo" onclick="pycSwitchBookTab('ordo')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Liturgical Ordo</button>
+                <button type="button" data-book-tab="hymnal" onclick="pycSwitchBookTab('hymnal')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Catholic Hymnal ({{ count($hymns ?? []) }})</button>
                 <button type="button" data-book-tab="library" onclick="pycSwitchBookTab('library')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Church PDFs ({{ count($uploadedBooks) }})</button>
             </div>
         </div>
@@ -314,7 +315,137 @@
             </div>
         </section>
 
-        <!-- TAB 5: UPLOADED CHURCH PDF BOOKS & DOCUMENTS -->
+        <!-- TAB 5: CATHOLIC HYMNAL -->
+        <section id="pycBookPanel-hymnal" class="pyc-book-panel hidden space-y-6">
+            <div class="pyc-card p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Sacred Music &amp; St. Cecilia Choir</p>
+                        <h2 class="text-base font-extrabold text-[#0B2545]">Catholic Hymnal ({{ count($hymns ?? []) }} Hymns)</h2>
+                    </div>
+                    <input type="search" id="pycHymnSearch" oninput="pycFilterHymns()" placeholder="Search hymn number, title, or lyrics..."
+                           class="pyc-input py-1.5 text-xs w-full sm:w-72 bg-white">
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    @foreach(['ALL' => 'All Hymns', 'Entrance' => 'Entrance', 'Offertory' => 'Offertory', 'Communion' => 'Communion', 'Adoration & Benediction' => 'Adoration & Benediction', 'Marian' => 'Marian', 'Recessional & Youth' => 'Recessional & Youth'] as $catKey => $catLabel)
+                        <button type="button" data-hymn-cat="{{ $catKey }}" onclick="pycSetHymnCategory(@js($catKey))"
+                                class="px-3 py-1 rounded-full cursor-pointer {{ $catKey === 'ALL' ? 'bg-[#0F2D59] text-white' : 'bg-slate-100 text-slate-600 hover:text-[#0B2545]' }}">
+                            {{ $catLabel }}
+                        </button>
+                    @endforeach
+                </div>
+
+                @auth
+                    @if(!empty($canManageHymns))
+                        <details class="pt-3 border-t border-slate-100">
+                            <summary class="cursor-pointer text-xs font-extrabold text-[#1E549F] hover:underline">
+                                + Add New Catholic Hymnal (NCH) / Parish Hymn
+                            </summary>
+                            <form method="POST" action="{{ route('books.hymns.store') }}" class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                @csrf
+                                <div>
+                                    <label class="block font-semibold text-slate-700 mb-1">Hymn / NCH Number</label>
+                                    <input type="text" name="number" placeholder="e.g. NCH 142" class="pyc-input py-1.5 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-700 mb-1">Title *</label>
+                                    <input type="text" name="title" required placeholder="e.g. Here I Am, Lord" class="pyc-input py-1.5 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-700 mb-1">Liturgical Part *</label>
+                                    <select name="category" required class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="Entrance">Entrance</option>
+                                        <option value="Offertory">Offertory</option>
+                                        <option value="Communion">Communion</option>
+                                        <option value="Adoration & Benediction">Adoration &amp; Benediction</option>
+                                        <option value="Marian">Marian</option>
+                                        <option value="Recessional & Youth">Recessional &amp; Youth</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-3">
+                                    <label class="block font-semibold text-slate-700 mb-1">Full Lyrics *</label>
+                                    <textarea name="lyrics" rows="4" required placeholder="Paste hymn verses and refrain..." class="pyc-input py-1.5 text-xs"></textarea>
+                                </div>
+                                <div class="sm:col-span-3 flex justify-end">
+                                    <button type="submit" class="btn-pyc-primary py-1.5 px-4 text-xs">Add Hymn</button>
+                                </div>
+                            </form>
+                        </details>
+                    @endif
+                @endauth
+            </div>
+
+            <div id="pycHymnsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @foreach($hymns ?? [] as $hymn)
+                    @php
+                        $hymnSearch = strtolower($hymn['number'].' '.$hymn['title'].' '.$hymn['category'].' '.$hymn['lyrics']);
+                    @endphp
+                    <article data-hymn-card
+                             data-hymn-cat="{{ $hymn['category'] }}"
+                             data-hymn-search="{{ $hymnSearch }}"
+                             class="pyc-card p-5 space-y-3 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-[#0F2D59] text-[#F5C542] font-mono text-[10px] font-extrabold">{{ $hymn['number'] }}</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-[#0F2D59]">{{ $hymn['category'] }}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="pycCopyHymn(this)" data-hymn-copy="{{ $hymn['title'] . "\n\n" . $hymn['lyrics'] }}"
+                                            class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer">
+                                        Copy
+                                    </button>
+                                    @if(!empty($hymn['custom']) && !empty($canManageHymns))
+                                        <form method="POST" action="{{ route('books.hymns.destroy', $hymn['id']) }}" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">Delete</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                            <h3 class="text-base font-extrabold text-[#0B2545]">{{ $hymn['title'] }}</h3>
+                            <pre class="whitespace-pre-wrap font-serif text-xs sm:text-sm leading-relaxed text-slate-700 bg-slate-50/70 rounded-xl border border-slate-100 p-3.5">{{ $hymn['lyrics'] }}</pre>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+            <script>
+                (function () {
+                    let activeHymnCat = 'ALL';
+                    window.pycSetHymnCategory = function (cat) {
+                        activeHymnCat = cat;
+                        document.querySelectorAll('[data-hymn-cat]').forEach(function (btn) {
+                            if (btn.tagName !== 'BUTTON') return;
+                            const isSelected = btn.getAttribute('data-hymn-cat') === cat;
+                            btn.className = 'px-3 py-1 rounded-full cursor-pointer ' +
+                                (isSelected ? 'bg-[#0F2D59] text-white' : 'bg-slate-100 text-slate-600 hover:text-[#0B2545]');
+                        });
+                        pycFilterHymns();
+                    };
+                    window.pycFilterHymns = function () {
+                        const q = (document.getElementById('pycHymnSearch')?.value || '').trim().toLowerCase();
+                        document.querySelectorAll('[data-hymn-card]').forEach(function (card) {
+                            const catOk = activeHymnCat === 'ALL' || card.getAttribute('data-hymn-cat') === activeHymnCat;
+                            const qOk = q === '' || (card.getAttribute('data-hymn-search') || '').includes(q);
+                            card.classList.toggle('hidden', !(catOk && qOk));
+                        });
+                    };
+                    window.pycCopyHymn = async function (btn) {
+                        const text = btn.getAttribute('data-hymn-copy') || '';
+                        if (!text) return;
+                        try {
+                            await navigator.clipboard.writeText(text);
+                            btn.textContent = 'Copied!';
+                            setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+                        } catch (_) {}
+                    };
+                })();
+            </script>
+        </section>
+
+        <!-- TAB 6: UPLOADED CHURCH PDF BOOKS & DOCUMENTS -->
         <section id="pycBookPanel-library" class="pyc-book-panel hidden space-y-6">
             @auth
                 @can('settings.manage')

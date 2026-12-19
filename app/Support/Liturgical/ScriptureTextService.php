@@ -74,41 +74,85 @@ class ScriptureTextService
     ];
 
     /**
-     * Fetch an entire Bible chapter (or verse range) for the Catholic Bible Browser.
+     * Fetch an entire Bible chapter (or selected verses / ranges) for the Catholic Bible Browser.
      *
-     * @return array{reference: string, text: string}
+     * @return array{reference: string, text: string, verses: list<array{verse: int, text: string}>}
      */
     public function fetchChapter(string $book, int $chapter, ?string $verses = null): array
     {
         $chapter = max(1, min(150, $chapter));
-        $citation = trim($verses ?? '') !== ''
-            ? "{$book} {$chapter}:".trim((string) $verses)
-            : "{$book} {$chapter}";
+        $cleanVerses = trim((string) ($verses ?? ''));
+        $chapterCitation = "{$book} {$chapter}";
+        $citation = $cleanVerses !== '' ? "{$chapterCitation}:{$cleanVerses}" : $chapterCitation;
 
-        $cacheKey = sha1('chapter|dra|'.$citation);
+        $cacheKey = sha1('chapter_v2|dra|'.$chapterCitation);
         $cachePath = "scripture-cache/{$cacheKey}.json";
 
+        $chapterData = null;
         if (Storage::disk('local')->exists($cachePath)) {
             $cached = json_decode((string) Storage::disk('local')->get($cachePath), true);
-            if (is_array($cached) && ! empty($cached['text'])) {
-                return [
-                    'reference' => (string) ($cached['reference'] ?? $citation),
+            if (is_array($cached) && ! empty($cached['text']) && is_array($cached['verses'] ?? null)) {
+                $chapterData = [
+                    'reference' => (string) ($cached['reference'] ?? $chapterCitation),
                     'text' => (string) $cached['text'],
+                    'verses' => $cached['verses'],
                 ];
             }
         }
 
-        $text = $this->queryCatholicBibleApi($citation);
-        if ($text !== null) {
-            $result = ['reference' => $citation, 'text' => $text];
-            Storage::disk('local')->put($cachePath, json_encode($result, JSON_THROW_ON_ERROR));
+        if ($chapterData === null) {
+            $fetched = $this->queryCatholicBibleApiWithVerses($chapterCitation);
+            if ($fetched !== null) {
+                $chapterData = [
+                    'reference' => $chapterCitation,
+                    'text' => $fetched['text'],
+                    'verses' => $fetched['verses'],
+                ];
+                Storage::disk('local')->put($cachePath, json_encode($chapterData, JSON_THROW_ON_ERROR));
+            }
+        }
 
-            return $result;
+        if ($chapterData !== null) {
+            if ($cleanVerses === '') {
+                return $chapterData;
+            }
+
+            $selectedNumbers = $this->parseVerseSelection($cleanVerses);
+            if ($selectedNumbers !== []) {
+                $filtered = array_values(array_filter(
+                    $chapterData['verses'],
+                    static fn (array $v): bool => in_array((int) $v['verse'], $selectedNumbers, true)
+                ));
+
+                if ($filtered !== []) {
+                    $joinedText = implode("\n", array_map(
+                        static fn (array $v): string => "{$v['verse']} {$v['text']}",
+                        $filtered
+                    ));
+
+                    return [
+                        'reference' => $citation,
+                        'text' => $joinedText,
+                        'verses' => $filtered,
+                    ];
+                }
+            }
+
+            // Fallback to direct API query for non-standard verse syntax
+            $direct = $this->queryCatholicBibleApiWithVerses($citation);
+            if ($direct !== null) {
+                return [
+                    'reference' => $citation,
+                    'text' => $direct['text'],
+                    'verses' => $direct['verses'],
+                ];
+            }
         }
 
         return [
             'reference' => $citation,
             'text' => "Unable to load {$citation} right now. Please check your internet connection or try another chapter.",
+            'verses' => [],
         ];
     }
 
@@ -308,6 +352,16 @@ class ScriptureTextService
 
     private function queryCatholicBibleApi(string $query): ?string
     {
+        $result = $this->queryCatholicBibleApiWithVerses($query);
+
+        return $result['text'] ?? null;
+    }
+
+    /**
+     * @return array{text: string, verses: list<array{verse: int, text: string}>}|null
+     */
+    private function queryCatholicBibleApiWithVerses(string $query): ?array
+    {
         // Try Douay-Rheims Catholic Bible (dra) first, then WEB British Edition (webbe)
         foreach (['dra', 'webbe'] as $translation) {
             try {
@@ -318,14 +372,75 @@ class ScriptureTextService
                 }
 
                 $data = $response->json();
-                if (is_array($data) && ! empty($data['text'])) {
-                    return trim((string) preg_replace('/\s+/', ' ', (string) $data['text']));
+                if (! is_array($data) || empty($data['text'])) {
+                    continue;
                 }
+
+                $verses = [];
+                if (is_array($data['verses'] ?? null)) {
+                    foreach ($data['verses'] as $v) {
+                        if (! is_array($v)) {
+                            continue;
+                        }
+                        $num = (int) ($v['verse'] ?? 0);
+                        $vText = trim((string) preg_replace('/\s+/', ' ', (string) ($v['text'] ?? '')));
+                        if ($num > 0 && $vText !== '') {
+                            $verses[] = [
+                                'verse' => $num,
+                                'text' => $vText,
+                            ];
+                        }
+                    }
+                }
+
+                $plain = $verses !== []
+                    ? implode("\n", array_map(static fn (array $v): string => "{$v['verse']} {$v['text']}", $verses))
+                    : trim((string) preg_replace('/\s+/', ' ', (string) $data['text']));
+
+                return [
+                    'text' => $plain,
+                    'verses' => $verses,
+                ];
             } catch (\Throwable) {
             }
         }
 
         return null;
+    }
+
+    /**
+     * Parse verse selections like "1-12", "1,3,5-8", or "16".
+     *
+     * @return list<int>
+     */
+    private function parseVerseSelection(string $selection): array
+    {
+        $clean = str_replace(['–', '—', ';'], ['-', '-', ','], $selection);
+        $numbers = [];
+
+        foreach (explode(',', $clean) as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+
+            if (preg_match('/^(\d+)\s*-\s*(\d+)$/', $part, $m)) {
+                $start = max(1, (int) $m[1]);
+                $end = min(200, (int) $m[2]);
+                if ($end >= $start) {
+                    for ($i = $start; $i <= $end; $i++) {
+                        $numbers[] = $i;
+                    }
+                }
+            } elseif (preg_match('/^\d+$/', $part)) {
+                $num = (int) $part;
+                if ($num >= 1 && $num <= 200) {
+                    $numbers[] = $num;
+                }
+            }
+        }
+
+        return array_values(array_unique($numbers));
     }
 
     private function cleanHtml(string $html): string

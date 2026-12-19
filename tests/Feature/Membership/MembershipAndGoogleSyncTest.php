@@ -279,4 +279,51 @@ class MembershipAndGoogleSyncTest extends TestCase
         $this->actingAs($auditor)->getJson('/api/v1/members')->assertOk();
         $this->actingAs($auditor)->postJson("/api/v1/members/{$memberTwo->id}/approve")->assertForbidden();
     }
+
+    public function test_manual_creation_blocks_duplicate_and_csv_upload_skips_exact_existing_member(): void
+    {
+        $secretary = User::factory()->withConfirmedTwoFactor()->create(['status' => 'active']);
+        $secretary->assignRole(PycRole::GeneralSecretary->value);
+
+        $existing = Member::query()->create([
+            'member_number' => 'CYC-2026-0055',
+            'legacy_youth_id' => 'YTH-055',
+            'first_name' => 'Efua',
+            'last_name' => 'Bonsu',
+            'phone' => '+233241112233',
+            'email' => 'efua.bonsu@example.org',
+            'status' => MemberStatus::Active->value,
+        ]);
+
+        // Manual creation with same phone or email is blocked
+        $this->actingAs($secretary)
+            ->post(route('membership.store'), [
+                'first_name' => 'Efua',
+                'last_name' => 'Bonsu',
+                'phone' => '0241112233',
+                'email' => 'efua.bonsu@example.org',
+            ])
+            ->assertSessionHasErrors('phone');
+
+        $this->assertSame(1, Member::query()->count());
+
+        // CSV upload with a new Response ID but exact same member (name + phone/email) skips instead of duplicating
+        $csv = implode("\n", [
+            'Response ID,First Name,Last Name,Phone Number,Email Address',
+            'NEW-CSV-ROW-99,Efua,Bonsu,0241112233,efua.bonsu@example.org',
+        ]);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('members.csv', $csv);
+
+        $this->actingAs($secretary)
+            ->post(route('membership.google-sync.import-csv'), ['csv_file' => $file])
+            ->assertRedirect();
+
+        $this->assertSame(1, Member::query()->count());
+        $this->assertDatabaseHas('member_submissions', [
+            'external_response_id' => 'NEW-CSV-ROW-99',
+            'member_id' => $existing->id,
+            'sync_status' => 'skipped_duplicate',
+        ]);
+    }
 }

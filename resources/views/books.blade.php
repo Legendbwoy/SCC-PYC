@@ -84,7 +84,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Verses (Optional)</label>
-                            <input type="text" id="pycBibleVerses" placeholder="e.g. 1-12" class="pyc-input py-2 text-xs w-full">
+                            <input type="text" id="pycBibleVerses" value="{{ request('verses') }}" placeholder="e.g. 1-12 or 1,3,5-8" class="pyc-input py-2 text-xs w-full">
                         </div>
                     </div>
                     <button type="button" onclick="pycLoadBibleChapter()" class="btn-pyc-primary w-full py-2.5 text-xs">
@@ -118,8 +118,16 @@
                         </button>
                     </div>
                 </div>
-                <div id="pycBibleText" class="text-sm sm:text-base leading-relaxed text-slate-800 whitespace-pre-line font-serif max-h-[65vh] overflow-y-auto pr-1">
-                    {{ $initialChapterData['text'] }}
+                <div id="pycBibleText" class="text-sm sm:text-base leading-relaxed text-slate-800 font-serif max-h-[65vh] overflow-y-auto pr-1 space-y-2">
+                    @if(!empty($initialChapterData['verses']))
+                        @foreach($initialChapterData['verses'] as $v)
+                            <p class="leading-relaxed">
+                                <sup class="font-sans text-[11px] font-extrabold text-[#1E549F] mr-1.5 select-none">{{ $v['verse'] }}</sup>{{ ' '.$v['text'] }}
+                            </p>
+                        @endforeach
+                    @else
+                        <p class="whitespace-pre-line">{{ $initialChapterData['text'] }}</p>
+                    @endif
                 </div>
             </div>
         </section>
@@ -314,6 +322,37 @@
                     </div>
                 @endforelse
             </div>
+
+            @if(!empty($officialSources))
+                <div class="pyc-card p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Verified Catholic References</p>
+                            <h2 class="text-base font-extrabold text-[#0B2545]">Official Liturgical &amp; Church Sources</h2>
+                        </div>
+                        <span class="text-[11px] text-slate-500">Open official texts or save as PDF to upload above</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @foreach($officialSources as $src)
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between space-y-3">
+                                <div class="space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-[#0F2D59]">{{ $src['category'] }}</span>
+                                        <span class="text-[10px] font-semibold text-slate-500">{{ $src['publisher'] }}</span>
+                                    </div>
+                                    <h3 class="text-xs font-extrabold text-[#0B2545]">{{ $src['title'] }}</h3>
+                                    <p class="text-[11px] text-slate-600 leading-relaxed">{{ $src['description'] }}</p>
+                                </div>
+                                <a href="{{ $src['url'] }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E549F] hover:underline pt-2 border-t border-slate-200/70">
+                                    <span>Open Official Source</span>
+                                    <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </section>
     </main>
 
@@ -418,6 +457,32 @@
                 pycLoadBibleChapter();
             };
 
+            window.pycRenderBibleVerses = function (verses, fallbackText) {
+                const container = document.getElementById('pycBibleText');
+                container.innerHTML = '';
+
+                if (Array.isArray(verses) && verses.length > 0) {
+                    verses.forEach(function (v) {
+                        const p = document.createElement('p');
+                        p.className = 'leading-relaxed';
+
+                        const sup = document.createElement('sup');
+                        sup.className = 'font-sans text-[11px] font-extrabold text-[#1E549F] mr-1.5 select-none';
+                        sup.textContent = String(v.verse || '');
+
+                        p.appendChild(sup);
+                        p.appendChild(document.createTextNode(' ' + String(v.text || '')));
+                        container.appendChild(p);
+                    });
+                    return;
+                }
+
+                const p = document.createElement('p');
+                p.className = 'whitespace-pre-line';
+                p.textContent = fallbackText || '';
+                container.appendChild(p);
+            };
+
             window.pycLoadBibleChapter = async function () {
                 const book = document.getElementById('pycBibleBook').value;
                 const chapter = document.getElementById('pycBibleChapter').value || 1;
@@ -429,7 +494,7 @@
                     if (!res.ok) return;
                     const data = await res.json();
                     document.getElementById('pycBibleTitle').textContent = data.reference || `${book} ${chapter}`;
-                    document.getElementById('pycBibleText').textContent = data.text || '';
+                    pycRenderBibleVerses(data.verses, data.text);
                 } catch (_) {
                     document.getElementById('pycBibleText').textContent = 'Unable to load chapter right now.';
                 }

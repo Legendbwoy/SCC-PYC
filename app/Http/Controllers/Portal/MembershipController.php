@@ -237,6 +237,15 @@ class MembershipController extends Controller
         $validated = $this->validationService->validate($request->all());
         $onboardImmediately = $request->boolean('onboard_immediately') && $actor->can(PycPermission::MembersApprove->value);
 
+        $conflict = app(\App\Modules\Membership\Services\MemberDuplicateService::class)->findStrictConflict($validated);
+        if ($conflict !== null) {
+            $idLabel = $conflict->member_number ?: "#{$conflict->id}";
+
+            return back()
+                ->withInput()
+                ->withErrors(['phone' => "Duplicate member blocked: {$conflict->fullName()} ({$idLabel}) already uses this phone, email, or Youth ID."]);
+        }
+
         $member = $this->registrationService->createPending(
             validatedData: $validated,
             submission: null,

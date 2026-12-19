@@ -7,8 +7,21 @@
         <div class="pyc-card p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-sm font-extrabold text-[#0B2545]">Assign Ministry / Society Duty</h2>
-                    <p class="text-[11px] text-slate-500">Assign youth members to Sunday Masses, Weekday Masses, or Church Events.</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm font-extrabold text-[#0B2545]">Assign Ministry / Society Duty</h2>
+                        @if($isKnoltaOnly && $knoltaSociety)
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold uppercase tracking-wider">
+                                KNOLTA Roster Coordinator
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-[11px] text-slate-500">
+                        @if($isKnoltaOnly && $knoltaSociety)
+                            You have delegated rights to select {{ $knoltaSociety->name }} members and assign them to Masses or Church Events.
+                        @else
+                            Assign youth members to Sunday Masses, Weekday Masses, or Church Events.
+                        @endif
+                    </p>
                 </div>
                 <form method="POST" action="{{ route('roster.notify-all') }}">
                     @csrf
@@ -23,12 +36,17 @@
                 @csrf
                 <div class="md:col-span-3">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Society / Ministry</label>
-                    <select name="society_id" class="pyc-input py-2 text-xs bg-white">
-                        <option value="">Any / General</option>
-                        @foreach($societies as $soc)
-                            <option value="{{ $soc->id }}">{{ $soc->name }}</option>
-                        @endforeach
-                    </select>
+                    @if($isKnoltaOnly && $knoltaSociety)
+                        <input type="hidden" name="society_id" value="{{ $knoltaSociety->id }}">
+                        <input type="text" value="{{ $knoltaSociety->name }}" readonly class="pyc-input py-2 text-xs bg-slate-50 text-slate-700 font-semibold cursor-not-allowed">
+                    @else
+                        <select name="society_id" class="pyc-input py-2 text-xs bg-white">
+                            <option value="">Any / General</option>
+                            @foreach($societies as $soc)
+                                <option value="{{ $soc->id }}">{{ $soc->name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
                 </div>
                 <div class="md:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule Type *</label>
@@ -70,9 +88,9 @@
                     </select>
                 </div>
                 <div class="md:col-span-4">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Youth Member *</label>
-                    <select name="member_id" required data-searchable data-search-placeholder="Filter member by name or CYC ID..." class="pyc-input py-2 text-xs bg-white w-full">
-                        <option value="">Select member...</option>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">{{ $isKnoltaOnly ? 'Assigned KNOLTA Member *' : 'Assigned Youth Member *' }}</label>
+                    <select name="member_id" required data-searchable data-search-placeholder="{{ $isKnoltaOnly ? 'Filter KNOLTA member by name or CYC ID...' : 'Filter member by name or CYC ID...' }}" class="pyc-input py-2 text-xs bg-white w-full">
+                        <option value="">{{ $isKnoltaOnly ? 'Select KNOLTA member...' : 'Select member...' }}</option>
                         @foreach($members as $m)
                             <option value="{{ $m->id }}">{{ $m->fullName() }} ({{ $m->member_number }})@if($m->groups->isNotEmpty()) — {{ $m->groups->pluck('name')->implode(', ') }}@endif</option>
                         @endforeach
@@ -90,8 +108,9 @@
                 </div>
             </form>
 
-            <!-- Admin Configurable Societal Duties & Positions -->
-            <details class="pt-3 border-t border-slate-100">
+            @if($canConfigure)
+                <!-- Admin Configurable Societal Duties & Positions -->
+                <details class="pt-3 border-t border-slate-100">
                 <summary class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E549F] hover:underline">
                     <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
                     <span>Configure Societal Duties &amp; Positions ({{ count($positionCatalog) }} groups)</span>
@@ -145,6 +164,69 @@
                     })();
                 </script>
             </details>
+
+                <!-- Admin Delegation: KNOLTA Roster Coordinator Rights -->
+                <details class="pt-3 border-t border-slate-100">
+                    <summary class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E549F] hover:underline">
+                        <x-pyc-icon name="users" class="h-3.5 w-3.5" />
+                        <span>Delegate KNOLTA Roster Rights ({{ count($knoltaDelegateIds) }} assigned)</span>
+                    </summary>
+                    <form method="POST" action="{{ route('roster.delegates.save') }}" class="mt-3 space-y-3">
+                        @csrf
+                        @if($knoltaSociety === null)
+                            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 font-semibold">
+                                No active society with "KNOLTA" in its name was found. Create or activate the KNOLTA society in Membership Groups to enable KNOLTA-scoped delegation.
+                            </div>
+                        @else
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-[11px] text-slate-600">
+                                    Select member(s) who can access the Liturgical &amp; Society Duty Roster to pick <strong>{{ $knoltaSociety->name }}</strong> members and manage KNOLTA duty assignments.
+                                </p>
+                                <input type="search" id="pycKnoltaDelegateSearch" placeholder="Search member by name or CYC ID..." oninput="pycFilterKnoltaDelegates(this.value)" class="pyc-input py-1.5 text-xs w-full sm:w-64 bg-white">
+                            </div>
+                            <div id="pycKnoltaDelegateList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                                @foreach($allActiveMembers as $delegateCandidate)
+                                    @php
+                                        $isChecked = in_array((int) $delegateCandidate->id, $knoltaDelegateIds, true);
+                                        $isKnoltaMember = $delegateCandidate->groups->contains('id', $knoltaSociety->id);
+                                        $searchText = strtolower($delegateCandidate->fullName().' '.$delegateCandidate->member_number.' '.$delegateCandidate->groups->pluck('name')->implode(' '));
+                                    @endphp
+                                    <label data-delegate-search="{{ $searchText }}" class="pyc-delegate-item flex items-start gap-2.5 rounded-xl border {{ $isChecked ? 'border-[#1E549F] bg-sky-50/70' : 'border-slate-200 bg-slate-50/60' }} p-2.5 cursor-pointer hover:border-sky-300 transition text-xs">
+                                        <input type="checkbox" name="member_ids[]" value="{{ $delegateCandidate->id }}" @checked($isChecked) class="mt-0.5 rounded border-slate-300 text-[#1E549F] focus:ring-[#1E549F]">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="font-bold text-slate-900 truncate">{{ $delegateCandidate->fullName() }}</p>
+                                            <p class="text-[10px] font-mono text-[#1E549F]">
+                                                {{ $delegateCandidate->member_number }}
+                                                @if($isKnoltaMember)
+                                                    <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-sans font-bold">KNOLTA</span>
+                                                @endif
+                                            </p>
+                                            @if($delegateCandidate->groups->isNotEmpty())
+                                                <p class="text-[10px] text-slate-500 truncate">{{ $delegateCandidate->groups->pluck('name')->implode(', ') }}</p>
+                                            @endif
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="btn-pyc-primary py-1.5 px-4 text-xs">
+                                    <x-pyc-icon name="check" class="h-3.5 w-3.5" />
+                                    <span>Save KNOLTA Roster Rights</span>
+                                </button>
+                            </div>
+                        @endif
+                    </form>
+                    <script>
+                        window.pycFilterKnoltaDelegates = function (term) {
+                            const needle = (term || '').trim().toLowerCase();
+                            document.querySelectorAll('#pycKnoltaDelegateList .pyc-delegate-item').forEach(function (el) {
+                                const hay = el.getAttribute('data-delegate-search') || '';
+                                el.classList.toggle('hidden', needle !== '' && !hay.includes(needle));
+                            });
+                        };
+                    </script>
+                </details>
+            @endif
         </div>
     @endif
 
@@ -217,7 +299,10 @@
                                 <p class="font-mono text-[10px] text-[#1E549F]">{{ $duty->member?->member_number }}</p>
                             </td>
                             <td class="px-5 py-3 text-right whitespace-nowrap">
-                                @if($canManage)
+                                @php
+                                    $canManageRow = $isFullManager || ($isKnoltaOnly && $knoltaSociety && (int) $duty->society_id === (int) $knoltaSociety->id);
+                                @endphp
+                                @if($canManageRow)
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button"
                                                 onclick="pycOpenEditDuty(@js(route('roster.update', $duty)), @js($duty->society_id ?? ''), @js($duty->event_id ?? ''), @js($duty->service_date->format('Y-m-d')), @js($duty->service_category ?? 'sunday_mass'), @js($duty->service_title), @js($duty->duty_position ?: $duty->roleLabel()), @js($duty->member_id), @js($duty->notes ?? ''))"
@@ -272,12 +357,17 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Society / Ministry</label>
-                            <select id="pycEditDutySociety" name="society_id" class="pyc-input py-2 bg-white">
-                                <option value="">Any / General</option>
-                                @foreach($societies as $soc)
-                                    <option value="{{ $soc->id }}">{{ $soc->name }}</option>
-                                @endforeach
-                            </select>
+                            @if($isKnoltaOnly && $knoltaSociety)
+                                <input type="hidden" id="pycEditDutySociety" name="society_id" value="{{ $knoltaSociety->id }}">
+                                <input type="text" value="{{ $knoltaSociety->name }}" readonly class="pyc-input py-2 bg-slate-50 text-slate-700 font-semibold cursor-not-allowed">
+                            @else
+                                <select id="pycEditDutySociety" name="society_id" class="pyc-input py-2 bg-white">
+                                    <option value="">Any / General</option>
+                                    @foreach($societies as $soc)
+                                        <option value="{{ $soc->id }}">{{ $soc->name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Schedule Type</label>

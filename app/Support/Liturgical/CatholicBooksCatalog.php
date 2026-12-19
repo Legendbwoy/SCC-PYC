@@ -289,4 +289,64 @@ class CatholicBooksCatalog
             ],
         ];
     }
+
+    /**
+     * Curated official Catholic liturgical & doctrinal sources for reading or downloading PDFs.
+     *
+     * @return list<array{category: string, title: string, publisher: string, description: string, url: string}>
+     */
+    public static function officialSources(): array
+    {
+        return [
+            [
+                'category' => 'GIRM',
+                'title' => 'General Instruction of the Roman Missal (Full Text)',
+                'publisher' => 'The Holy See (Vatican)',
+                'description' => 'Official English editio typica tertia text of the GIRM governing the celebration of Holy Mass.',
+                'url' => 'https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20030317_ordinamento-messale_en.html',
+            ],
+            [
+                'category' => 'GIRM',
+                'title' => 'GIRM Structured Chapters & Sections',
+                'publisher' => 'USCCB',
+                'description' => 'Chapter-by-chapter reference for liturgical ministries, postures, vestments, and sanctuary norms.',
+                'url' => 'https://www.usccb.org/prayer-and-worship/the-mass/general-instruction-of-the-roman-missal',
+            ],
+            [
+                'category' => 'Roman Missal',
+                'title' => 'Order of Mass (Official Ritual Texts & PDFs)',
+                'publisher' => 'Liturgy Office (England & Wales)',
+                'description' => 'Official Order of Mass texts and printable parish ritual excerpts for servers, choir, and assembly.',
+                'url' => 'https://www.liturgyoffice.org.uk/Missal/Text/OrderOfMass.shtml',
+            ],
+            [
+                'category' => 'Roman Missal',
+                'title' => 'Order of Mass Guide',
+                'publisher' => 'USCCB',
+                'description' => 'Complete structure of the Introductory Rites, Liturgy of the Word, Liturgy of the Eucharist, and Concluding Rites.',
+                'url' => 'https://www.usccb.org/prayer-and-worship/the-mass/order-of-mass',
+            ],
+            [
+                'category' => 'Ordo',
+                'title' => 'Ghana Catholic Bishops’ Conference (National Liturgical Commission)',
+                'publisher' => 'CBCGHA',
+                'description' => 'Official liturgical directives, pastoral letters, and Ghana National Ordo updates.',
+                'url' => 'https://www.cbcgha.org',
+            ],
+            [
+                'category' => 'Ordo',
+                'title' => 'Catholic Archdiocese of Accra',
+                'publisher' => 'Archdiocese of Accra',
+                'description' => 'Archdiocesan liturgical guidelines, local feasts, and parish announcements.',
+                'url' => 'https://www.accracatholic.org',
+            ],
+            [
+                'category' => 'Catechism',
+                'title' => 'Catechism of the Catholic Church (Full Text)',
+                'publisher' => 'The Holy See (Vatican)',
+                'description' => 'Complete official Catechism of the Catholic Church for youth formation and study.',
+                'url' => 'https://www.vatican.va/archive/ENG0015/_INDEX.HTM',
+            ],
+        ];
+    }
 }

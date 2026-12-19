@@ -37,7 +37,8 @@ class PublicBooksController extends Controller
         $ordoDays = $this->liturgicalService->forMonth($year, $month);
         $initialBook = $request->string('book')->trim()->toString() ?: 'Genesis';
         $initialChapter = max(1, (int) $request->integer('chapter', 1));
-        $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter);
+        $initialVerses = $request->string('verses')->trim()->toString() ?: null;
+        $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter, $initialVerses);
 
         return view('books', [
             'bibleGroups' => CatholicBooksCatalog::bibleBooks(),
@@ -51,6 +52,7 @@ class PublicBooksController extends Controller
             'initialChapter' => $initialChapter,
             'initialChapterData' => $initialChapterData,
             'uploadedBooks' => $this->uploadedBooks(),
+            'officialSources' => CatholicBooksCatalog::officialSources(),
         ]);
     }
 
@@ -59,7 +61,7 @@ class PublicBooksController extends Controller
         $validated = $request->validate([
             'book' => ['required', 'string', 'max:60'],
             'chapter' => ['required', 'integer', 'min:1', 'max:150'],
-            'verses' => ['nullable', 'string', 'max:32'],
+            'verses' => ['nullable', 'string', 'max:80'],
         ]);
 
         $data = $this->scriptureService->fetchChapter(

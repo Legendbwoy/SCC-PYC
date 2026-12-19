@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
+use App\Modules\Membership\Models\MemberGroup;
 use App\Support\Audit\AuditLogger;
 use App\Support\Security\PycRole;
 use Illuminate\Contracts\View\View;
@@ -32,8 +33,12 @@ class UserManagementController extends Controller
         $roleFilter = $request->string('role')->trim()->toString();
         $statusFilter = $request->string('status')->trim()->toString();
         $passwordFilter = $request->string('password_status')->trim()->toString();
+        $societyFilter = $request->integer('society');
+        $loginFilter = $request->string('login_status')->trim()->toString();
 
-        $query = User::query()->with('roles')->orderBy('name');
+        $query = User::query()
+            ->with(['roles', 'memberAccount.member.groups'])
+            ->orderBy('name');
 
         if ($search !== '') {
             $escaped = addcslashes($search, '%_\\');
@@ -48,6 +53,10 @@ class UserManagementController extends Controller
             $query->whereHas('roles', static fn ($q) => $q->where('name', $roleFilter));
         }
 
+        if ($societyFilter > 0) {
+            $query->whereHas('memberAccount.member.groups', static fn ($q) => $q->where('member_groups.id', $societyFilter));
+        }
+
         if ($statusFilter !== '') {
             $query->where('status', $statusFilter);
         }
@@ -58,14 +67,24 @@ class UserManagementController extends Controller
             $query->where('must_change_password', false);
         }
 
+        if ($loginFilter === 'logged_in') {
+            $query->whereNotNull('last_login_at');
+        } elseif ($loginFilter === 'never') {
+            $query->whereNull('last_login_at');
+        }
+
         return view('admin.users.index', [
             'users' => $query->paginate(15)->withQueryString(),
             'roles' => Role::query()->orderBy('name')->get(),
+            'societies' => MemberGroup::query()->orderBy('name')->get(['id', 'name']),
+            'loggedInCount' => User::query()->whereNotNull('last_login_at')->count(),
             'filters' => [
                 'q' => $search,
                 'role' => $roleFilter,
+                'society' => $societyFilter > 0 ? (string) $societyFilter : '',
                 'status' => $statusFilter,
                 'password_status' => $passwordFilter,
+                'login_status' => $loginFilter,
             ],
         ]);
     }

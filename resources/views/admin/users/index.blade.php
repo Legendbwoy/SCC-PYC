@@ -34,79 +34,64 @@
         </div>
     @endif
 
+    @php
+        $activeUserTab = ($errors->hasAny(['name', 'email', 'phone', 'role', 'password']) || request('tab') === 'provision')
+            ? 'provision'
+            : 'accounts';
+        $hasActiveFilters = ($filters['q'] ?? '') !== ''
+            || ($filters['role'] ?? '') !== ''
+            || ($filters['society'] ?? '') !== ''
+            || ($filters['status'] ?? '') !== ''
+            || ($filters['password_status'] ?? '') !== ''
+            || ($filters['login_status'] ?? '') !== '';
+    @endphp
+
     <!-- Admin Governance Sub-Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-        <a href="{{ route('admin.users.index') }}"
-           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0F2D59] text-white shadow-xs">
-            Users &amp; Accounts
-        </a>
-        <a href="{{ route('admin.roles.index') }}"
-           class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
-            Roles &amp; Permissions ({{ $roles->count() }})
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button"
+                    id="pycUserTabBtn-accounts"
+                    onclick="window.pycSwitchUserTab('accounts')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer {{ $activeUserTab === 'accounts' ? 'bg-[#0F2D59] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                Registered Portal Accounts ({{ $users->total() }})
+            </button>
+            <button type="button"
+                    id="pycUserTabBtn-provision"
+                    onclick="window.pycSwitchUserTab('provision')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer {{ $activeUserTab === 'provision' ? 'bg-[#0F2D59] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
+                + Provision Council Account
+            </button>
+            <a href="{{ route('admin.roles.index') }}"
+               class="px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+                Roles &amp; Permissions ({{ $roles->count() }})
+            </a>
+        </div>
+
+        <a href="{{ route('admin.users.index', ['login_status' => 'logged_in']) }}"
+           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition">
+            <span>Signed In Before: {{ number_format($loggedInCount ?? 0) }}</span>
         </a>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <!-- Create Officer / User Form -->
-        <div class="pyc-card p-6 h-fit">
-            <h2 class="text-base font-extrabold text-slate-900 mb-1">Provision Council Account</h2>
-            <p class="text-xs text-slate-500 mb-4">Officers must enable 2FA upon first sign-in.</p>
-
-            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
-                @csrf
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Full Name</label>
-                    <input type="text" name="name" value="{{ old('name') }}" required
-                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Email Address</label>
-                    <input type="email" name="email" value="{{ old('email') }}" required
-                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Phone Number (+233...)</label>
-                    <input type="text" name="phone" value="{{ old('phone') }}" placeholder="+233240000000"
-                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Assigned CYC Role</label>
-                    <select name="role" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-                        @foreach($roles as $role)
-                            <option value="{{ $role->name }}" @selected(old('role') === $role->name)>
-                                {{ $role->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Initial Temporary Password</label>
-                    <input type="password" name="password" required autocomplete="new-password"
-                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700">Confirm Password</label>
-                    <input type="password" name="password_confirmation" required autocomplete="new-password"
-                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                </div>
-                <button type="submit" class="btn-pyc-primary w-full">
-                    Create Account
-                </button>
-            </form>
-        </div>
-
-        <!-- Existing Accounts Table -->
-        <div class="xl:col-span-2 pyc-card overflow-hidden">
+    <!-- Tab 1: Full-Page Registered Portal Accounts -->
+    <div id="pycUserTab-accounts" class="{{ $activeUserTab === 'accounts' ? '' : 'hidden' }}">
+        <div class="pyc-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-extrabold text-slate-900">Registered Portal Accounts ({{ $users->total() }})</h2>
-                    @if(($filters['q'] ?? '') !== '' || ($filters['role'] ?? '') !== '' || ($filters['status'] ?? '') !== '' || ($filters['password_status'] ?? '') !== '')
+                    @if($hasActiveFilters)
                         <a href="{{ route('admin.users.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset Filters</a>
                     @endif
                 </div>
                 <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-2.5 text-xs">
                     <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, email, or phone..."
-                           class="pyc-input flex-1 min-w-[180px] py-1.5 text-xs">
+                           class="pyc-input flex-1 min-w-[200px] py-1.5 text-xs">
+                    <select name="society" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                        <option value="">All Societies</option>
+                        @foreach($societies as $soc)
+                            <option value="{{ $soc->id }}" @selected(($filters['society'] ?? '') === (string) $soc->id)>{{ $soc->name }}</option>
+                        @endforeach
+                    </select>
                     <select name="role" class="pyc-input w-auto py-1.5 text-xs bg-white">
                         <option value="">All Roles</option>
                         @foreach($roles as $r)
@@ -123,6 +108,11 @@
                         <option value="temp" @selected(($filters['password_status'] ?? '') === 'temp')>Temp Password Pending</option>
                         <option value="personalized" @selected(($filters['password_status'] ?? '') === 'personalized')>Personalized</option>
                     </select>
+                    <select name="login_status" class="pyc-input w-auto py-1.5 text-xs bg-white">
+                        <option value="">All Login Activity</option>
+                        <option value="logged_in" @selected(($filters['login_status'] ?? '') === 'logged_in')>Logged In Before ({{ $loggedInCount ?? 0 }})</option>
+                        <option value="never" @selected(($filters['login_status'] ?? '') === 'never')>Never Logged In</option>
+                    </select>
                     <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">
                         <x-pyc-icon name="funnel" />
                         <span>Filter</span>
@@ -133,13 +123,17 @@
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500">
                         <tr>
-                            <th class="px-5 py-3 text-left font-semibold">User</th>
+                            <th class="px-5 py-3 text-left font-semibold">User &amp; Society</th>
                             <th class="px-5 py-3 text-left font-semibold">2FA</th>
+                            <th class="px-5 py-3 text-left font-semibold">Last Login</th>
                             <th class="px-5 py-3 text-left font-semibold">Role &amp; Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach($users as $managedUser)
+                        @forelse($users as $managedUser)
+                            @php
+                                $userSocieties = $managedUser->memberAccount?->member?->groups ?? collect();
+                            @endphp
                             <tr>
                                 <td class="px-5 py-3.5">
                                     <p class="font-semibold text-slate-900">{{ $managedUser->name }}</p>
@@ -147,12 +141,32 @@
                                     @if($managedUser->phone)
                                         <p class="text-xs text-slate-400">{{ $managedUser->phone }}</p>
                                     @endif
+                                    @if($userSocieties->isNotEmpty())
+                                        <div class="flex flex-wrap gap-1 mt-1">
+                                            @foreach($userSocieties as $uSoc)
+                                                <span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-[#0F2D59]">
+                                                    {{ $uSoc->name }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-3.5 whitespace-nowrap">
                                     @if($managedUser->hasConfirmedTwoFactorAuthentication())
                                         <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Confirmed</span>
                                     @else
                                         <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Unconfirmed</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5 whitespace-nowrap text-xs">
+                                    @if($managedUser->last_login_at)
+                                        <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+                                            {{ $managedUser->last_login_at->timezone('Africa/Accra')->format('d M Y, H:i') }}
+                                        </span>
+                                    @else
+                                        <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">
+                                            Never logged in
+                                        </span>
                                     @endif
                                 </td>
                                 <td class="px-5 py-3.5">
@@ -193,7 +207,13 @@
                                     </details>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-5 py-10 text-center text-sm text-slate-400">
+                                    No portal accounts match the selected filters.
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -202,4 +222,81 @@
             </div>
         </div>
     </div>
+
+    <!-- Tab 2: Provision Council Account (Separate Section) -->
+    <div id="pycUserTab-provision" class="{{ $activeUserTab === 'provision' ? '' : 'hidden' }}">
+        <div class="max-w-xl pyc-card p-6 sm:p-7">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Provision Council Account</h2>
+                    <p class="text-xs text-slate-500">Officers must enable 2FA upon first sign-in.</p>
+                </div>
+                <button type="button"
+                        onclick="window.pycSwitchUserTab('accounts')"
+                        class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
+                    &larr; Back to Accounts
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Full Name</label>
+                    <input type="text" name="name" value="{{ old('name') }}" required
+                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Email Address</label>
+                    <input type="email" name="email" value="{{ old('email') }}" required
+                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Phone Number (+233...)</label>
+                    <input type="text" name="phone" value="{{ old('phone') }}" placeholder="+233240000000"
+                           class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Assigned CYC Role</label>
+                    <select name="role" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                        @foreach($roles as $role)
+                            <option value="{{ $role->name }}" @selected(old('role') === $role->name)>
+                                {{ $role->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700">Initial Temporary Password</label>
+                        <input type="password" name="password" required autocomplete="new-password"
+                               class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700">Confirm Password</label>
+                        <input type="password" name="password_confirmation" required autocomplete="new-password"
+                               class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <button type="submit" class="btn-pyc-primary w-full py-2.5">
+                    Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        window.pycSwitchUserTab = function (tab) {
+            ['accounts', 'provision'].forEach(function (name) {
+                const panel = document.getElementById('pycUserTab-' + name);
+                const btn = document.getElementById('pycUserTabBtn-' + name);
+                const active = name === tab;
+                if (panel) panel.classList.toggle('hidden', !active);
+                if (btn) {
+                    btn.className = active
+                        ? 'px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-[#0F2D59] text-white shadow-xs'
+                        : 'px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+                }
+            });
+        };
+    </script>
 @endcomponent

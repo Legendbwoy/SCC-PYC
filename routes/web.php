@@ -209,6 +209,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('roster.notify-all');
         Route::post('/roster/positions', [LiturgicalRosterController::class, 'savePositions'])
             ->name('roster.positions.save');
+        Route::post('/roster/delegates', [LiturgicalRosterController::class, 'saveKnoltaDelegates'])
+            ->name('roster.delegates.save');
         Route::put('/roster/{duty}', [LiturgicalRosterController::class, 'update'])
             ->name('roster.update');
         Route::post('/roster/{duty}/notify', [LiturgicalRosterController::class, 'notify'])

@@ -21,6 +21,8 @@ use Illuminate\Http\Request;
 
 class LiturgicalRosterController extends Controller
 {
+    private const KNOLTA_DELEGATES_SETTING_KEY = 'roster.knolta_delegate_member_ids';
+
     public function __construct(
         private readonly NotificationOrchestrator $orchestrator,
         private readonly SystemSettingService $settingService,
@@ -30,7 +32,13 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $canManage = $user->canAccessEventsAdmin() || $user->can(PycPermission::NotificationsSend->value);
+        $isFullManager = $this->isFullRosterManager($user);
+        $canConfigure = $this->canConfigureRoster($user);
+        $knoltaSociety = $this->knoltaSociety();
+        $knoltaDelegateIds = $this->knoltaDelegateMemberIds();
+        $isKnoltaDelegate = $this->isKnoltaDelegate($user, $knoltaSociety, $knoltaDelegateIds);
+        $isKnoltaOnly = ! $isFullManager && $isKnoltaDelegate;
+        $canManage = $isFullManager || $isKnoltaDelegate;
 
         $societyId = $request->integer('society_id');
         $serviceCategory = $request->string('service_category')->trim()->toString();
@@ -49,17 +57,35 @@ class LiturgicalRosterController extends Controller
             $query->where('service_category', $serviceCategory);
         }
 
-        $members = $canManage
+        $allActiveMembers = ($isFullManager || $canConfigure)
             ? Member::query()->with('groups:id,name')->where('status', 'active')->orderBy('first_name')->orderBy('last_name')->get()
             : collect();
+
+        if ($isKnoltaOnly && $knoltaSociety !== null) {
+            $members = Member::query()
+                ->with('groups:id,name')
+                ->where('status', 'active')
+                ->whereHas('groups', fn ($q) => $q->where('member_groups.id', $knoltaSociety->id))
+                ->orderBy('first_name')
+                ->orderBy('last_name')
+                ->get();
+        } else {
+            $members = $isFullManager ? $allActiveMembers : collect();
+        }
 
         return view('portal.roster.index', [
             'duties' => $query->paginate(24)->withQueryString(),
             'members' => $members,
+            'allActiveMembers' => $allActiveMembers,
             'societies' => MemberGroup::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'upcomingEvents' => PycEvent::query()->where('status', 'published')->orderBy('starts_at')->limit(20)->get(['id', 'title', 'starts_at', 'venue']),
             'positionCatalog' => LiturgicalDuty::configuredPositionCatalog($this->settingService),
             'canManage' => $canManage,
+            'isFullManager' => $isFullManager,
+            'canConfigure' => $canConfigure,
+            'isKnoltaOnly' => $isKnoltaOnly,
+            'knoltaSociety' => $knoltaSociety,
+            'knoltaDelegateIds' => $knoltaDelegateIds,
             'filters' => [
                 'society_id' => $societyId,
                 'service_category' => $serviceCategory,
@@ -71,9 +97,20 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($this->canManageRoster($actor), 403);
 
         $validated = $this->validateDuty($request);
+        if ($this->isKnoltaOnlyManager($actor)) {
+            $knolta = $this->knoltaSociety();
+            abort_if($knolta === null, 403, 'KNOLTA society is not configured.');
+            $validated['society_id'] = (int) $knolta->id;
+
+            if (! $this->memberBelongsToSociety((int) $validated['member_id'], (int) $knolta->id)) {
+                return back()
+                    ->withErrors(['member_id' => 'KNOLTA Roster Coordinators can only select members belonging to the KNOLTA society.'])
+                    ->withInput();
+            }
+        }
 
         $duty = LiturgicalDuty::query()->create([
             ...$validated,
@@ -90,9 +127,20 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($this->canManageRoster($actor), 403);
 
         $validated = $this->validateDuty($request);
+        if ($this->isKnoltaOnlyManager($actor)) {
+            $knolta = $this->knoltaSociety();
+            abort_unless($knolta !== null && (int) $duty->society_id === (int) $knolta->id, 403);
+            $validated['society_id'] = (int) $knolta->id;
+
+            if (! $this->memberBelongsToSociety((int) $validated['member_id'], (int) $knolta->id)) {
+                return back()
+                    ->withErrors(['member_id' => 'KNOLTA Roster Coordinators can only select members belonging to the KNOLTA society.'])
+                    ->withInput();
+            }
+        }
 
         $duty->update([
             ...$validated,
@@ -108,7 +156,12 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($this->canManageRoster($actor), 403);
+
+        if ($this->isKnoltaOnlyManager($actor)) {
+            $knolta = $this->knoltaSociety();
+            abort_unless($knolta !== null && (int) $duty->society_id === (int) $knolta->id, 403);
+        }
 
         if (! $this->dispatchDutyNotification($duty, $actor)) {
             return back()->withErrors(['duty' => 'Member record not found for this assignment.']);
@@ -121,12 +174,19 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($this->canManageRoster($actor), 403);
 
-        $pending = LiturgicalDuty::query()
+        $pendingQuery = LiturgicalDuty::query()
             ->whereNull('notified_at')
-            ->where('service_date', '>=', now('Africa/Accra')->toDateString())
-            ->get();
+            ->where('service_date', '>=', now('Africa/Accra')->toDateString());
+
+        if ($this->isKnoltaOnlyManager($actor)) {
+            $knolta = $this->knoltaSociety();
+            abort_if($knolta === null, 403);
+            $pendingQuery->where('society_id', $knolta->id);
+        }
+
+        $pending = $pendingQuery->get();
 
         $sent = 0;
         foreach ($pending as $duty) {
@@ -142,7 +202,7 @@ class LiturgicalRosterController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::SettingsManage->value), 403);
+        abort_unless($this->canConfigureRoster($actor), 403);
 
         $validated = $request->validate([
             'groups' => ['required', 'array', 'min:1', 'max:30'],
@@ -181,15 +241,129 @@ class LiturgicalRosterController extends Controller
             ->with('status', 'Saved configurable societal duties & positions catalog.');
     }
 
+    public function saveKnoltaDelegates(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($this->canConfigureRoster($actor), 403);
+
+        $validated = $request->validate([
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['integer', 'exists:members,id'],
+        ]);
+
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $validated['member_ids'] ?? []),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        $this->settingService->set(
+            key: self::KNOLTA_DELEGATES_SETTING_KEY,
+            value: json_encode($ids, JSON_THROW_ON_ERROR),
+            group: 'roster',
+            type: 'json',
+            isPublic: false,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('roster.index')
+            ->with('status', 'Updated KNOLTA Roster Coordinator rights ('.count($ids).' member(s) assigned).');
+    }
+
     public function destroy(Request $request, LiturgicalDuty $duty): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        abort_unless($actor->canAccessEventsAdmin() || $actor->can(PycPermission::NotificationsSend->value), 403);
+        abort_unless($this->canManageRoster($actor), 403);
+
+        if ($this->isKnoltaOnlyManager($actor)) {
+            $knolta = $this->knoltaSociety();
+            abort_unless($knolta !== null && (int) $duty->society_id === (int) $knolta->id, 403);
+        }
 
         $duty->delete();
 
         return back()->with('status', 'Removed duty assignment from roster.');
+    }
+
+    private function isFullRosterManager(User $user): bool
+    {
+        return $user->isExecutiveOfficer()
+            || $user->canAccessEventsAdmin()
+            || $user->can(PycPermission::NotificationsSend->value);
+    }
+
+    private function canConfigureRoster(User $user): bool
+    {
+        return $user->isExecutiveOfficer()
+            || $user->canAccessEventsAdmin()
+            || $user->can(PycPermission::SettingsManage->value);
+    }
+
+    private function knoltaSociety(): ?MemberGroup
+    {
+        return MemberGroup::query()
+            ->where('is_active', true)
+            ->whereRaw('LOWER(name) like ?', ['%knolta%'])
+            ->first();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function knoltaDelegateMemberIds(): array
+    {
+        $raw = $this->settingService->get(self::KNOLTA_DELEGATES_SETTING_KEY, []);
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $raw), static fn (int $id): bool => $id > 0)));
+    }
+
+    /**
+     * @param  list<int>|null  $delegateIds
+     */
+    private function isKnoltaDelegate(User $user, ?MemberGroup $knoltaSociety = null, ?array $delegateIds = null): bool
+    {
+        $knoltaSociety ??= $this->knoltaSociety();
+        if ($knoltaSociety === null) {
+            return false;
+        }
+
+        $memberId = $user->memberAccount?->member_id;
+        if ($memberId === null) {
+            return false;
+        }
+
+        $delegateIds ??= $this->knoltaDelegateMemberIds();
+
+        return in_array((int) $memberId, $delegateIds, true);
+    }
+
+    private function canManageRoster(User $user): bool
+    {
+        return $this->isFullRosterManager($user) || $this->isKnoltaDelegate($user);
+    }
+
+    private function isKnoltaOnlyManager(User $user): bool
+    {
+        return ! $this->isFullRosterManager($user) && $this->isKnoltaDelegate($user);
+    }
+
+    private function memberBelongsToSociety(int $memberId, int $societyId): bool
+    {
+        return Member::query()
+            ->whereKey($memberId)
+            ->where('status', 'active')
+            ->whereHas('groups', fn ($q) => $q->where('member_groups.id', $societyId))
+            ->exists();
     }
 
     /**

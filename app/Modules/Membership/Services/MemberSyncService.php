@@ -286,6 +286,19 @@ class MemberSyncService
 
             try {
                 $validated = $this->validationService->validate($rawPayload, $customMapping);
+
+                $exactMatch = app(MemberDuplicateService::class)->findExactImportMatch($validated);
+                if ($exactMatch !== null) {
+                    $submission->update([
+                        'member_id' => $exactMatch->id,
+                        'sync_status' => 'skipped_duplicate',
+                        'processed_at' => now(),
+                    ]);
+                    $skipped++;
+
+                    continue;
+                }
+
                 $member = $this->registrationService->createPending(
                     validatedData: $validated,
                     submission: $submission,

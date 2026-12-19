@@ -806,6 +806,7 @@
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
     <x-pyc-password-toggle />
+    <x-pyc-faith-chatbot />
     @if($isExecutive)
         <x-pyc-idle-timeout-modal />
     @endif

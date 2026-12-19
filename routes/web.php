@@ -27,6 +27,7 @@ use App\Http\Controllers\Portal\NotificationPreferenceController;
 use App\Http\Controllers\Portal\PaymentsPortalController;
 use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
+use App\Http\Controllers\FaithGuideController;
 use App\Http\Controllers\FaithMultiplayerController;
 use App\Http\Controllers\PublicBooksController;
 use App\Http\Controllers\PublicGalleryController;
@@ -159,6 +160,11 @@ Route::get('/books', [PublicBooksController::class, 'index'])->name('books');
 Route::get('/api/books/bible', [PublicBooksController::class, 'bibleChapter'])->name('books.bible');
 Route::get('/games', [PublicGamesController::class, 'index'])->name('games.index');
 Route::post('/games/score', [PublicGamesController::class, 'storeScore'])->name('games.score');
+Route::get('/api/faith-guide/faqs', [FaithGuideController::class, 'faqs'])->name('faith-guide.faqs');
+Route::post('/api/faith-guide/ask', [FaithGuideController::class, 'ask'])->name('faith-guide.ask');
+Route::post('/api/faith-guide/faqs', [FaithGuideController::class, 'storeFaq'])
+    ->middleware('auth')
+    ->name('faith-guide.store');
 Route::post('/games/presence', [FaithMultiplayerController::class, 'presence'])->name('games.presence');
 Route::post('/games/rooms', [FaithMultiplayerController::class, 'createRoom'])->name('games.rooms.create');
 Route::post('/games/rooms/join', [FaithMultiplayerController::class, 'joinRoom'])->name('games.rooms.join');

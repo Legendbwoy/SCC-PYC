@@ -374,6 +374,7 @@
             if (e.key === 'ArrowLeft') pycStepSlide(-1);
         });
     </script>
+    <x-pyc-faith-chatbot />
     <x-pyc-rosary-loader overlay />
 </body>
 </html>

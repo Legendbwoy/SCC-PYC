@@ -1288,5 +1288,6 @@
             })();
         </script>
     @endif
+    <x-pyc-faith-chatbot />
 </body>
 </html>

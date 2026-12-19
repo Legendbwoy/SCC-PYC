@@ -1456,6 +1456,7 @@
             updatePlayUI(false, 'Ready');
         })();
     </script>
+    <x-pyc-faith-chatbot />
     <x-pyc-rosary-loader overlay />
 </body>
 </html>

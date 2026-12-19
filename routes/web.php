@@ -27,8 +27,10 @@ use App\Http\Controllers\Portal\NotificationPreferenceController;
 use App\Http\Controllers\Portal\PaymentsPortalController;
 use App\Http\Controllers\Portal\ReportsPortalController;
 use App\Http\Controllers\Portal\SecurityProfileController;
+use App\Http\Controllers\FaithMultiplayerController;
 use App\Http\Controllers\PublicBooksController;
 use App\Http\Controllers\PublicGalleryController;
+use App\Http\Controllers\PublicGamesController;
 use App\Http\Controllers\PublicReadingsController;
 use App\Http\Controllers\PublicRosaryAudioController;
 use App\Modules\Events\Models\PycEvent;
@@ -155,6 +157,22 @@ Route::post('/gallery/download-bulk', [PublicGalleryController::class, 'download
 Route::get('/readings', PublicReadingsController::class)->name('readings');
 Route::get('/books', [PublicBooksController::class, 'index'])->name('books');
 Route::get('/api/books/bible', [PublicBooksController::class, 'bibleChapter'])->name('books.bible');
+Route::get('/games', [PublicGamesController::class, 'index'])->name('games.index');
+Route::post('/games/score', [PublicGamesController::class, 'storeScore'])->name('games.score');
+Route::post('/games/presence', [FaithMultiplayerController::class, 'presence'])->name('games.presence');
+Route::post('/games/rooms', [FaithMultiplayerController::class, 'createRoom'])->name('games.rooms.create');
+Route::post('/games/rooms/join', [FaithMultiplayerController::class, 'joinRoom'])->name('games.rooms.join');
+Route::post('/games/rooms/{room}/invite', [FaithMultiplayerController::class, 'inviteMember'])->name('games.rooms.invite');
+Route::get('/games/rooms/{room}/state', [FaithMultiplayerController::class, 'roomState'])->name('games.rooms.state');
+Route::post('/games/rooms/{room}/start', [FaithMultiplayerController::class, 'startRoom'])->name('games.rooms.start');
+Route::post('/games/rooms/{room}/progress', [FaithMultiplayerController::class, 'updateProgress'])->name('games.rooms.progress');
+Route::post('/games/rooms/{room}/chat', [FaithMultiplayerController::class, 'sendChat'])->name('games.rooms.chat');
+Route::middleware('auth')->group(function (): void {
+    Route::post('/games/questions', [PublicGamesController::class, 'storeQuestion'])->name('games.questions.store');
+    Route::delete('/games/questions/{id}', [PublicGamesController::class, 'destroyQuestion'])->name('games.questions.destroy');
+    Route::post('/games/who-am-i', [PublicGamesController::class, 'storeWhoAmI'])->name('games.who-am-i.store');
+    Route::delete('/games/who-am-i/{id}', [PublicGamesController::class, 'destroyWhoAmI'])->name('games.who-am-i.destroy');
+});
 Route::get('/prayers', static function () {
     return view('prayers', [
         'prayerCategories' => CatholicPrayersCatalog::categories(),

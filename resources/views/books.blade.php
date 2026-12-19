@@ -24,6 +24,7 @@
                 <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
                 <a href="{{ route('readings') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
                 <a href="{{ route('prayers') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
+                <a href="{{ route('games.index') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Games &amp; Quizzes</a>
                 <a href="{{ route('gallery') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 @auth
                     <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">Portal Dashboard</a>

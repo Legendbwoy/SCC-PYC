@@ -103,6 +103,7 @@
                         <a href="#events" class="hover:text-[#F5C542] transition">Events</a>
                         <a href="{{ route('gallery') }}" class="hover:text-[#F5C542] transition">Gallery</a>
                         <a href="{{ route('prayers') }}" class="hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
+                        <a href="{{ route('games.index') }}" class="hover:text-[#F5C542] transition">Games &amp; Quizzes</a>
                     </div>
 
                     <div class="flex items-center gap-2.5">

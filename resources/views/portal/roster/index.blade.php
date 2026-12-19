@@ -3,6 +3,31 @@
     'heading' => 'Liturgical & Society Duty Roster',
     'subheading' => 'Schedule KNOLTA altar servers (Thurifer, Cross Bearer, Candle Bearers), Lectors, Choir, and Ushers for Sunday/Weekday Masses and Events, with In-App, SMS & Email alerts.',
 ])
+    @if(!empty($myUpcomingDuties) && $myUpcomingDuties->isNotEmpty())
+        <div class="pyc-card border-t-[3px] border-t-[#F5C542] p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Personal Schedule</p>
+                    <h2 class="text-sm font-extrabold text-[#0B2545]">My Upcoming Duties ({{ $myUpcomingDuties->count() }})</h2>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                @foreach($myUpcomingDuties as $myDuty)
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-[11px] font-bold text-[#0F2D59]">{{ $myDuty->service_date->format('D, M j, Y') }}</span>
+                            @if($myDuty->society)
+                                <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">{{ $myDuty->society->name }}</span>
+                            @endif
+                        </div>
+                        <p class="text-xs font-extrabold text-slate-900">{{ $myDuty->roleLabel() }}</p>
+                        <p class="text-[11px] text-slate-600">{{ $myDuty->service_title }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if($canManage)
         <div class="pyc-card p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">

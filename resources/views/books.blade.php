@@ -11,10 +11,10 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#F3F6FB] font-sans antialiased text-slate-900 overflow-x-hidden">
+<body class="min-h-screen bg-[#FAF8F3] font-sans antialiased text-slate-900 overflow-x-hidden">
 
     <!-- Top Royal Navy Header -->
-    <header class="bg-gradient-to-r from-[#071B3A] via-[#0F3060] to-[#1A4B90] text-white border-b-2 border-[#F5C542]">
+    <header class="bg-[#0B2545] text-white border-b-2 border-[#F5C542]">
         <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
             <a href="{{ route('home') }}" class="focus:outline-none">
                 <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
@@ -61,8 +61,16 @@
         <!-- TAB 1: 73-BOOK CATHOLIC BIBLE -->
         <section id="pycBookPanel-bible" class="pyc-book-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div class="lg:col-span-4 pyc-card p-5 space-y-4">
-                <h2 class="text-base font-extrabold text-[#0B2545]">Catholic Bible (73 Books)</h2>
+                <h2 class="text-base font-extrabold text-[#0B2545]">Bible Reader (73-Book Catholic &amp; Translations)</h2>
                 <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bible Version</label>
+                        <select id="pycBibleVersion" onchange="pycLoadBibleChapter()" class="pyc-input py-2 text-xs bg-white w-full">
+                            @foreach($bibleVersions as $code => $label)
+                                <option value="{{ $code }}" @selected($code === ($initialTranslation ?? 'dra'))>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Select Book</label>
                         <select id="pycBibleBook" onchange="pycUpdateChapterRange()" class="pyc-input py-2 text-xs bg-white w-full">
@@ -108,12 +116,25 @@
             <div class="lg:col-span-8 pyc-card p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div>
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Douay-Rheims Catholic Bible</p>
+                        <p id="pycBibleVersionLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">{{ $initialChapterData['translation_label'] ?? 'Douay-Rheims Catholic Bible (73 Books)' }}</p>
                         <h2 id="pycBibleTitle" class="text-xl font-extrabold text-[#0B2545]">{{ $initialChapterData['reference'] }}</h2>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-bold">
+                            <button type="button" onclick="pycStepChapter(-1)" class="px-2.5 py-1 rounded-full text-slate-600 hover:bg-white hover:text-[#0B2545] cursor-pointer transition" title="Previous Chapter">&larr; Prev</button>
+                            <button type="button" onclick="pycStepChapter(1)" class="px-2.5 py-1 rounded-full text-slate-600 hover:bg-white hover:text-[#0B2545] cursor-pointer transition" title="Next Chapter">Next &rarr;</button>
+                        </div>
+                        <select id="pycBibleSpeed" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0B2545] cursor-pointer" title="Reading Speed">
+                            <option value="0.85">0.85x</option>
+                            <option value="0.96" selected>1.0x</option>
+                            <option value="1.15">1.15x</option>
+                        </select>
+                        <button type="button" id="pycBibleCopyBtn" onclick="pycCopyBiblePassage()"
+                                class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#0B2545] px-3 py-1.5 text-xs font-bold cursor-pointer transition">
+                            <span id="pycBibleCopyLabel">Copy</span>
+                        </button>
                         <button type="button" id="pycBibleSpeakBtn" onclick="pycToggleBibleAudio()"
-                                class="inline-flex items-center gap-1.5 rounded-full bg-[#0F2D59] hover:bg-[#16407B] text-white px-4 py-2 text-xs font-extrabold cursor-pointer transition">
+                                class="inline-flex items-center gap-1.5 rounded-full bg-[#0F2D59] hover:bg-[#16407B] text-white px-4 py-1.5 text-xs font-extrabold cursor-pointer transition">
                             <span id="pycBibleSpeakLabel">Listen to Chapter</span>
                         </button>
                     </div>
@@ -121,8 +142,8 @@
                 <div id="pycBibleText" class="text-sm sm:text-base leading-relaxed text-slate-800 font-serif max-h-[65vh] overflow-y-auto pr-1 space-y-2">
                     @if(!empty($initialChapterData['verses']))
                         @foreach($initialChapterData['verses'] as $v)
-                            <p class="leading-relaxed">
-                                <sup class="font-sans text-[11px] font-extrabold text-[#1E549F] mr-1.5 select-none">{{ $v['verse'] }}</sup>{{ ' '.$v['text'] }}
+                            <p data-verse-row="{{ $v['verse'] }}" title="Click to read from verse {{ $v['verse'] }}" class="leading-relaxed rounded-lg px-2 py-0.5 -mx-2 hover:bg-slate-50 cursor-pointer transition-colors duration-200">
+                                <sup class="font-sans text-[11px] font-extrabold text-[#1E549F] mr-1.5 select-none" aria-hidden="true">{{ $v['verse'] }}</sup><span class="pyc-verse-text">{{ $v['text'] }}</span>
                             </p>
                         @endforeach
                     @else
@@ -194,43 +215,84 @@
         <section id="pycBookPanel-ordo" class="pyc-book-panel hidden pyc-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-base font-extrabold text-[#0B2545]">Liturgical Ordo — {{ $ordoMonthLabel }}</h2>
+                    <h2 class="text-base font-extrabold text-[#0B2545]">Liturgical Ordo &mdash; {{ $ordoMonthLabel }}</h2>
                     <p class="text-xs text-slate-500">Roman Rite liturgical rank, color, celebration, and direct links to daily readings.</p>
                 </div>
-                <form method="GET" action="{{ route('books') }}" class="flex items-center gap-2 text-xs">
-                    <input type="hidden" name="tab" value="ordo">
-                    <select name="month" class="pyc-input py-1.5 text-xs bg-white w-auto">
-                        @for($m = 1; $m <= 12; $m++)
-                            <option value="{{ $m }}" @selected($m === $ordoMonth)>{{ \Carbon\CarbonImmutable::create(2026, $m, 1)->format('F') }}</option>
-                        @endfor
-                    </select>
-                    <input type="number" name="year" value="{{ $ordoYear }}" min="1970" max="2100" class="pyc-input py-1.5 text-xs w-20">
-                    <button type="submit" class="btn-pyc-primary py-1.5 px-3 text-xs">View Ordo</button>
-                </form>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="inline-flex rounded-full bg-slate-100 p-1 text-[11px] font-bold">
+                        <button type="button" data-ordo-rank="all" onclick="pycFilterOrdoRank('all')" class="px-3 py-1 rounded-full bg-[#D4A017] text-white shadow-2xs cursor-pointer">All</button>
+                        <button type="button" data-ordo-rank="solemnity" onclick="pycFilterOrdoRank('solemnity')" class="px-3 py-1 rounded-full text-slate-600 hover:text-[#0B2545] cursor-pointer">Solemnities</button>
+                        <button type="button" data-ordo-rank="feast" onclick="pycFilterOrdoRank('feast')" class="px-3 py-1 rounded-full text-slate-600 hover:text-[#0B2545] cursor-pointer">Feasts</button>
+                        <button type="button" data-ordo-rank="sunday" onclick="pycFilterOrdoRank('sunday')" class="px-3 py-1 rounded-full text-slate-600 hover:text-[#0B2545] cursor-pointer">Sundays</button>
+                    </div>
+                    <form method="GET" action="{{ route('books') }}" class="flex items-center gap-2 text-xs">
+                        <input type="hidden" name="tab" value="ordo">
+                        <select name="month" class="pyc-input py-1.5 text-xs bg-white w-auto">
+                            @for($m = 1; $m <= 12; $m++)
+                                <option value="{{ $m }}" @selected($m === $ordoMonth)>{{ \Carbon\CarbonImmutable::create(2026, $m, 1)->format('F') }}</option>
+                            @endfor
+                        </select>
+                        <input type="number" name="year" value="{{ $ordoYear }}" min="1970" max="2100" class="pyc-input py-1.5 text-xs w-20 bg-white">
+                        <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">View Ordo</button>
+                    </form>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-xs">
                     <thead class="pyc-thead">
                         <tr>
-                            <th class="px-4 py-2.5 text-left">Date</th>
-                            <th class="px-4 py-2.5 text-left">Season &amp; Cycle</th>
-                            <th class="px-4 py-2.5 text-left">Color</th>
-                            <th class="px-4 py-2.5 text-left">Liturgical Day / Feast</th>
-                            <th class="px-4 py-2.5 text-right">Readings</th>
+                            <th class="px-5 py-3 text-left">Date</th>
+                            <th class="px-5 py-3 text-left">Season &amp; Cycle</th>
+                            <th class="px-5 py-3 text-left">Color</th>
+                            <th class="px-5 py-3 text-left">Liturgical Day / Feast &amp; Rank</th>
+                            <th class="px-5 py-3 text-right">Readings</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @foreach($ordoDays as $dStr => $dInfo)
-                            <tr class="hover:bg-slate-50/80">
-                                <td class="px-4 py-2.5 font-mono font-bold text-[#0F2D59] whitespace-nowrap">{{ $dStr }}</td>
-                                <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">{{ $dInfo['season'] }} (Yr {{ $dInfo['sundayCycle'] }})</td>
-                                <td class="px-4 py-2.5 font-bold">{{ $dInfo['colorLabel'] }}</td>
-                                <td class="px-4 py-2.5">
-                                    <span class="font-bold text-[#0B2545]">{{ $dInfo['title'] }}</span>
-                                    <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{{ $dInfo['rank'] }}</span>
+                            @php
+                                $dCarbon = \Carbon\CarbonImmutable::parse($dStr);
+                                $rankLower = strtolower((string) ($dInfo['rank'] ?? ''));
+                                $isSolemnity = str_contains($rankLower, 'solemnity');
+                                $isFeast = str_contains($rankLower, 'feast');
+                                $isSunday = str_contains($rankLower, 'sunday') || $dCarbon->isSunday();
+                                $colorLower = strtolower((string) ($dInfo['colorLabel'] ?? ''));
+                                $dotClass = match (true) {
+                                    str_contains($colorLower, 'green') => 'bg-emerald-600',
+                                    str_contains($colorLower, 'violet') || str_contains($colorLower, 'purple') => 'bg-purple-600',
+                                    str_contains($colorLower, 'red') => 'bg-rose-600',
+                                    str_contains($colorLower, 'rose') || str_contains($colorLower, 'pink') => 'bg-pink-400',
+                                    default => 'bg-white border border-slate-300',
+                                };
+                                $rankBadgeCls = match (true) {
+                                    $isSolemnity => 'bg-amber-100/90 text-amber-800',
+                                    $isSunday || $isFeast => 'bg-sky-100/80 text-[#0F2D59]',
+                                    default => 'bg-slate-100 text-slate-600',
+                                };
+                            @endphp
+                            <tr data-ordo-row
+                                data-is-solemnity="{{ $isSolemnity ? '1' : '0' }}"
+                                data-is-feast="{{ $isFeast ? '1' : '0' }}"
+                                data-is-sunday="{{ $isSunday ? '1' : '0' }}"
+                                class="{{ $isSolemnity ? 'bg-amber-50/45 hover:bg-amber-50/80' : 'hover:bg-slate-50/80' }} transition-colors">
+                                <td class="px-5 py-3 font-semibold text-[#0F2D59] whitespace-nowrap">{{ $dCarbon->format('D, M j') }}</td>
+                                <td class="px-5 py-3 text-slate-600 whitespace-nowrap">{{ $dInfo['season'] }} &bull; Yr {{ $dInfo['sundayCycle'] }}</td>
+                                <td class="px-5 py-3 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-2 font-semibold text-slate-700">
+                                        <span class="h-2.5 w-2.5 rounded-full shrink-0 {{ $dotClass }}"></span>
+                                        <span>{{ $dInfo['colorLabel'] }}</span>
+                                    </span>
                                 </td>
-                                <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                                    <a href="{{ route('readings', ['date' => $dStr]) }}" class="font-bold text-[#1E549F] hover:underline">Read &amp; Listen &rarr;</a>
+                                <td class="px-5 py-3">
+                                    <span class="font-bold text-[#0B2545]">{{ $dInfo['title'] }}</span>
+                                    <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full {{ $rankBadgeCls }}">{{ $dInfo['rank'] }}</span>
+                                </td>
+                                <td class="px-5 py-3 text-right whitespace-nowrap">
+                                    <a href="{{ route('readings', ['date' => $dStr]) }}"
+                                       class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-[#1E549F] hover:border-[#1E549F] hover:bg-sky-50 transition">
+                                        <span>Read &amp; Listen</span>
+                                        <span aria-hidden="true">&rarr;</span>
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach
@@ -437,6 +499,25 @@
                 });
             };
 
+            window.pycFilterOrdoRank = function (rank) {
+                document.querySelectorAll('[data-ordo-rank]').forEach(btn => {
+                    const active = btn.getAttribute('data-ordo-rank') === rank;
+                    btn.className = 'px-3 py-1 rounded-full cursor-pointer ' +
+                        (active ? 'bg-[#D4A017] text-white shadow-2xs' : 'text-slate-600 hover:text-[#0B2545]');
+                });
+
+                document.querySelectorAll('[data-ordo-row]').forEach(row => {
+                    if (rank === 'all') {
+                        row.classList.remove('hidden');
+                        return;
+                    }
+                    const match = (rank === 'solemnity' && row.getAttribute('data-is-solemnity') === '1')
+                        || (rank === 'feast' && row.getAttribute('data-is-feast') === '1')
+                        || (rank === 'sunday' && row.getAttribute('data-is-sunday') === '1');
+                    row.classList.toggle('hidden', !match);
+                });
+            };
+
             const params = new URLSearchParams(window.location.search);
             if (params.get('tab')) {
                 pycSwitchBookTab(params.get('tab'));
@@ -457,6 +538,34 @@
                 pycLoadBibleChapter();
             };
 
+            let bibleRunId = 0;
+
+            window.pycClearVerseHighlights = function () {
+                document.querySelectorAll('#pycBibleText [data-verse-row]').forEach(function (el) {
+                    el.classList.remove('bg-amber-100/90', 'ring-1', 'ring-amber-300', 'rounded-lg', 'px-2', 'py-1', '-mx-2');
+                });
+            };
+
+            window.pycHighlightVerseRow = function (row) {
+                pycClearVerseHighlights();
+                if (!row) return;
+                row.classList.add('bg-amber-100/90', 'ring-1', 'ring-amber-300', 'rounded-lg', 'px-2', 'py-1', '-mx-2');
+                row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            };
+
+            window.pycStopBibleAudio = function () {
+                bibleRunId++;
+                bibleSpeaking = false;
+                if (bibleAudio) {
+                    bibleAudio.pause();
+                    bibleAudio = null;
+                }
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                pycClearVerseHighlights();
+                const label = document.getElementById('pycBibleSpeakLabel');
+                if (label) label.textContent = 'Listen to Chapter';
+            };
+
             window.pycRenderBibleVerses = function (verses, fallbackText) {
                 const container = document.getElementById('pycBibleText');
                 container.innerHTML = '';
@@ -464,14 +573,21 @@
                 if (Array.isArray(verses) && verses.length > 0) {
                     verses.forEach(function (v) {
                         const p = document.createElement('p');
-                        p.className = 'leading-relaxed';
+                        p.setAttribute('data-verse-row', String(v.verse || ''));
+                        p.title = `Click to read from verse ${v.verse || ''}`;
+                        p.className = 'leading-relaxed rounded-lg px-2 py-0.5 -mx-2 hover:bg-slate-50 cursor-pointer transition-colors duration-200';
 
                         const sup = document.createElement('sup');
                         sup.className = 'font-sans text-[11px] font-extrabold text-[#1E549F] mr-1.5 select-none';
+                        sup.setAttribute('aria-hidden', 'true');
                         sup.textContent = String(v.verse || '');
 
+                        const span = document.createElement('span');
+                        span.className = 'pyc-verse-text';
+                        span.textContent = String(v.text || '');
+
                         p.appendChild(sup);
-                        p.appendChild(document.createTextNode(' ' + String(v.text || '')));
+                        p.appendChild(span);
                         container.appendChild(p);
                     });
                     return;
@@ -484,71 +600,171 @@
             };
 
             window.pycLoadBibleChapter = async function () {
+                pycStopBibleAudio();
                 const book = document.getElementById('pycBibleBook').value;
                 const chapter = document.getElementById('pycBibleChapter').value || 1;
                 const verses = document.getElementById('pycBibleVerses').value.trim();
-                document.getElementById('pycBibleText').textContent = 'Loading Catholic Bible passage...';
+                const translation = document.getElementById('pycBibleVersion')?.value || 'dra';
+                document.getElementById('pycBibleText').textContent = 'Loading Bible passage...';
 
                 try {
-                    const res = await fetch(`{{ route('books.bible') }}?book=${encodeURIComponent(book)}&chapter=${encodeURIComponent(chapter)}&verses=${encodeURIComponent(verses)}`);
+                    const res = await fetch(`{{ route('books.bible') }}?book=${encodeURIComponent(book)}&chapter=${encodeURIComponent(chapter)}&verses=${encodeURIComponent(verses)}&translation=${encodeURIComponent(translation)}`);
                     if (!res.ok) return;
                     const data = await res.json();
                     document.getElementById('pycBibleTitle').textContent = data.reference || `${book} ${chapter}`;
+                    if (data.translation_label) {
+                        document.getElementById('pycBibleVersionLabel').textContent = data.translation_label;
+                    }
                     pycRenderBibleVerses(data.verses, data.text);
                 } catch (_) {
                     document.getElementById('pycBibleText').textContent = 'Unable to load chapter right now.';
                 }
             };
 
-            window.pycToggleBibleAudio = async function () {
+            window.pycStepChapter = function (delta) {
+                const bookSel = document.getElementById('pycBibleBook');
+                const chInput = document.getElementById('pycBibleChapter');
+                const maxCh = parseInt(bookSel.selectedOptions[0]?.getAttribute('data-chapters') || '50', 10);
+                const nextCh = Math.max(1, Math.min(maxCh, (parseInt(chInput.value || '1', 10) || 1) + delta));
+                if (nextCh === parseInt(chInput.value || '1', 10)) return;
+                chInput.value = String(nextCh);
+                document.getElementById('pycBibleVerses').value = '';
+                pycLoadBibleChapter();
+            };
+
+            window.pycCopyBiblePassage = async function () {
+                const title = document.getElementById('pycBibleTitle').textContent.trim();
+                const version = document.getElementById('pycBibleVersionLabel').textContent.trim();
+                const rows = Array.from(document.querySelectorAll('#pycBibleText [data-verse-row]'));
+                const body = rows.length > 0
+                    ? rows.map(r => `${r.getAttribute('data-verse-row')} ${r.querySelector('.pyc-verse-text')?.textContent?.trim() || ''}`).join('\n')
+                    : document.getElementById('pycBibleText').textContent.trim();
+                if (!body) return;
+
+                try {
+                    await navigator.clipboard.writeText(`${title} (${version})\n\n${body}`);
+                    const lbl = document.getElementById('pycBibleCopyLabel');
+                    if (lbl) {
+                        lbl.textContent = 'Copied!';
+                        setTimeout(() => { lbl.textContent = 'Copy'; }, 1800);
+                    }
+                } catch (_) {}
+            };
+
+            function pycGetBibleSpeed() {
+                return parseFloat(document.getElementById('pycBibleSpeed')?.value || '0.96') || 0.96;
+            }
+
+            function pycFetchTtsUrl(text) {
+                return fetch('{{ route('rosary.speak') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    },
+                    body: JSON.stringify({ text: text.slice(0, 5800), voice: 'neural:ryan', lang: 'en', speed: pycGetBibleSpeed() }),
+                }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+            }
+
+            function pycSpeakTextSegment(text, runId, prefetchedPromise) {
+                return new Promise(async function (resolve) {
+                    if (!bibleSpeaking || runId !== bibleRunId || !text) {
+                        resolve();
+                        return;
+                    }
+
+                    try {
+                        const data = await (prefetchedPromise || pycFetchTtsUrl(text));
+                        if (!bibleSpeaking || runId !== bibleRunId) {
+                            resolve();
+                            return;
+                        }
+                        if (data && data.available && data.url) {
+                            bibleAudio = new Audio(data.url);
+                            bibleAudio.onended = () => resolve();
+                            bibleAudio.onerror = () => resolve();
+                            await bibleAudio.play().catch(() => resolve());
+                            return;
+                        }
+                    } catch (_) {}
+
+                    if ('speechSynthesis' in window && bibleSpeaking && runId === bibleRunId) {
+                        const u = new SpeechSynthesisUtterance(text);
+                        u.rate = pycGetBibleSpeed();
+                        u.onend = () => resolve();
+                        u.onerror = () => resolve();
+                        window.speechSynthesis.speak(u);
+                        return;
+                    }
+
+                    resolve();
+                });
+            }
+
+            window.pycToggleBibleAudio = async function (startIndex = 0) {
+                if (bibleSpeaking && startIndex === 0) {
+                    pycStopBibleAudio();
+                    return;
+                }
                 if (bibleSpeaking) {
-                    bibleSpeaking = false;
-                    if (bibleAudio) { bibleAudio.pause(); bibleAudio = null; }
-                    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-                    document.getElementById('pycBibleSpeakLabel').textContent = 'Listen to Chapter';
+                    pycStopBibleAudio();
+                }
+
+                const rows = Array.from(document.querySelectorAll('#pycBibleText [data-verse-row]'));
+                const title = document.getElementById('pycBibleTitle').textContent.trim();
+
+                if (rows.length === 0) {
+                    const fallbackText = document.getElementById('pycBibleText').textContent.trim();
+                    if (!fallbackText) return;
+                    const runId = ++bibleRunId;
+                    bibleSpeaking = true;
+                    document.getElementById('pycBibleSpeakLabel').textContent = 'Stop Audio';
+                    await pycSpeakTextSegment(`${title}. ${fallbackText}`, runId, null);
+                    if (runId === bibleRunId) pycStopBibleAudio();
                     return;
                 }
 
-                const title = document.getElementById('pycBibleTitle').textContent;
-                const text = document.getElementById('pycBibleText').textContent.trim();
-                if (!text) return;
-
+                const runId = ++bibleRunId;
                 bibleSpeaking = true;
                 document.getElementById('pycBibleSpeakLabel').textContent = 'Stop Audio';
-                const spoken = `${title}. ${text}`.slice(0, 5800);
 
-                try {
-                    const res = await fetch('{{ route('rosary.speak') }}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        },
-                        body: JSON.stringify({ text: spoken, voice: 'neural:ryan', lang: 'en', speed: 0.95 }),
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.available && data.url && bibleSpeaking) {
-                            bibleAudio = new Audio(data.url);
-                            bibleAudio.onended = () => {
-                                bibleSpeaking = false;
-                                document.getElementById('pycBibleSpeakLabel').textContent = 'Listen to Chapter';
-                            };
-                            bibleAudio.play();
-                            return;
+                let nextPrefetch = null;
+                for (let i = Math.max(0, startIndex); i < rows.length; i++) {
+                    if (!bibleSpeaking || runId !== bibleRunId) break;
+
+                    const row = rows[i];
+                    const verseText = row.querySelector('.pyc-verse-text')?.textContent?.trim() || '';
+                    if (!verseText) continue;
+
+                    pycHighlightVerseRow(row);
+
+                    const currentPromise = nextPrefetch || pycFetchTtsUrl(verseText);
+                    nextPrefetch = null;
+
+                    if (i + 1 < rows.length) {
+                        const nextText = rows[i + 1].querySelector('.pyc-verse-text')?.textContent?.trim() || '';
+                        if (nextText) {
+                            nextPrefetch = pycFetchTtsUrl(nextText);
                         }
                     }
-                } catch (_) {}
 
-                if ('speechSynthesis' in window && bibleSpeaking) {
-                    const u = new SpeechSynthesisUtterance(spoken);
-                    u.onend = () => {
-                        bibleSpeaking = false;
-                        document.getElementById('pycBibleSpeakLabel').textContent = 'Listen to Chapter';
-                    };
-                    window.speechSynthesis.speak(u);
+                    await pycSpeakTextSegment(verseText, runId, currentPromise);
+                }
+
+                if (runId === bibleRunId) {
+                    pycStopBibleAudio();
                 }
             };
+
+            document.getElementById('pycBibleText')?.addEventListener('click', function (e) {
+                const row = e.target instanceof Element ? e.target.closest('[data-verse-row]') : null;
+                if (!row) return;
+                const rows = Array.from(document.querySelectorAll('#pycBibleText [data-verse-row]'));
+                const idx = rows.indexOf(row);
+                if (idx >= 0) {
+                    pycToggleBibleAudio(idx);
+                }
+            });
         })();
     </script>
     <x-pyc-rosary-loader overlay />

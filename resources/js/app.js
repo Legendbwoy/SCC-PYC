@@ -250,6 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initPycDropzones();
     initPycLiveFilters();
+    initPycAutoFilterForms();
 
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -380,6 +381,149 @@ function initPycDropzones() {
 
         zone.addEventListener('drop', (e) => {
             addFiles(e.dataTransfer?.files);
+        });
+    });
+}
+
+function initPycAutoFilterForms() {
+    document.querySelectorAll('form').forEach((form) => {
+        if (!(form instanceof HTMLFormElement)) return;
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method !== 'GET') return;
+        if (form.hasAttribute('data-no-auto-filter')) return;
+        if ((form.getAttribute('target') || '') === '_blank') return;
+
+        const actionStr = form.getAttribute('action') || '';
+        if (/export|download|pdf|csv/i.test(actionStr)) return;
+
+        const controls = form.querySelectorAll('select, input[type="text"], input[type="search"], input[type="date"], input[type="month"], input[type="checkbox"], input[type="radio"]');
+        if (controls.length === 0) return;
+
+        let debounceTimer = null;
+        let activeController = null;
+
+        const runFilter = async () => {
+            const url = new URL(form.action || window.location.href, window.location.origin);
+            url.search = '';
+            const fd = new FormData(form);
+            for (const [k, v] of fd.entries()) {
+                const str = String(v).trim();
+                if (str !== '') {
+                    url.searchParams.append(k, str);
+                }
+            }
+
+            const hostCard = form.closest('.pyc-card');
+            const allCards = Array.from(document.querySelectorAll('.pyc-card'));
+            const hostCardIdx = hostCard ? allCards.indexOf(hostCard) : -1;
+
+            const hasOwnTable = hostCard ? Boolean(hostCard.querySelector('table')) : false;
+            const nextCard = hostCard?.nextElementSibling?.classList.contains('pyc-card')
+                ? hostCard.nextElementSibling
+                : null;
+            const hasSiblingTable = nextCard ? Boolean(nextCard.querySelector('table')) : false;
+
+            if (!hasOwnTable && !hasSiblingTable) {
+                window.location.assign(url.toString());
+                return;
+            }
+
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+
+            try {
+                if (hostCard) hostCard.style.opacity = '0.72';
+                const res = await fetch(url.toString(), {
+                    signal: activeController.signal,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!res.ok) {
+                    window.location.assign(url.toString());
+                    return;
+                }
+
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const remoteCards = Array.from(doc.querySelectorAll('.pyc-card'));
+                const remoteHost = hostCardIdx >= 0 ? remoteCards[hostCardIdx] : null;
+
+                if (hasOwnTable && hostCard && remoteHost) {
+                    const curTableWrap = hostCard.querySelector('.overflow-x-auto');
+                    const newTableWrap = remoteHost.querySelector('.overflow-x-auto');
+                    if (curTableWrap && newTableWrap) {
+                        curTableWrap.innerHTML = newTableWrap.innerHTML;
+                    }
+
+                    const curHeading = hostCard.querySelector('h2');
+                    const newHeading = remoteHost.querySelector('h2');
+                    if (curHeading && newHeading) {
+                        curHeading.textContent = newHeading.textContent;
+                    }
+
+                    // Sync pagination footer if present
+                    const curFooter = curTableWrap?.nextElementSibling;
+                    const newFooter = newTableWrap?.nextElementSibling;
+                    if (curFooter && newFooter) {
+                        curFooter.innerHTML = newFooter.innerHTML;
+                    } else if (curFooter && !newFooter) {
+                        curFooter.remove();
+                    } else if (!curFooter && newFooter && curTableWrap) {
+                        curTableWrap.insertAdjacentElement('afterend', newFooter.cloneNode(true));
+                    }
+                } else if (hasSiblingTable && nextCard) {
+                    const nextIdx = allCards.indexOf(nextCard);
+                    const remoteNext = nextIdx >= 0 ? remoteCards[nextIdx] : null;
+                    if (remoteNext) {
+                        nextCard.innerHTML = remoteNext.innerHTML;
+                    }
+                }
+
+                window.history.replaceState({}, '', url.toString());
+            } catch (err) {
+                if (err?.name !== 'AbortError') {
+                    window.location.assign(url.toString());
+                }
+            } finally {
+                if (hostCard) hostCard.style.opacity = '';
+            }
+        };
+
+        controls.forEach((ctrl) => {
+            if (ctrl instanceof HTMLInputElement && (ctrl.type === 'text' || ctrl.type === 'search')) {
+                const parent = ctrl.parentElement;
+                let clearBtn = null;
+                if (parent) {
+                    if (getComputedStyle(parent).position === 'static') {
+                        parent.style.position = 'relative';
+                    }
+                    ctrl.style.paddingRight = '1.75rem';
+                    clearBtn = document.createElement('button');
+                    clearBtn.type = 'button';
+                    clearBtn.setAttribute('aria-label', 'Clear search');
+                    clearBtn.className = 'absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 text-[10px] font-bold flex items-center justify-center cursor-pointer transition';
+                    clearBtn.textContent = '×';
+                    clearBtn.classList.toggle('hidden', ctrl.value.trim() === '');
+                    clearBtn.addEventListener('click', () => {
+                        ctrl.value = '';
+                        clearBtn.classList.add('hidden');
+                        if (debounceTimer) clearTimeout(debounceTimer);
+                        ctrl.focus();
+                        runFilter();
+                    });
+                    parent.appendChild(clearBtn);
+                }
+
+                ctrl.addEventListener('input', () => {
+                    if (clearBtn) clearBtn.classList.toggle('hidden', ctrl.value.trim() === '');
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(runFilter, 300);
+                });
+            } else {
+                ctrl.addEventListener('change', () => {
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    runFilter();
+                });
+            }
         });
     });
 }

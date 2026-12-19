@@ -17,16 +17,16 @@
     --color-pyc-navy-600: #1E549F;
     --color-pyc-gold-500: #F5C542;
     --color-pyc-gold-600: #E2AF24;
-    --color-pyc-canvas: #F3F6FB;
+    --color-pyc-canvas: #FAF8F3;
 }
 
 @layer components {
     .pyc-card {
-        @apply min-w-0 bg-white rounded-2xl border border-slate-200/75 ring-1 ring-slate-900/[0.03] shadow-[0_4px_20px_-6px_rgba(15,45,89,0.08)];
+        @apply min-w-0 bg-white rounded-2xl border border-slate-200/80 ring-1 ring-slate-900/[0.02] shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_24px_-12px_rgba(15,45,89,0.08)];
     }
 
     .pyc-card-interactive {
-        @apply min-w-0 bg-white rounded-2xl border border-slate-200/75 ring-1 ring-slate-900/[0.03] shadow-[0_4px_20px_-6px_rgba(15,45,89,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-8px_rgba(15,45,89,0.14)];
+        @apply min-w-0 bg-white rounded-2xl border border-slate-200/80 ring-1 ring-slate-900/[0.02] shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_24px_-12px_rgba(15,45,89,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-8px_rgba(15,45,89,0.14)];
     }
 
     .pyc-card-header {
@@ -34,7 +34,7 @@
     }
 
     .pyc-thead {
-        @apply bg-slate-50/95 backdrop-blur-xs text-[11px] uppercase tracking-wider text-slate-500 sticky top-0 z-10;
+        @apply bg-slate-50/90 backdrop-blur-xs text-[11px] uppercase tracking-wider text-slate-500 sticky top-0 z-10;
     }
 
     .pyc-digital-card {
@@ -43,19 +43,19 @@
     }
 
     .pyc-kpi-blue {
-        @apply min-w-0 rounded-2xl border border-sky-100/90 bg-gradient-to-br from-sky-50/95 via-blue-50/60 to-white p-4 sm:p-5 shadow-[0_4px_16px_-6px_rgba(37,99,235,0.10)] transition-all duration-200;
+        @apply min-w-0 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#0F2D59] bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_20px_-12px_rgba(15,45,89,0.08)] transition-all duration-200;
     }
 
     .pyc-kpi-green {
-        @apply min-w-0 rounded-2xl border border-emerald-100/90 bg-gradient-to-br from-emerald-50/95 via-green-50/60 to-white p-4 sm:p-5 shadow-[0_4px_16px_-6px_rgba(22,163,74,0.10)] transition-all duration-200;
+        @apply min-w-0 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-emerald-500 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_20px_-12px_rgba(16,185,129,0.10)] transition-all duration-200;
     }
 
     .pyc-kpi-amber {
-        @apply min-w-0 rounded-2xl border border-amber-100/90 bg-gradient-to-br from-amber-50/95 via-yellow-50/50 to-white p-4 sm:p-5 shadow-[0_4px_16px_-6px_rgba(217,119,6,0.10)] transition-all duration-200;
+        @apply min-w-0 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-slate-400 bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_20px_-12px_rgba(15,45,89,0.08)] transition-all duration-200;
     }
 
     .pyc-kpi-purple {
-        @apply min-w-0 rounded-2xl border border-violet-100/90 bg-gradient-to-br from-violet-50/95 via-purple-50/55 to-white p-4 sm:p-5 shadow-[0_4px_16px_-6px_rgba(124,58,237,0.10)] transition-all duration-200;
+        @apply min-w-0 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#2563EB] bg-white p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,45,89,0.04),0_8px_20px_-12px_rgba(37,99,235,0.10)] transition-all duration-200;
     }
 
     .pyc-badge-success {
@@ -155,7 +155,11 @@ html.dark body {
 }
 
 html.dark .pyc-card,
-html.dark .pyc-card-interactive {
+html.dark .pyc-card-interactive,
+html.dark .pyc-kpi-blue,
+html.dark .pyc-kpi-green,
+html.dark .pyc-kpi-amber,
+html.dark .pyc-kpi-purple {
     background-color: #0F1E36 !important;
     border-color: rgba(148, 163, 184, 0.16) !important;
     color: #E2E8F0 !important;

@@ -38,10 +38,12 @@ class PublicBooksController extends Controller
         $initialBook = $request->string('book')->trim()->toString() ?: 'Genesis';
         $initialChapter = max(1, (int) $request->integer('chapter', 1));
         $initialVerses = $request->string('verses')->trim()->toString() ?: null;
-        $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter, $initialVerses);
+        $initialTranslation = strtolower($request->string('translation')->trim()->toString() ?: 'dra');
+        $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter, $initialVerses, $initialTranslation);
 
         return view('books', [
             'bibleGroups' => CatholicBooksCatalog::bibleBooks(),
+            'bibleVersions' => ScriptureTextService::availableVersions(),
             'missalOrder' => CatholicBooksCatalog::romanMissalOrder(),
             'girmGuide' => CatholicBooksCatalog::girmGuide(),
             'ordoYear' => $year,
@@ -50,6 +52,7 @@ class PublicBooksController extends Controller
             'ordoDays' => $ordoDays,
             'initialBook' => $initialBook,
             'initialChapter' => $initialChapter,
+            'initialTranslation' => $initialChapterData['translation'],
             'initialChapterData' => $initialChapterData,
             'uploadedBooks' => $this->uploadedBooks(),
             'officialSources' => CatholicBooksCatalog::officialSources(),
@@ -62,12 +65,14 @@ class PublicBooksController extends Controller
             'book' => ['required', 'string', 'max:60'],
             'chapter' => ['required', 'integer', 'min:1', 'max:150'],
             'verses' => ['nullable', 'string', 'max:80'],
+            'translation' => ['nullable', 'string', 'in:dra,kjv,nkjv,nlt,niv,esv,web,asv'],
         ]);
 
         $data = $this->scriptureService->fetchChapter(
             $validated['book'],
             (int) $validated['chapter'],
             $validated['verses'] ?? null,
+            $validated['translation'] ?? 'dra',
         );
 
         return response()->json($data);

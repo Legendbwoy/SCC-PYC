@@ -74,18 +74,78 @@ class ScriptureTextService
     ];
 
     /**
+     * Supported Bible translations for the Catholic Books & Liturgical Library.
+     *
+     * @var array<string, string>
+     */
+    public const BIBLE_VERSIONS = [
+        'dra' => 'Douay-Rheims Catholic Bible (73 Books)',
+        'kjv' => 'King James Version (KJV)',
+        'nkjv' => 'New King James Version (NKJV)',
+        'nlt' => 'New Living Translation (NLT)',
+        'niv' => 'New International Version (NIV)',
+        'esv' => 'English Standard Version (ESV)',
+        'web' => 'World English Bible (WEB)',
+        'asv' => 'American Standard Version (ASV)',
+    ];
+
+    /**
+     * Canonical 66-book numbers for Bolls Life API.
+     *
+     * @var array<string, int>
+     */
+    private const BOLLS_BOOK_IDS = [
+        'Genesis' => 1, 'Exodus' => 2, 'Leviticus' => 3, 'Numbers' => 4, 'Deuteronomy' => 5,
+        'Joshua' => 6, 'Judges' => 7, 'Ruth' => 8, '1 Samuel' => 9, '2 Samuel' => 10,
+        '1 Kings' => 11, '2 Kings' => 12, '1 Chronicles' => 13, '2 Chronicles' => 14,
+        'Ezra' => 15, 'Nehemiah' => 16, 'Esther' => 17, 'Job' => 18, 'Psalms' => 19,
+        'Proverbs' => 20, 'Ecclesiastes' => 21, 'Song of Solomon' => 22, 'Isaiah' => 23,
+        'Jeremiah' => 24, 'Lamentations' => 25, 'Ezekiel' => 26, 'Daniel' => 27,
+        'Hosea' => 28, 'Joel' => 29, 'Amos' => 30, 'Obadiah' => 31, 'Jonah' => 32,
+        'Micah' => 33, 'Nahum' => 34, 'Habakkuk' => 35, 'Zephaniah' => 36, 'Haggai' => 37,
+        'Zechariah' => 38, 'Malachi' => 39,
+        'Matthew' => 40, 'Mark' => 41, 'Luke' => 42, 'John' => 43, 'Acts' => 44,
+        'Romans' => 45, '1 Corinthians' => 46, '2 Corinthians' => 47, 'Galatians' => 48,
+        'Ephesians' => 49, 'Philippians' => 50, 'Colossians' => 51,
+        '1 Thessalonians' => 52, '2 Thessalonians' => 53, '1 Timothy' => 54, '2 Timothy' => 55,
+        'Titus' => 56, 'Philemon' => 57, 'Hebrews' => 58, 'James' => 59,
+        '1 Peter' => 60, '2 Peter' => 61, '1 John' => 62, '2 John' => 63,
+        '3 John' => 64, 'Jude' => 65, 'Revelation' => 66,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    public static function availableVersions(): array
+    {
+        return self::BIBLE_VERSIONS;
+    }
+
+    /**
      * Fetch an entire Bible chapter (or selected verses / ranges) for the Catholic Bible Browser.
      *
-     * @return array{reference: string, text: string, verses: list<array{verse: int, text: string}>}
+     * @return array{reference: string, text: string, verses: list<array{verse: int, text: string}>, translation: string, translation_label: string}
      */
-    public function fetchChapter(string $book, int $chapter, ?string $verses = null): array
+    public function fetchChapter(string $book, int $chapter, ?string $verses = null, string $translation = 'dra'): array
     {
         $chapter = max(1, min(150, $chapter));
+        $translation = strtolower(trim($translation));
+        if (! array_key_exists($translation, self::BIBLE_VERSIONS)) {
+            $translation = 'dra';
+        }
+
+        // Deuterocanonical books are only in the 73-book Catholic Bible (DRA)
+        $usedTranslation = $translation;
+        if ($usedTranslation !== 'dra' && ! isset(self::BOLLS_BOOK_IDS[$book])) {
+            $usedTranslation = 'dra';
+        }
+
         $cleanVerses = trim((string) ($verses ?? ''));
         $chapterCitation = "{$book} {$chapter}";
         $citation = $cleanVerses !== '' ? "{$chapterCitation}:{$cleanVerses}" : $chapterCitation;
+        $translationLabel = self::BIBLE_VERSIONS[$usedTranslation];
 
-        $cacheKey = sha1('chapter_v2|dra|'.$chapterCitation);
+        $cacheKey = sha1("chapter_v2|{$usedTranslation}|{$chapterCitation}");
         $cachePath = "scripture-cache/{$cacheKey}.json";
 
         $chapterData = null;
@@ -96,17 +156,24 @@ class ScriptureTextService
                     'reference' => (string) ($cached['reference'] ?? $chapterCitation),
                     'text' => (string) $cached['text'],
                     'verses' => $cached['verses'],
+                    'translation' => $usedTranslation,
+                    'translation_label' => $translationLabel,
                 ];
             }
         }
 
         if ($chapterData === null) {
-            $fetched = $this->queryCatholicBibleApiWithVerses($chapterCitation);
+            $fetched = $usedTranslation === 'dra'
+                ? $this->queryCatholicBibleApiWithVerses($chapterCitation)
+                : $this->queryBollsLifeChapter($usedTranslation, $book, $chapter);
+
             if ($fetched !== null) {
                 $chapterData = [
                     'reference' => $chapterCitation,
                     'text' => $fetched['text'],
                     'verses' => $fetched['verses'],
+                    'translation' => $usedTranslation,
+                    'translation_label' => $translationLabel,
                 ];
                 Storage::disk('local')->put($cachePath, json_encode($chapterData, JSON_THROW_ON_ERROR));
             }
@@ -134,18 +201,23 @@ class ScriptureTextService
                         'reference' => $citation,
                         'text' => $joinedText,
                         'verses' => $filtered,
+                        'translation' => $usedTranslation,
+                        'translation_label' => $translationLabel,
                     ];
                 }
             }
 
-            // Fallback to direct API query for non-standard verse syntax
-            $direct = $this->queryCatholicBibleApiWithVerses($citation);
-            if ($direct !== null) {
-                return [
-                    'reference' => $citation,
-                    'text' => $direct['text'],
-                    'verses' => $direct['verses'],
-                ];
+            if ($usedTranslation === 'dra') {
+                $direct = $this->queryCatholicBibleApiWithVerses($citation);
+                if ($direct !== null) {
+                    return [
+                        'reference' => $citation,
+                        'text' => $direct['text'],
+                        'verses' => $direct['verses'],
+                        'translation' => $usedTranslation,
+                        'translation_label' => $translationLabel,
+                    ];
+                }
             }
         }
 
@@ -153,6 +225,8 @@ class ScriptureTextService
             'reference' => $citation,
             'text' => "Unable to load {$citation} right now. Please check your internet connection or try another chapter.",
             'verses' => [],
+            'translation' => $usedTranslation,
+            'translation_label' => $translationLabel,
         ];
     }
 
@@ -406,6 +480,64 @@ class ScriptureTextService
         }
 
         return null;
+    }
+
+    /**
+     * Fetch a chapter with verse numbers from Bolls Life API (KJV, NKJV, NLT, NIV, ESV, WEB, ASV).
+     *
+     * @return array{text: string, verses: list<array{verse: int, text: string}>}|null
+     */
+    private function queryBollsLifeChapter(string $translation, string $book, int $chapter): ?array
+    {
+        $bookId = self::BOLLS_BOOK_IDS[$book] ?? null;
+        if ($bookId === null) {
+            return null;
+        }
+
+        try {
+            $slug = strtoupper($translation);
+            $url = "https://bolls.life/get-text/{$slug}/{$bookId}/{$chapter}/";
+            $response = Http::timeout(8)->get($url);
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $rows = $response->json();
+            if (! is_array($rows) || $rows === []) {
+                return null;
+            }
+
+            $verses = [];
+            foreach ($rows as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $num = (int) ($row['verse'] ?? 0);
+                $rawText = (string) ($row['text'] ?? '');
+                // Remove Strong's <S>...</S> tags and any HTML markup returned by some translations
+                $cleanText = preg_replace('/<S>\d+<\/S>/i', '', $rawText) ?? $rawText;
+                $cleanText = html_entity_decode(strip_tags($cleanText), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $cleanText = trim((string) preg_replace('/\s+/', ' ', $cleanText));
+
+                if ($num > 0 && $cleanText !== '') {
+                    $verses[] = [
+                        'verse' => $num,
+                        'text' => $cleanText,
+                    ];
+                }
+            }
+
+            if ($verses === []) {
+                return null;
+            }
+
+            return [
+                'text' => implode("\n", array_map(static fn (array $v): string => "{$v['verse']} {$v['text']}", $verses)),
+                'verses' => $verses,
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

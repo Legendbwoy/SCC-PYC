@@ -24,7 +24,7 @@
         }
     </style>
 </head>
-<body class="min-h-full font-sans antialiased text-slate-900 bg-[#F3F6FB] overflow-x-hidden pb-20 lg:pb-0">
+<body class="min-h-full font-sans antialiased text-slate-900 bg-[#FAF8F3] overflow-x-hidden pb-20 lg:pb-0">
 @php
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();

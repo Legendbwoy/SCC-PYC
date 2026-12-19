@@ -73,8 +73,20 @@ class LiturgicalRosterController extends Controller
             $members = $isFullManager ? $allActiveMembers : collect();
         }
 
+        $linkedMemberId = $user->memberAccount?->member_id;
+        $myUpcomingDuties = $linkedMemberId !== null
+            ? LiturgicalDuty::query()
+                ->with(['society:id,name', 'event:id,title'])
+                ->where('member_id', $linkedMemberId)
+                ->where('service_date', '>=', now('Africa/Accra')->toDateString())
+                ->orderBy('service_date')
+                ->limit(6)
+                ->get()
+            : collect();
+
         return view('portal.roster.index', [
             'duties' => $query->paginate(24)->withQueryString(),
+            'myUpcomingDuties' => $myUpcomingDuties,
             'members' => $members,
             'allActiveMembers' => $allActiveMembers,
             'societies' => MemberGroup::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),

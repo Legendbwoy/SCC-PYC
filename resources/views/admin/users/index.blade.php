@@ -6,12 +6,15 @@
     @php
         $pendingMemberUpdatesCount = \App\Modules\Membership\Models\MemberProfileChangeRequest::query()->where('status', 'pending')->count();
     @endphp
-    <div class="pyc-card p-4 flex flex-wrap items-center justify-between gap-3 bg-sky-50/70 border-sky-200">
-        <div class="text-xs text-slate-700">
-            <strong class="text-[#0F2D59]">Member Onboarding Profile Update Requests:</strong>
-            {{ $pendingMemberUpdatesCount }} member-submitted update(s) awaiting Admin / Secretary approval.
+    <div class="pyc-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-slate-700">
+            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-amber-600 font-bold">i</span>
+            <span>
+                <strong class="text-[#0B2545]">Member Onboarding Profile Update Requests:</strong>
+                {{ $pendingMemberUpdatesCount }} member-submitted update(s) awaiting Admin / Secretary approval.
+            </span>
         </div>
-        <a href="{{ route('membership.change-requests') }}" class="btn-pyc-primary py-1.5 px-4 text-xs">
+        <a href="{{ route('membership.change-requests') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-[#0B2545] hover:bg-slate-50 transition shadow-2xs">
             Review Profile Update Requests ({{ $pendingMemberUpdatesCount }}) &rarr;
         </a>
     </div>
@@ -84,8 +87,13 @@
                     @endif
                 </div>
                 <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-2.5 text-xs">
-                    <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, email, or phone..."
-                           class="pyc-input flex-1 min-w-[200px] py-1.5 text-xs">
+                    <div class="relative flex-1 min-w-[220px]">
+                        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+                            <x-pyc-icon name="search" class="h-3.5 w-3.5" />
+                        </span>
+                        <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, email, or phone..."
+                               class="pyc-input pl-8 py-1.5 text-xs bg-white">
+                    </div>
                     <select name="society" class="pyc-input w-auto py-1.5 text-xs bg-white">
                         <option value="">All Societies</option>
                         @foreach($societies as $soc)
@@ -133,38 +141,57 @@
                         @forelse($users as $managedUser)
                             @php
                                 $userSocieties = $managedUser->memberAccount?->member?->groups ?? collect();
+                                $nameParts = preg_split('/\s+/', trim((string) $managedUser->name)) ?: [];
+                                $initials = strtoupper(substr((string) ($nameParts[0] ?? 'U'), 0, 1).substr((string) ($nameParts[1] ?? ($nameParts[0] ?? '')), 0, 1));
+                                $avatarPalettes = [
+                                    'bg-[#0F2D59] text-white',
+                                    'bg-[#D4A017] text-white',
+                                    'bg-[#1B6B5A] text-white',
+                                    'bg-[#2563EB] text-white',
+                                ];
+                                $avatarCls = $avatarPalettes[$loop->index % count($avatarPalettes)];
                             @endphp
-                            <tr>
+                            <tr class="hover:bg-slate-50/70 transition-colors">
                                 <td class="px-5 py-3.5">
-                                    <p class="font-semibold text-slate-900">{{ $managedUser->name }}</p>
-                                    <p class="text-xs text-slate-500">{{ $managedUser->email }}</p>
-                                    @if($managedUser->phone)
-                                        <p class="text-xs text-slate-400">{{ $managedUser->phone }}</p>
-                                    @endif
-                                    @if($userSocieties->isNotEmpty())
-                                        <div class="flex flex-wrap gap-1 mt-1">
-                                            @foreach($userSocieties as $uSoc)
-                                                <span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-bold text-[#0F2D59]">
-                                                    {{ $uSoc->name }}
-                                                </span>
-                                            @endforeach
+                                    <div class="flex items-start gap-3">
+                                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tracking-tight {{ $avatarCls }}">
+                                            {{ $initials }}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-slate-900">{{ $managedUser->name }}</p>
+                                            <p class="text-xs text-slate-500">{{ $managedUser->email }}</p>
+                                            @if($managedUser->phone)
+                                                <p class="text-xs text-slate-400">{{ $managedUser->phone }}</p>
+                                            @endif
+                                            @if($userSocieties->isNotEmpty())
+                                                <div class="flex flex-wrap gap-1 mt-1.5">
+                                                    @foreach($userSocieties as $uSoc)
+                                                        <span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200/80 text-[10px] font-bold text-[#0F2D59]">
+                                                            {{ $uSoc->name }}
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @endif
                                         </div>
-                                    @endif
+                                    </div>
                                 </td>
                                 <td class="px-5 py-3.5 whitespace-nowrap">
                                     @if($managedUser->hasConfirmedTwoFactorAuthentication())
-                                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Confirmed</span>
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                            <span>Confirmed</span>
+                                        </span>
                                     @else
-                                        <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Unconfirmed</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Unconfirmed</span>
                                     @endif
                                 </td>
                                 <td class="px-5 py-3.5 whitespace-nowrap text-xs">
                                     @if($managedUser->last_login_at)
-                                        <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+                                        <span class="font-medium text-slate-700">
                                             {{ $managedUser->last_login_at->timezone('Africa/Accra')->format('d M Y, H:i') }}
                                         </span>
                                     @else
-                                        <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">
+                                        <span class="text-slate-400">
                                             Never logged in
                                         </span>
                                     @endif
@@ -184,7 +211,7 @@
                                             <option value="active" @selected($managedUser->status === 'active')>Active</option>
                                             <option value="suspended" @selected($managedUser->status === 'suspended')>Suspended</option>
                                         </select>
-                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-[#0B2545] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#16407B] cursor-pointer transition">
                                             <x-pyc-icon name="check" class="h-3.5 w-3.5" />
                                             <span>Save</span>
                                         </button>

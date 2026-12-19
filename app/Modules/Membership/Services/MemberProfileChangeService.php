@@ -11,6 +11,7 @@ use App\Modules\Membership\Models\MemberGroupAssignment;
 use App\Modules\Membership\Models\MemberProfileChangeRequest;
 use App\Modules\Notifications\Services\RecipientResolver;
 use App\Support\Audit\AuditLogger;
+use App\Support\Membership\MemberFieldOptions;
 use App\Support\Media\MediaManagementService;
 use App\Support\Security\PycPermission;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -89,6 +90,14 @@ class MemberProfileChangeService
     ): MemberProfileChangeRequest {
         $member->loadMissing('groups');
         $currentSnapshot = $this->snapshotMember($member);
+
+        foreach (['skills_talents', 'preferred_activities', 'preferred_channels'] as $multiField) {
+            if (array_key_exists($multiField, $input)) {
+                $input[$multiField] = is_array($input[$multiField])
+                    ? implode(', ', MemberFieldOptions::parseMulti($input[$multiField]))
+                    : trim((string) $input[$multiField]);
+            }
+        }
 
         $validated = Validator::make($input, [
             'first_name' => ['sometimes', 'required', 'string', 'max:100'],

@@ -78,12 +78,12 @@
 
         @if($canAddFaq)
             <details class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
-                <summary class="cursor-pointer font-extrabold text-[#1E549F] hover:underline">+ Add Parish / Youth Faith FAQ</summary>
+                <summary class="cursor-pointer font-extrabold text-[#1E549F] hover:underline">+ Add Church / Youth Faith FAQ</summary>
                 <form method="POST" data-no-auto-filter data-no-loading onsubmit="window.pycStoreFgFaq(event)" class="space-y-2 pt-2">
                     <select id="pycFgNewCat" class="pyc-input py-1.5 text-xs bg-white">
                         <option value="Catholic Apologetics">Catholic Apologetics</option>
                         <option value="Faith Revival">Faith Revival</option>
-                        <option value="Parish & Youth Faith">Parish &amp; Youth Faith</option>
+                        <option value="Church & Youth Faith">Church &amp; Youth Faith</option>
                     </select>
                     <input type="text" id="pycFgNewQ" required placeholder="Question *" class="pyc-input py-1.5 text-xs">
                     <textarea id="pycFgNewA" rows="3" required placeholder="Answer grounded in Scripture / Catechism *" class="pyc-input py-1.5 text-xs"></textarea>
@@ -320,7 +320,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
                     body: JSON.stringify({
-                        category: document.getElementById('pycFgNewCat')?.value || 'Parish & Youth Faith',
+                        category: document.getElementById('pycFgNewCat')?.value || 'Church & Youth Faith',
                         question: document.getElementById('pycFgNewQ')?.value || '',
                         answer: document.getElementById('pycFgNewA')?.value || '',
                         scripture: document.getElementById('pycFgNewScripture')?.value || '',

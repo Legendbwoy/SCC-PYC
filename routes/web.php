@@ -178,6 +178,7 @@ Route::put('/games/rooms/{room}', [FaithMultiplayerController::class, 'updateRoo
 Route::delete('/games/rooms/{room}', [FaithMultiplayerController::class, 'destroyRoom'])->middleware('throttle:15,1')->name('games.rooms.destroy');
 Route::post('/games/rooms/join', [FaithMultiplayerController::class, 'joinRoom'])->middleware('throttle:20,1')->name('games.rooms.join');
 Route::post('/games/rooms/{room}/invite', [FaithMultiplayerController::class, 'inviteMember'])->middleware('throttle:20,1')->name('games.rooms.invite');
+Route::post('/games/rooms/{room}/decline', [FaithMultiplayerController::class, 'declineInvite'])->middleware('throttle:20,1')->name('games.rooms.decline');
 Route::get('/games/rooms/{room}/state', [FaithMultiplayerController::class, 'roomState'])->middleware('throttle:60,1')->name('games.rooms.state');
 Route::post('/games/rooms/{room}/start', [FaithMultiplayerController::class, 'startRoom'])->middleware('throttle:15,1')->name('games.rooms.start');
 Route::post('/games/rooms/{room}/moderator', [FaithMultiplayerController::class, 'assignModerator'])->middleware('throttle:20,1')->name('games.rooms.moderator');

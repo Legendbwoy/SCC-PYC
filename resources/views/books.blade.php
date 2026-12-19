@@ -347,7 +347,7 @@
                     @if(!empty($canManageHymns))
                         <details class="pt-3 border-t border-slate-100">
                             <summary class="cursor-pointer text-xs font-extrabold text-[#1E549F] hover:underline">
-                                + Add New Catholic Hymnal (NCH) / Parish Hymn
+                                + Add New Catholic Hymnal (NCH) / Church Hymn
                             </summary>
                             <form method="POST" action="{{ route('books.hymns.store') }}" class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                 @csrf

@@ -48,7 +48,7 @@
     <!-- Filter Bar + Manual Pending Application Drawer -->
     <div class="pyc-card p-5 space-y-4">
         <form method="GET" action="{{ route('membership.index') }}" class="flex flex-wrap items-center gap-3">
-            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search CYC / Youth ID (SCCPYC-26-...), name, phone, email..."
+            <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Search CYC ID (CYC-..., SCCCYC-26-...), name, phone, email..."
                    class="pyc-input flex-1 min-w-[220px] py-2">
 
             <select name="status" class="pyc-input w-auto py-2 bg-white">
@@ -79,10 +79,9 @@
 
             <select name="employment_status" class="pyc-input w-auto py-2 bg-white">
                 <option value="">Employment</option>
-                <option value="student" @selected(($filters['employment_status'] ?? '') === 'student')>Student</option>
-                <option value="employed" @selected(($filters['employment_status'] ?? '') === 'employed')>Employed</option>
-                <option value="self_employed" @selected(($filters['employment_status'] ?? '') === 'self_employed')>Self-Employed</option>
-                <option value="unemployed" @selected(($filters['employment_status'] ?? '') === 'unemployed')>Unemployed</option>
+                @foreach(\App\Support\Membership\MemberFieldOptions::employmentStatuses() as $k => $lbl)
+                    <option value="{{ $k }}" @selected(($filters['employment_status'] ?? '') === $k)>{{ $lbl }}</option>
+                @endforeach
             </select>
 
             <select name="account_status" class="pyc-input w-auto py-2 bg-white">
@@ -171,6 +170,15 @@
                             </select>
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Employment / Status</label>
+                            <select name="employment_status" class="pyc-input py-2 bg-white">
+                                <option value="">— Select Status —</option>
+                                @foreach(\App\Support\Membership\MemberFieldOptions::employmentStatuses() as $k => $lbl)
+                                    <option value="{{ $k }}">{{ $lbl }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Residential Address</label>
                             <input type="text" name="address" class="pyc-input py-2">
                         </div>
@@ -243,7 +251,7 @@
                         <tr class="hover:bg-slate-50/60">
                             <td class="px-5 py-3.5 whitespace-nowrap font-mono text-xs">
                                 <span class="font-bold text-[#1E549F]">{{ $item->member_number ?? 'PENDING' }}</span>
-                                @if($item->legacy_youth_id)
+                                @if($item->legacy_youth_id && ! str_contains(strtoupper((string) $item->legacy_youth_id), 'PYC'))
                                     <p class="mt-0.5 text-[11px] text-slate-500 font-semibold">{{ $item->legacy_youth_id }}</p>
                                 @endif
                             </td>

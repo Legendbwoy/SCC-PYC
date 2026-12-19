@@ -28,13 +28,83 @@ class FaithGamesCatalog
     }
 
     /**
+     * Shuffles a trivia question's options while keeping the correct answer index accurate.
+     *
+     * @param  array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}  $q
+     * @return array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}
+     */
+    public static function shuffleOptions(array $q): array
+    {
+        $options = array_values($q['options'] ?? []);
+        $correctIdx = (int) ($q['answer'] ?? 0);
+        if ($options === [] || ! array_key_exists($correctIdx, $options)) {
+            return $q;
+        }
+
+        $correctText = $options[$correctIdx];
+        shuffle($options);
+        $newIdx = array_search($correctText, $options, true);
+        $q['options'] = $options;
+        $q['answer'] = $newIdx === false ? 0 : (int) $newIdx;
+
+        return $q;
+    }
+
+    /**
+     * Selects a diverse, non-repetitive set of questions (avoiding duplicate question templates in the same batch).
+     *
+     * @param  list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}>  $pool
+     * @param  list<string>  $excludeIds
+     * @return list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}>
+     */
+    public static function pickDiverseQuestions(array $pool, int $count, array $excludeIds = []): array
+    {
+        if ($excludeIds !== []) {
+            $unseen = array_values(array_filter($pool, static fn (array $q): bool => ! in_array($q['id'], $excludeIds, true)));
+            if (count($unseen) >= $count) {
+                $pool = $unseen;
+            }
+        }
+
+        shuffle($pool);
+
+        $selected = [];
+        $seenPrefixes = [];
+        $overflow = [];
+
+        foreach ($pool as $q) {
+            $prefix = mb_strtolower(mb_substr(trim((string) ($q['question'] ?? '')), 0, 26));
+            if (isset($seenPrefixes[$prefix])) {
+                $overflow[] = $q;
+                continue;
+            }
+            $seenPrefixes[$prefix] = true;
+            $selected[] = self::shuffleOptions($q);
+            if (count($selected) >= $count) {
+                break;
+            }
+        }
+
+        if (count($selected) < $count) {
+            foreach ($overflow as $q) {
+                $selected[] = self::shuffleOptions($q);
+                if (count($selected) >= $count) {
+                    break;
+                }
+            }
+        }
+
+        return $selected;
+    }
+
+    /**
      * Returns a balanced, randomized subset (plus all custom questions) for fast page load & offline caching.
      *
      * @return list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string, custom?: bool}>
      */
-    public static function sampledTriviaQuestions(SystemSettingService $settingService, int $perCategory = 35): array
+    public static function sampledTriviaQuestions(SystemSettingService $settingService, int $perCategory = 45): array
     {
-        $custom = self::customTriviaQuestions($settingService);
+        $custom = array_map([self::class, 'shuffleOptions'], self::customTriviaQuestions($settingService));
         $pool = array_merge(self::triviaQuestions(), FaithGamesExpandedBank::generate());
 
         $byCat = [];
@@ -44,8 +114,7 @@ class FaithGamesCatalog
 
         $sampled = $custom;
         foreach ($byCat as $items) {
-            shuffle($items);
-            foreach (array_slice($items, 0, $perCategory) as $item) {
+            foreach (self::pickDiverseQuestions($items, $perCategory) as $item) {
                 $sampled[] = $item;
             }
         }

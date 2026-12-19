@@ -90,9 +90,9 @@
                                 <dd class="font-semibold text-white">{{ $member->preferred_name }}</dd>
                             </div>
                         @endif
-                        @if($member->legacy_youth_id)
+                        @if($member->legacy_youth_id && ! str_contains(strtoupper((string) $member->legacy_youth_id), 'PYC'))
                             <div class="flex justify-between gap-2">
-                                <dt class="text-sky-200/80">Form Youth ID</dt>
+                                <dt class="text-sky-200/80">CYC Youth ID</dt>
                                 <dd class="font-mono font-semibold text-[#F5C542]">{{ $member->legacy_youth_id }}</dd>
                             </div>
                         @endif
@@ -250,19 +250,55 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Current Status</label>
-                                <input type="text" name="employment_status" value="{{ $val('employment_status', $member->employment_status) }}" placeholder="e.g. Tertiary student, Employed, SHS student" class="pyc-input">
+                                @php
+                                    $empVal = (string) $val('employment_status', $member->employment_status);
+                                    $empOpts = \App\Support\Membership\MemberFieldOptions::employmentStatuses();
+                                @endphp
+                                <select name="employment_status" class="pyc-input bg-white">
+                                    <option value="">— Select Status —</option>
+                                    @foreach($empOpts as $k => $lbl)
+                                        <option value="{{ $k }}" @selected(strtolower($empVal) === $k || $empVal === $lbl)>{{ $lbl }}</option>
+                                    @endforeach
+                                    @if($empVal !== '' && ! array_key_exists(strtolower($empVal), $empOpts) && ! in_array($empVal, $empOpts, true))
+                                        <option value="{{ $empVal }}" selected>{{ $empVal }}</option>
+                                    @endif
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">School / Institution / Workplace</label>
                                 <input type="text" name="institution_or_workplace" value="{{ $val('institution_or_workplace', $member->institution_or_workplace) }}" class="pyc-input">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Course / Programme / Occupation</label>
-                                <input type="text" name="occupation" value="{{ $val('occupation', $member->occupation) }}" class="pyc-input">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Occupation / Field</label>
+                                @php
+                                    $occVal = (string) $val('occupation', $member->occupation);
+                                    $occOpts = \App\Support\Membership\MemberFieldOptions::occupationCategories();
+                                @endphp
+                                <select name="occupation" class="pyc-input bg-white">
+                                    <option value="">— Select Occupation / Field —</option>
+                                    @foreach($occOpts as $opt)
+                                        <option value="{{ $opt }}" @selected($occVal === $opt)>{{ $opt }}</option>
+                                    @endforeach
+                                    @if($occVal !== '' && ! in_array($occVal, $occOpts, true))
+                                        <option value="{{ $occVal }}" selected>{{ $occVal }}</option>
+                                    @endif
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">How Long at St. Cecilia Church?</label>
-                                <input type="text" name="parish_tenure" value="{{ $val('parish_tenure', $member->parish_tenure) }}" placeholder="e.g. more than 10 years, 3-5 years" class="pyc-input">
+                                @php
+                                    $tenVal = (string) $val('parish_tenure', $member->parish_tenure);
+                                    $tenOpts = \App\Support\Membership\MemberFieldOptions::parishTenures();
+                                @endphp
+                                <select name="parish_tenure" class="pyc-input bg-white">
+                                    <option value="">— Select Tenure —</option>
+                                    @foreach($tenOpts as $opt)
+                                        <option value="{{ $opt }}" @selected(strcasecmp($tenVal, $opt) === 0)>{{ $opt }}</option>
+                                    @endforeach
+                                    @if($tenVal !== '' && ! collect($tenOpts)->contains(fn ($o) => strcasecmp($tenVal, $o) === 0))
+                                        <option value="{{ $tenVal }}" selected>{{ $tenVal }}</option>
+                                    @endif
+                                </select>
                             </div>
                             <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                                 @foreach(['is_baptized' => 'Baptized?', 'is_first_communion' => 'Received First Communion?', 'is_confirmed' => 'Confirmed?'] as $sacKey => $sacLabel)
@@ -304,25 +340,85 @@
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Skills &amp; Talents</label>
-                                <input type="text" name="skills_talents" value="{{ $val('skills_talents', $member->skills_talents) }}" placeholder="e.g. Photography, Singing, Graphic Design" class="pyc-input">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Skills &amp; Talents (Select all that apply)</label>
+                                <input type="hidden" name="skills_talents" value="">
+                                @php
+                                    $selectedSkills = \App\Support\Membership\MemberFieldOptions::parseMulti($val('skills_talents', $member->skills_talents));
+                                    $skillOpts = array_values(array_unique(array_merge(\App\Support\Membership\MemberFieldOptions::skillsTalents(), $selectedSkills)));
+                                @endphp
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($skillOpts as $opt)
+                                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-700 cursor-pointer hover:bg-sky-50">
+                                            <input type="checkbox" name="skills_talents[]" value="{{ $opt }}" @checked(in_array($opt, $selectedSkills, true)) class="rounded border-slate-300 text-[#0F2D59]">
+                                            <span>{{ $opt }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Participation Frequency</label>
-                                <input type="text" name="participation_frequency" value="{{ $val('participation_frequency', $member->participation_frequency) }}" placeholder="e.g. Very often, regularly, occasionally" class="pyc-input">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred CYC Activities</label>
-                                <input type="text" name="preferred_activities" value="{{ $val('preferred_activities', $member->preferred_activities) }}" placeholder="e.g. Bible study, retreats, sports, social events" class="pyc-input">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Preferred Announcement Channels</label>
-                                <input type="text" name="preferred_channels" value="{{ $val('preferred_channels', $member->preferred_channels) }}" placeholder="e.g. WhatsApp, SMS, Church announcements" class="pyc-input">
+                                @php
+                                    $freqVal = (string) $val('participation_frequency', $member->participation_frequency);
+                                    $freqOpts = \App\Support\Membership\MemberFieldOptions::participationFrequencies();
+                                @endphp
+                                <select name="participation_frequency" class="pyc-input bg-white">
+                                    <option value="">— Select Frequency —</option>
+                                    @foreach($freqOpts as $opt)
+                                        <option value="{{ $opt }}" @selected(strcasecmp($freqVal, $opt) === 0)>{{ $opt }}</option>
+                                    @endforeach
+                                    @if($freqVal !== '' && ! collect($freqOpts)->contains(fn ($o) => strcasecmp($freqVal, $o) === 0))
+                                        <option value="{{ $freqVal }}" selected>{{ $freqVal }}</option>
+                                    @endif
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Participation Challenges / Barriers</label>
-                                <input type="text" name="participation_barriers" value="{{ $val('participation_barriers', $member->participation_barriers) }}" class="pyc-input">
+                                @php
+                                    $barVal = (string) $val('participation_barriers', $member->participation_barriers);
+                                    $barOpts = \App\Support\Membership\MemberFieldOptions::participationBarriers();
+                                @endphp
+                                <select name="participation_barriers" class="pyc-input bg-white">
+                                    <option value="">— Select Barrier (if any) —</option>
+                                    @foreach($barOpts as $opt)
+                                        <option value="{{ $opt }}" @selected(strcasecmp($barVal, $opt) === 0)>{{ $opt }}</option>
+                                    @endforeach
+                                    @if($barVal !== '' && ! collect($barOpts)->contains(fn ($o) => strcasecmp($barVal, $o) === 0))
+                                        <option value="{{ $barVal }}" selected>{{ $barVal }}</option>
+                                    @endif
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Preferred CYC Activities (Select all that apply)</label>
+                                <input type="hidden" name="preferred_activities" value="">
+                                @php
+                                    $selectedActs = \App\Support\Membership\MemberFieldOptions::parseMulti($val('preferred_activities', $member->preferred_activities));
+                                    $actOpts = array_values(array_unique(array_merge(\App\Support\Membership\MemberFieldOptions::preferredActivities(), $selectedActs)));
+                                @endphp
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($actOpts as $opt)
+                                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-700 cursor-pointer hover:bg-sky-50">
+                                            <input type="checkbox" name="preferred_activities[]" value="{{ $opt }}" @checked(in_array($opt, $selectedActs, true)) class="rounded border-slate-300 text-[#0F2D59]">
+                                            <span>{{ $opt }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Announcement Channels</label>
+                                <input type="hidden" name="preferred_channels" value="">
+                                @php
+                                    $selectedChans = \App\Support\Membership\MemberFieldOptions::parseMulti($val('preferred_channels', $member->preferred_channels));
+                                    $chanOpts = array_values(array_unique(array_merge(\App\Support\Membership\MemberFieldOptions::preferredChannels(), $selectedChans)));
+                                @endphp
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($chanOpts as $opt)
+                                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-700 cursor-pointer hover:bg-sky-50">
+                                            <input type="checkbox" name="preferred_channels[]" value="{{ $opt }}" @checked(in_array($opt, $selectedChans, true)) class="rounded border-slate-300 text-[#0F2D59]">
+                                            <span>{{ $opt }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">In Official Youth WhatsApp Group?</label>

@@ -107,12 +107,31 @@
             <h2 class="text-lg font-extrabold text-slate-900">Recent Portal Alerts</h2>
             <div class="space-y-3">
                 @forelse($inAppNotifications as $alert)
-                    <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-100 text-xs">
+                    @php
+                        $alertType = data_get($alert->data, 'type');
+                        $alertRoomId = data_get($alert->data, 'room_id');
+                        $alertActionUrl = data_get($alert->data, 'action_url');
+                    @endphp
+                    <div data-game-invite-card class="p-4 rounded-2xl {{ $alert->read_at === null ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50/80 border-slate-100' }} border text-xs">
                         <div class="flex justify-between gap-2">
                             <p class="font-bold text-slate-900">{{ $alert->data['title'] ?? 'CYC Notice' }}</p>
                             <span class="text-slate-400 shrink-0">{{ $alert->created_at?->diffForHumans() }}</span>
                         </div>
                         <p class="mt-1 text-slate-600 leading-relaxed">{{ strip_tags((string) ($alert->data['message'] ?? '')) }}</p>
+                        @if($alertType === 'game_invite' && $alertRoomId && $alertActionUrl)
+                            <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                                <a href="{{ $alertActionUrl }}" class="btn-pyc-primary py-1.5 px-3 text-[11px]">Accept &amp; Join</a>
+                                @if($alert->read_at === null)
+                                    <button type="button" onclick="window.pycDeclineGameInvite({{ (int) $alertRoomId }}, this)" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">Decline</button>
+                                @else
+                                    <span class="text-[10px] font-semibold text-slate-400">Responded / Read</span>
+                                @endif
+                            </div>
+                        @elseif($alertType === 'game_turn' && $alertActionUrl)
+                            <div class="mt-2.5">
+                                <a href="{{ $alertActionUrl }}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-[11px] font-bold">Play Your Turn &rarr;</a>
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="py-10 text-center text-xs text-slate-400">

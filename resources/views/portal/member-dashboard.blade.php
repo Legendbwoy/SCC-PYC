@@ -105,10 +105,20 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-3 text-xs">
-                            <div>
-                                <p class="text-sky-200/75 text-[11px]">Youth ID</p>
-                                <p class="font-mono font-bold text-white">{{ $member?->legacy_youth_id ?? 'SCC-CYC' }}</p>
-                            </div>
+                            @php
+                                $showCycLegacyId = $member?->legacy_youth_id && ! str_contains(strtoupper((string) $member->legacy_youth_id), 'PYC');
+                            @endphp
+                            @if($showCycLegacyId)
+                                <div>
+                                    <p class="text-sky-200/75 text-[11px]">CYC Youth ID</p>
+                                    <p class="font-mono font-bold text-white">{{ $member->legacy_youth_id }}</p>
+                                </div>
+                            @else
+                                <div>
+                                    <p class="text-sky-200/75 text-[11px]">Council ID</p>
+                                    <p class="font-mono font-bold text-white">{{ $member?->member_number ?? 'SCC-CYC' }}</p>
+                                </div>
+                            @endif
                             <div>
                                 <p class="text-sky-200/75 text-[11px]">Joined Date</p>
                                 <p class="font-bold text-white">{{ $member?->joined_at?->format('M Y') ?? ($member?->created_at?->format('M Y') ?? 'Active') }}</p>

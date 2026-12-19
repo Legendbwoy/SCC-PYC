@@ -235,7 +235,7 @@ class PublicGamesController extends Controller
         $user = $request->user();
         $memberId = null;
         $societyName = null;
-        $playerName = trim((string) ($validated['guest_name'] ?? '')) ?: 'Parish Guest';
+        $playerName = trim((string) ($validated['guest_name'] ?? '')) ?: 'Church Guest';
 
         if ($user !== null) {
             $user->loadMissing('memberAccount.member.groups:id,name');
@@ -286,7 +286,7 @@ class PublicGamesController extends Controller
             ->get()
             ->map(static fn ($row): array => [
                 'player_name' => (string) $row->player_name,
-                'society_name' => $row->society_name ? (string) $row->society_name : 'Parish / Guest',
+                'society_name' => $row->society_name ? (string) $row->society_name : 'Church / Guest',
                 'total_points' => (int) $row->total_points,
                 'games_played' => (int) $row->games_played,
                 'avg_accuracy' => (int) $row->avg_accuracy,

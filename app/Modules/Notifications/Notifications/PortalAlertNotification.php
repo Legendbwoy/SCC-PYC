@@ -11,11 +11,15 @@ class PortalAlertNotification extends Notification
 {
     use Queueable;
 
+    /**
+     * @param  array<string, mixed>  $extra
+     */
     public function __construct(
         private readonly string $title,
         private readonly string $message,
         private readonly string $category,
         private readonly ?string $templateCode = null,
+        private readonly array $extra = [],
     ) {}
 
     /**
@@ -31,11 +35,11 @@ class PortalAlertNotification extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
-        return [
+        return array_merge([
             'title' => $this->title,
             'message' => $this->message,
             'category' => $this->category,
             'template_code' => $this->templateCode,
-        ];
+        ], $this->extra);
     }
 }

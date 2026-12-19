@@ -98,7 +98,7 @@
                 <div>
                     <h2 class="text-base font-bold text-slate-900">Direct CSV Upload (Google Form Export)</h2>
                     <p class="text-xs text-slate-500">
-                        Upload a `.csv` export from the St. Cecilia Catholic Church Youth Registration Google Sheet (`28` member columns + optional embedded occasion broadcast rows). Idempotent by `YOUTH ID` (`SCCPYC-26-...` / `SCCCYC-26-...`).
+                        Upload a `.csv` export from the St. Cecilia Catholic Church Youth Registration Google Sheet (`28` member columns + optional embedded occasion broadcast rows). Idempotent by `YOUTH ID` (`SCCCYC-26-...`).
                     </p>
                 </div>
             </div>

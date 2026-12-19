@@ -9,6 +9,7 @@ use App\Models\FaithGamePresence;
 use App\Models\FaithGameRoom;
 use App\Models\FaithGameRoomPlayer;
 use App\Models\User;
+use App\Modules\Notifications\Notifications\PortalAlertNotification;
 use App\Support\Liturgical\FaithGamesCatalog;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\JsonResponse;
@@ -312,12 +313,36 @@ class FaithMultiplayerController extends Controller
             ]);
         }
 
+        if ($user !== null) {
+            $this->markRoomNotificationsRead($user, $room->id);
+        }
+
         return response()->json($this->serializeRoom($room, $playerKey));
+    }
+
+    public function declineInvite(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        [$playerKey, $playerName, , $user] = $this->resolvePlayer($request, $request->input('guest_name'));
+
+        FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $playerKey)
+            ->where('invite_status', 'invited')
+            ->update(['invite_status' => 'declined']);
+
+        if ($user !== null) {
+            $this->markRoomNotificationsRead($user, $room->id);
+        }
+
+        return response()->json([
+            'declined' => true,
+            'room_id' => $room->id,
+        ]);
     }
 
     public function inviteMember(Request $request, FaithGameRoom $room): JsonResponse
     {
-        [$playerKey] = $this->resolvePlayer($request);
+        [$playerKey, $inviterName] = $this->resolvePlayer($request);
         $isJoined = FaithGameRoomPlayer::query()
             ->where('room_id', $room->id)
             ->where('player_key', $playerKey)
@@ -334,7 +359,7 @@ class FaithMultiplayerController extends Controller
         $targetSociety = $target->memberAccount?->member?->groups?->first()?->name;
         $targetKey = 'u_'.$target->id;
 
-        FaithGameRoomPlayer::query()->firstOrCreate(
+        FaithGameRoomPlayer::query()->updateOrCreate(
             ['room_id' => $room->id, 'player_key' => $targetKey],
             [
                 'user_id' => $target->id,
@@ -350,6 +375,24 @@ class FaithMultiplayerController extends Controller
             'sender_name' => 'System',
             'body' => "Invited {$target->name} to join the match.",
         ]);
+
+        try {
+            $target->notify(new PortalAlertNotification(
+                title: "Quiz Room Invite: {$room->title}",
+                message: "{$inviterName} invited you to join {$room->title} (Code: {$room->code}).",
+                category: 'games',
+                templateCode: 'game_invite',
+                extra: [
+                    'type' => 'game_invite',
+                    'room_id' => $room->id,
+                    'room_code' => $room->code,
+                    'inviter_name' => $inviterName,
+                    'action_url' => route('games.index', ['room' => $room->code]),
+                ],
+            ));
+        } catch (\Throwable) {
+            // Never block room invite if notification table write fails
+        }
 
         return response()->json(['invited' => true]);
     }
@@ -394,6 +437,10 @@ class FaithMultiplayerController extends Controller
                 'sender_name' => 'System',
                 'body' => "{$playerName} started the quiz (".($isTurnBased ? 'Turn-Based' : 'Live Race').")! Good luck everyone!",
             ]);
+
+            if ($isTurnBased) {
+                $this->notifyTurnPlayer($room->fresh(), $firstPlayerKey, 1);
+            }
         }
 
         return response()->json($this->serializeRoom($room->fresh(), $playerKey));
@@ -733,6 +780,8 @@ class FaithMultiplayerController extends Controller
                     'current_question_index' => $nextIndex,
                     'current_turn_player_key' => $nextKey,
                 ]);
+
+                $this->notifyTurnPlayer($room->fresh(), $nextKey, $nextIndex + 1);
             }
         } elseif ($joinedPlayers->isNotEmpty() && $joinedPlayers->every(fn ($p) => $p->is_finished)) {
             $room->update(['status' => 'finished']);
@@ -773,7 +822,7 @@ class FaithMultiplayerController extends Controller
             }
         }
 
-        FaithGameMessage::query()->create([
+        $msg = FaithGameMessage::query()->create([
             'room_id' => $room->id,
             'parent_id' => $parentId,
             'user_id' => $user?->id,
@@ -782,6 +831,8 @@ class FaithMultiplayerController extends Controller
             'society_name' => $societyName,
             'body' => $cleanBody,
         ]);
+
+        $this->notifyMentionedPlayers($room, $cleanBody, $playerKey, $playerName);
 
         return response()->json($this->serializeRoom($room, $playerKey));
     }
@@ -879,7 +930,7 @@ class FaithMultiplayerController extends Controller
         }
 
         $sid = $request->session()->getId() ?: 'guest';
-        $name = trim((string) ($guestName ?? '')) ?: 'Parish Guest';
+        $name = trim((string) ($guestName ?? '')) ?: 'Church Guest';
 
         return ['g_'.substr(sha1($sid), 0, 12), $name, null, null];
     }
@@ -902,16 +953,9 @@ class FaithMultiplayerController extends Controller
             $pool = $allQuestions;
         }
 
-        if ($excludeIds !== []) {
-            $freshPool = array_values(array_filter($pool, static fn (array $q): bool => ! in_array($q['id'], $excludeIds, true)));
-            if (count($freshPool) >= $count) {
-                $pool = $freshPool;
-            }
-        }
+        $targetCount = max(5, min(20, $count));
 
-        shuffle($pool);
-
-        return array_slice($pool, 0, max(5, min(20, $count)));
+        return FaithGamesCatalog::pickDiverseQuestions($pool, $targetCount, $excludeIds);
     }
 
     /**
@@ -935,7 +979,7 @@ class FaithMultiplayerController extends Controller
                 'is_host' => $hostKey !== null && $p->player_key === $hostKey,
                 'is_moderator' => (bool) ($p->is_moderator ?? false),
                 'player_name' => $p->player_name,
-                'society_name' => $p->society_name ?: 'Parish / Guest',
+                'society_name' => $p->society_name ?: 'Church / Guest',
                 'score' => (int) $p->score,
                 'current_question' => (int) $p->current_question,
                 'correct_count' => (int) $p->correct_count,
@@ -1054,6 +1098,114 @@ class FaithMultiplayerController extends Controller
             'can_edit' => $isHost || $isMod || $isExecutive,
             'can_delete' => $isHost || $isExecutive,
         ];
+    }
+
+    private function notifyMentionedPlayers(FaithGameRoom $room, string $body, string $senderKey, string $senderName): void
+    {
+        if (! str_contains($body, '@')) {
+            return;
+        }
+
+        try {
+            $joined = FaithGameRoomPlayer::query()
+                ->where('room_id', $room->id)
+                ->where('invite_status', 'joined')
+                ->whereNotNull('user_id')
+                ->get();
+
+            $lowerBody = mb_strtolower($body);
+            foreach ($joined as $p) {
+                if ($p->player_key === $senderKey || ! $p->user_id) {
+                    continue;
+                }
+                $full = mb_strtolower(trim((string) $p->player_name));
+                $first = mb_strtolower(explode(' ', trim((string) $p->player_name))[0] ?? '');
+                $handle = '@'.preg_replace('/\s+/', '', $full);
+                $matched = ($full !== '' && str_contains($lowerBody, '@'.$full))
+                    || ($first !== '' && str_contains($lowerBody, '@'.$first))
+                    || ($handle !== '@' && str_contains($lowerBody, $handle));
+
+                if (! $matched) {
+                    continue;
+                }
+
+                $target = User::query()->find((int) $p->user_id);
+                if (! $target) {
+                    continue;
+                }
+
+                $target->notify(new PortalAlertNotification(
+                    title: "{$senderName} mentioned you in {$room->title}",
+                    message: Str::limit($body, 120),
+                    category: 'games',
+                    templateCode: 'game_mention',
+                    extra: [
+                        'type' => 'game_mention',
+                        'room_id' => $room->id,
+                        'room_code' => $room->code,
+                        'action_url' => route('games.index', ['room' => $room->code]),
+                    ],
+                ));
+            }
+        } catch (\Throwable) {
+            // Safe fallback
+        }
+    }
+
+    private function markRoomNotificationsRead(User $user, int $roomId): void
+    {
+        try {
+            $user->unreadNotifications()
+                ->where('data->room_id', $roomId)
+                ->update(['read_at' => now()]);
+        } catch (\Throwable) {
+            // Safe fallback
+        }
+    }
+
+    private function notifyTurnPlayer(?FaithGameRoom $room, ?string $playerKey, int $questionNumber): void
+    {
+        if (! $room || ! $playerKey || ! str_starts_with($playerKey, 'u_')) {
+            return;
+        }
+
+        $userId = (int) substr($playerKey, 2);
+        if ($userId <= 0) {
+            return;
+        }
+
+        $target = User::query()->find($userId);
+        if (! $target) {
+            return;
+        }
+
+        try {
+            $alreadyNotified = $target->unreadNotifications()
+                ->where('data->type', 'game_turn')
+                ->where('data->room_id', $room->id)
+                ->where('data->question_number', $questionNumber)
+                ->exists();
+
+            if ($alreadyNotified) {
+                return;
+            }
+
+            $target->notify(new PortalAlertNotification(
+                title: "Your Turn in {$room->title}!",
+                message: "It is your turn to answer Question #{$questionNumber} in room {$room->code}.",
+                category: 'games',
+                templateCode: 'game_turn',
+                extra: [
+                    'type' => 'game_turn',
+                    'room_id' => $room->id,
+                    'room_code' => $room->code,
+                    'question_number' => $questionNumber,
+                    'action_url' => route('games.index', ['room' => $room->code]),
+                ],
+            ));
+        } catch (\Throwable) {
+            // Safe fallback
+        }
     }
 
     private function tablesReady(): bool

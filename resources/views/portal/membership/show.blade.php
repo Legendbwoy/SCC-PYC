@@ -89,7 +89,7 @@
                         <p class="text-xs text-slate-500 uppercase font-semibold">Official Member Number</p>
                         <p class="text-lg font-mono font-bold text-[#0F2D59]">
                             {{ $member->member_number ?? 'Assigned upon approval' }}
-                            @if($member->legacy_youth_id)
+                            @if($member->legacy_youth_id && ! str_contains(strtoupper((string) $member->legacy_youth_id), 'PYC'))
                                 <span class="ml-1.5 px-2 py-0.5 rounded-md bg-sky-50 text-xs font-mono text-[#1E549F]">{{ $member->legacy_youth_id }}</span>
                             @endif
                         </p>
@@ -288,12 +288,65 @@
                             <input type="text" name="address" value="{{ $member->address }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700">Gender</label>
+                            <select name="gender" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                                <option value="">— Select —</option>
+                                <option value="male" @selected(strtolower((string) $member->gender) === 'male')>Male</option>
+                                <option value="female" @selected(strtolower((string) $member->gender) === 'female')>Female</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Marital Status</label>
+                            <select name="marital_status" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                                <option value="">— Select —</option>
+                                <option value="single" @selected(strtolower((string) $member->marital_status) === 'single')>Single</option>
+                                <option value="married" @selected(strtolower((string) $member->marital_status) === 'married')>Married</option>
+                                <option value="religious" @selected(strtolower((string) $member->marital_status) === 'religious')>Religious</option>
+                                <option value="widowed" @selected(strtolower((string) $member->marital_status) === 'widowed')>Widowed</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Current Status</label>
+                            @php $empOpts = \App\Support\Membership\MemberFieldOptions::employmentStatuses(); @endphp
+                            <select name="employment_status" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                                <option value="">— Select Status —</option>
+                                @foreach($empOpts as $k => $lbl)
+                                    <option value="{{ $k }}" @selected(strtolower((string) $member->employment_status) === $k || $member->employment_status === $lbl)>{{ $lbl }}</option>
+                                @endforeach
+                                @if(! empty($member->employment_status) && ! array_key_exists(strtolower((string) $member->employment_status), $empOpts) && ! in_array($member->employment_status, $empOpts, true))
+                                    <option value="{{ $member->employment_status }}" selected>{{ $member->employment_status }}</option>
+                                @endif
+                            </select>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700">Institution / Workplace</label>
                             <input type="text" name="institution_or_workplace" value="{{ $member->institution_or_workplace }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700">Course / Occupation</label>
-                            <input type="text" name="occupation" value="{{ $member->occupation }}" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                            <label class="block text-xs font-semibold text-slate-700">Occupation / Field</label>
+                            @php $occOpts = \App\Support\Membership\MemberFieldOptions::occupationCategories(); @endphp
+                            <select name="occupation" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                                <option value="">— Select Occupation —</option>
+                                @foreach($occOpts as $opt)
+                                    <option value="{{ $opt }}" @selected($member->occupation === $opt)>{{ $opt }}</option>
+                                @endforeach
+                                @if(! empty($member->occupation) && ! in_array($member->occupation, $occOpts, true))
+                                    <option value="{{ $member->occupation }}" selected>{{ $member->occupation }}</option>
+                                @endif
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Church Tenure</label>
+                            @php $tenOpts = \App\Support\Membership\MemberFieldOptions::parishTenures(); @endphp
+                            <select name="parish_tenure" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                                <option value="">— Select Tenure —</option>
+                                @foreach($tenOpts as $opt)
+                                    <option value="{{ $opt }}" @selected(strcasecmp((string) $member->parish_tenure, $opt) === 0)>{{ $opt }}</option>
+                                @endforeach
+                                @if(! empty($member->parish_tenure) && ! collect($tenOpts)->contains(fn ($o) => strcasecmp((string) $member->parish_tenure, $o) === 0))
+                                    <option value="{{ $member->parish_tenure }}" selected>{{ $member->parish_tenure }}</option>
+                                @endif
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700">Add to Youth Ministry / Group</label>

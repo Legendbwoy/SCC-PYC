@@ -96,6 +96,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(SecurityEventSubscriber::class);
 
         $this->app->make(NotificationGatewayConfigService::class)->applyRuntimeConfig();
+        $this->app->make(SystemSettingService::class)->applyRuntimeConfig();
 
         View::composer('*', static function ($view): void {
             $view->with('pycBranding', app(SystemSettingService::class)->branding());

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
 use App\Support\Liturgical\CatholicPrayersCatalog;
+use App\Support\Liturgical\ScriptureTextService;
 use App\Support\Shared\Models\SystemSetting;
 use App\Support\Shared\Money;
 use App\Support\Shared\PublicStorage;
@@ -45,6 +46,21 @@ class SystemSettingController extends Controller
             'parishRecordings' => $parishRecordings,
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
             'preEventCheckinMinutes' => (int) ($this->settingService->get('events.pre_event_checkin_minutes') ?? 60),
+            'bibleVersions' => ScriptureTextService::availableVersions(),
+            'operational' => [
+                'monthly_dues_ghs' => round(((int) config('pyc.finance.monthly_dues_pesewas', 1000)) / 100, 2),
+                'max_single_cash_ghs' => round(((int) config('pyc.finance.max_single_cash_pesewas', 100000)) / 100, 2),
+                'allow_partial_payments' => (bool) config('pyc.finance.allow_partial_payments', true),
+                'allow_advance_payments' => (bool) config('pyc.finance.allow_advance_payments', true),
+                'invitation_ttl_hours' => (int) config('pyc.membership.invitation_ttl_hours', 72),
+                'require_member_approval' => (bool) config('pyc.membership.require_approval', true),
+                'reference_prefix' => (string) config('pyc.organization.reference_prefix', 'CYC'),
+                'enforce_admin_2fa' => (bool) config('pyc.security.enforce_admin_2fa', true),
+                'idle_timeout_minutes' => (int) config('pyc.security.idle_timeout_minutes', 14),
+                'idle_countdown_seconds' => (int) config('pyc.security.idle_countdown_seconds', 60),
+                'birthday_celebration_enabled' => (bool) config('pyc.events.birthday_celebration_enabled', true),
+                'default_bible_translation' => (string) config('pyc.liturgical.default_bible_translation', 'dra'),
+            ],
         ]);
     }
 
@@ -99,6 +115,86 @@ class SystemSettingController extends Controller
                 actor: $actor,
             );
         }
+
+        if (array_key_exists('monthly_dues_ghs', $validated) && $validated['monthly_dues_ghs'] !== null) {
+            $this->settingService->set(
+                key: 'finance.monthly_dues_pesewas',
+                value: (string) ((int) round(((float) $validated['monthly_dues_ghs']) * 100)),
+                group: 'finance',
+                type: 'integer',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        if (array_key_exists('max_single_cash_ghs', $validated) && $validated['max_single_cash_ghs'] !== null) {
+            $this->settingService->set(
+                key: 'finance.max_single_cash_pesewas',
+                value: (string) ((int) round(((float) $validated['max_single_cash_ghs']) * 100)),
+                group: 'finance',
+                type: 'integer',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        foreach ([
+            'allow_partial_payments' => ['key' => 'finance.allow_partial_payments', 'group' => 'finance'],
+            'allow_advance_payments' => ['key' => 'finance.allow_advance_payments', 'group' => 'finance'],
+            'require_member_approval' => ['key' => 'membership.require_approval', 'group' => 'membership'],
+            'enforce_admin_2fa' => ['key' => 'security.enforce_admin_2fa', 'group' => 'security'],
+            'birthday_celebration_enabled' => ['key' => 'events.birthday_celebration_enabled', 'group' => 'events'],
+        ] as $field => $meta) {
+            $this->settingService->set(
+                key: $meta['key'],
+                value: $request->boolean($field) ? '1' : '0',
+                group: $meta['group'],
+                type: 'boolean',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        foreach ([
+            'invitation_ttl_hours' => ['key' => 'membership.invitation_ttl_hours', 'group' => 'membership'],
+            'idle_timeout_minutes' => ['key' => 'security.idle_timeout_minutes', 'group' => 'security'],
+            'idle_countdown_seconds' => ['key' => 'security.idle_countdown_seconds', 'group' => 'security'],
+        ] as $field => $meta) {
+            if (array_key_exists($field, $validated) && $validated[$field] !== null) {
+                $this->settingService->set(
+                    key: $meta['key'],
+                    value: (string) ((int) $validated[$field]),
+                    group: $meta['group'],
+                    type: 'integer',
+                    isPublic: false,
+                    actor: $actor,
+                );
+            }
+        }
+
+        if (! empty($validated['reference_prefix'])) {
+            $this->settingService->set(
+                key: 'organization.reference_prefix',
+                value: strtoupper(trim((string) $validated['reference_prefix'])),
+                group: 'organization',
+                type: 'string',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        if (! empty($validated['default_bible_translation'])) {
+            $this->settingService->set(
+                key: 'liturgical.default_bible_translation',
+                value: strtolower(trim((string) $validated['default_bible_translation'])),
+                group: 'liturgical',
+                type: 'string',
+                isPublic: true,
+                actor: $actor,
+            );
+        }
+
+        $this->settingService->applyRuntimeConfig();
 
         if (! empty($validated['clear_rosary_openai_api_key'])) {
             $this->settingService->set(

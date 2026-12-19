@@ -38,7 +38,7 @@ class PublicBooksController extends Controller
         $initialBook = $request->string('book')->trim()->toString() ?: 'Genesis';
         $initialChapter = max(1, (int) $request->integer('chapter', 1));
         $initialVerses = $request->string('verses')->trim()->toString() ?: null;
-        $initialTranslation = strtolower($request->string('translation')->trim()->toString() ?: 'dra');
+        $initialTranslation = strtolower($request->string('translation')->trim()->toString() ?: (string) config('pyc.liturgical.default_bible_translation', 'dra'));
         $initialChapterData = $this->scriptureService->fetchChapter($initialBook, $initialChapter, $initialVerses, $initialTranslation);
 
         return view('books', [

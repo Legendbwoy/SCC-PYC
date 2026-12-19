@@ -7,6 +7,20 @@ window.Chart = Chart;
 window.Swal = Swal;
 window.jsQR = jsQR;
 
+window.alert = function (message) {
+    return Swal.fire({
+        icon: 'info',
+        title: 'Notice',
+        text: String(message ?? ''),
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#0F2D59',
+        customClass: {
+            popup: 'pyc-swal-popup',
+            confirmButton: 'pyc-swal-confirm',
+        },
+    });
+};
+
 window.pycLaunchConfetti = function (canvasId, durationMs = 5500) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return () => {};
@@ -125,7 +139,11 @@ document.addEventListener('submit', async (event) => {
 
     const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
     const isReject = getDataset(submitter, form, 'swalReject') !== null;
-    const hasConfirm = getDataset(submitter, form, 'swalConfirm') !== null || getDataset(submitter, form, 'swalTitle') !== null;
+    const isDeleteMethod = form.querySelector('input[name="_method"][value="DELETE" i]') !== null && !form.hasAttribute('data-no-confirm');
+    const hasConfirm = getDataset(submitter, form, 'swalConfirm') !== null
+        || getDataset(submitter, form, 'swalTitle') !== null
+        || getDataset(submitter, form, 'confirm') !== null
+        || isDeleteMethod;
 
     if (!isReject && !hasConfirm) {
         if (form.method.toUpperCase() !== 'GET' && !form.hasAttribute('data-no-loading') && submitter instanceof HTMLButtonElement) {
@@ -137,12 +155,15 @@ document.addEventListener('submit', async (event) => {
 
     event.preventDefault();
 
-    const variantKey = getDataset(submitter, form, 'swalVariant') || (isReject ? 'reject' : 'primary');
+    const variantKey = getDataset(submitter, form, 'swalVariant') || (isReject ? 'reject' : (isDeleteMethod ? 'danger' : 'primary'));
     const variant = VARIANT_CONFIG[variantKey] || VARIANT_CONFIG.primary;
 
-    const title = getDataset(submitter, form, 'swalTitle') || (isReject ? 'Confirm Rejection' : 'Confirm Action');
-    const text = getDataset(submitter, form, 'swalText') || getDataset(submitter, form, 'swalConfirm') || (isReject ? 'Please provide a clear reason for this rejection.' : 'Are you sure you want to proceed?');
-    const confirmButtonText = getDataset(submitter, form, 'swalConfirmText') || variant.confirmButtonText;
+    const title = getDataset(submitter, form, 'swalTitle') || (isReject ? 'Confirm Rejection' : (isDeleteMethod ? 'Confirm Deletion' : 'Confirm Action'));
+    const text = getDataset(submitter, form, 'swalText')
+        || getDataset(submitter, form, 'swalConfirm')
+        || getDataset(submitter, form, 'confirm')
+        || (isReject ? 'Please provide a clear reason for this rejection.' : (isDeleteMethod ? 'Are you sure you want to remove this item? This action cannot be undone.' : 'Are you sure you want to proceed?'));
+    const confirmButtonText = getDataset(submitter, form, 'swalConfirmText') || (isDeleteMethod && variantKey === 'danger' ? 'Yes, Remove' : variant.confirmButtonText);
     const icon = getDataset(submitter, form, 'swalIcon') || variant.icon;
 
     if (isReject) {

@@ -152,6 +152,96 @@
                     </p>
                 </div>
 
+                <!-- Operational, Finance, Security & Liturgical Rules -->
+                <div class="pt-4 border-t border-slate-100 space-y-4">
+                    <div>
+                        <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Operational, Finance, Security &amp; Liturgical Rules</p>
+                        <p class="text-[11px] text-slate-500">Configure system-wide policies directly here without modifying code or environment files.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Monthly Dues Amount (GHS)</label>
+                            <input type="number" step="0.01" min="0" max="10000" name="monthly_dues_ghs"
+                                   value="{{ old('monthly_dues_ghs', $operational['monthly_dues_ghs'] ?? 10) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Max Single Cash Receipt (GHS)</label>
+                            <input type="number" step="0.01" min="1" max="100000" name="max_single_cash_ghs"
+                                   value="{{ old('max_single_cash_ghs', $operational['max_single_cash_ghs'] ?? 1000) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Member Reference Prefix</label>
+                            <input type="text" name="reference_prefix" maxlength="12"
+                                   value="{{ old('reference_prefix', $operational['reference_prefix'] ?? 'CYC') }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Invitation Expiry (Hours)</label>
+                            <input type="number" min="1" max="720" name="invitation_ttl_hours"
+                                   value="{{ old('invitation_ttl_hours', $operational['invitation_ttl_hours'] ?? 72) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Executive Idle Timeout (Minutes)</label>
+                            <input type="number" min="1" max="240" name="idle_timeout_minutes"
+                                   value="{{ old('idle_timeout_minutes', $operational['idle_timeout_minutes'] ?? 14) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Idle Countdown Warning (Seconds)</label>
+                            <input type="number" min="15" max="300" name="idle_countdown_seconds"
+                                   value="{{ old('idle_countdown_seconds', $operational['idle_countdown_seconds'] ?? 60) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-700">Default Bible Version (Catholic Books Library)</label>
+                            <select name="default_bible_translation" class="mt-1 block w-full sm:max-w-md rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+                                @foreach($bibleVersions ?? [] as $code => $label)
+                                    <option value="{{ $code }}" @selected(old('default_bible_translation', $operational['default_bible_translation'] ?? 'dra') === $code)>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
+                        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                            <input type="checkbox" name="allow_partial_payments" value="1"
+                                   @checked(old('allow_partial_payments', $operational['allow_partial_payments'] ?? true))
+                                   class="rounded border-slate-300 text-[#0F2D59]">
+                            <span class="font-semibold text-slate-700">Allow Partial Dues Payments</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                            <input type="checkbox" name="allow_advance_payments" value="1"
+                                   @checked(old('allow_advance_payments', $operational['allow_advance_payments'] ?? true))
+                                   class="rounded border-slate-300 text-[#0F2D59]">
+                            <span class="font-semibold text-slate-700">Allow Advance Dues Payments</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                            <input type="checkbox" name="require_member_approval" value="1"
+                                   @checked(old('require_member_approval', $operational['require_member_approval'] ?? true))
+                                   class="rounded border-slate-300 text-[#0F2D59]">
+                            <span class="font-semibold text-slate-700">Require Admin/Secretary Member Approval</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                            <input type="checkbox" name="enforce_admin_2fa" value="1"
+                                   @checked(old('enforce_admin_2fa', $operational['enforce_admin_2fa'] ?? true))
+                                   class="rounded border-slate-300 text-[#0F2D59]">
+                            <span class="font-semibold text-slate-700">Enforce 2FA for Executive Officers</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer sm:col-span-2">
+                            <input type="checkbox" name="birthday_celebration_enabled" value="1"
+                                   @checked(old('birthday_celebration_enabled', $operational['birthday_celebration_enabled'] ?? true))
+                                   class="rounded border-slate-300 text-[#0F2D59]">
+                            <span class="font-semibold text-slate-700">Show Birthday Celebration Banner &amp; Confetti</span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="pt-4 border-t border-slate-100 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Rosary Studio HD Voice (Optional Cloud Synthesis)</p>

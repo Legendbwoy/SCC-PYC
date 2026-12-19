@@ -618,7 +618,7 @@
 
             @php
                 $portalCelebrant = $authUser->memberAccount()->with('member.groups')->first()?->member;
-                $isPortalBirthday = $portalCelebrant !== null && $portalCelebrant->isBirthdayToday();
+                $isPortalBirthday = (bool) config('pyc.events.birthday_celebration_enabled', true) && $portalCelebrant !== null && $portalCelebrant->isBirthdayToday();
                 $portalBdayKey = now('Africa/Accra')->format('Y-m-d');
             @endphp
 
@@ -799,6 +799,9 @@
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
     <x-pyc-password-toggle />
+    @if($isExecutive)
+        <x-pyc-idle-timeout-modal />
+    @endif
     <script>
         (function () {
             function initSearchableSelects() {

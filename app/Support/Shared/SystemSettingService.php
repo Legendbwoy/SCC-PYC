@@ -199,6 +199,57 @@ SVG;
         return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 
+    /**
+     * Apply persisted operational, finance, security, and liturgical overrides into runtime config.
+     */
+    public function applyRuntimeConfig(): void
+    {
+        try {
+            $all = $this->all();
+            if ($all === []) {
+                return;
+            }
+
+            $intMap = [
+                'finance.monthly_dues_pesewas' => 'pyc.finance.monthly_dues_pesewas',
+                'finance.max_single_cash_pesewas' => 'pyc.finance.max_single_cash_pesewas',
+                'membership.invitation_ttl_hours' => 'pyc.membership.invitation_ttl_hours',
+                'security.idle_timeout_minutes' => 'pyc.security.idle_timeout_minutes',
+                'security.idle_countdown_seconds' => 'pyc.security.idle_countdown_seconds',
+            ];
+            foreach ($intMap as $settingKey => $configKey) {
+                if (array_key_exists($settingKey, $all) && $all[$settingKey] !== null && $all[$settingKey] !== '') {
+                    config([$configKey => (int) $all[$settingKey]]);
+                }
+            }
+
+            $boolMap = [
+                'finance.allow_partial_payments' => 'pyc.finance.allow_partial_payments',
+                'finance.allow_advance_payments' => 'pyc.finance.allow_advance_payments',
+                'membership.require_approval' => 'pyc.membership.require_approval',
+                'security.enforce_admin_2fa' => 'pyc.security.enforce_admin_2fa',
+                'events.birthday_celebration_enabled' => 'pyc.events.birthday_celebration_enabled',
+            ];
+            foreach ($boolMap as $settingKey => $configKey) {
+                if (array_key_exists($settingKey, $all) && $all[$settingKey] !== null && $all[$settingKey] !== '') {
+                    config([$configKey => filter_var($all[$settingKey], FILTER_VALIDATE_BOOLEAN)]);
+                }
+            }
+
+            $strMap = [
+                'organization.reference_prefix' => 'pyc.organization.reference_prefix',
+                'liturgical.default_bible_translation' => 'pyc.liturgical.default_bible_translation',
+            ];
+            foreach ($strMap as $settingKey => $configKey) {
+                if (! empty($all[$settingKey])) {
+                    config([$configKey => trim((string) $all[$settingKey])]);
+                }
+            }
+        } catch (\Throwable) {
+            // Never block boot if cache/database is unavailable during early artisan commands
+        }
+    }
+
     private function tableReady(): bool
     {
         try {

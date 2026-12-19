@@ -96,6 +96,7 @@ class DashboardController extends Controller
                 'recentRegistrations' => $recentRegistrations,
                 'unreadNotificationsCount' => $unreadNotificationsCount,
                 'notificationPreference' => $notificationPreference,
+                'onlineGateway' => app(\App\Modules\Payments\Services\PaymentService::class)->activeOnlineGateway(),
             ]);
         }
 

@@ -13,25 +13,25 @@
 
     <!-- Top Royal Navy Header -->
     <header class="bg-gradient-to-r from-[#071B3A] via-[#0F3060] to-[#1A4B90] text-white border-b-2 border-[#F5C542]">
-        <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="focus:outline-none">
+        <div class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0">
                 <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
             </a>
 
-            <div class="flex items-center gap-3">
-                <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">
-                    &larr; Back to Home
+            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition whitespace-nowrap">
+                    &larr; Home
                 </a>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">Portal Dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
                 @else
-                    <a href="{{ route('login') }}" class="btn-pyc-gold px-5 py-2 text-xs">Member Sign In</a>
+                    <a href="{{ route('login') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
                 @endauth
             </div>
         </div>
     </header>
 
-    <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">St. Cecilia CYC Moments</span>

@@ -134,6 +134,7 @@ class MemberSelfServiceController extends Controller
             'user' => $user,
             'member' => $member,
             'statement' => $statement,
+            'onlineGateway' => $this->paymentService->activeOnlineGateway(),
         ]);
     }
 
@@ -182,13 +183,16 @@ class MemberSelfServiceController extends Controller
                 ->get()
             : collect();
 
+        $onlineGateway = $this->paymentService->activeOnlineGateway();
+
         return view('portal.member.payments', [
             'user' => $user,
             'member' => $member,
             'payments' => $payments,
             'statement' => $statement,
             'unpaidObligations' => $unpaidObligations,
-            'paystackMode' => $this->paystackService->mode(),
+            'paystackMode' => $onlineGateway['mode'],
+            'onlineGateway' => $onlineGateway,
             'paystackService' => $this->paystackService,
         ]);
     }
@@ -199,6 +203,12 @@ class MemberSelfServiceController extends Controller
         $user = $request->user();
         $member = $user->memberAccount?->member;
         abort_if($member === null, 403);
+
+        if (! $this->paymentService->activeOnlineGateway()['configured']) {
+            return redirect()
+                ->route('member.payments')
+                ->withErrors(['payment' => 'Online payments are coming soon. Please use Cash Collection via the Financial Secretary or Treasurer.']);
+        }
 
         $validated = $request->validate([
             'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
@@ -411,6 +421,12 @@ class MemberSelfServiceController extends Controller
         $member = $user->memberAccount?->member;
         abort_if($member === null, 403);
 
+        if (! $this->paymentService->activeOnlineGateway()['configured']) {
+            return redirect()
+                ->route('member.payments')
+                ->withErrors(['payment' => 'Online payments are coming soon. Please use Cash Collection via the Financial Secretary or Treasurer.']);
+        }
+
         $this->eventService->registerMember((int) $event->id, (int) $member->id);
 
         return redirect()
@@ -424,6 +440,12 @@ class MemberSelfServiceController extends Controller
         $user = $request->user();
         $member = $user->memberAccount?->member;
         abort_if($member === null, 403);
+
+        if (! $this->paymentService->activeOnlineGateway()['configured']) {
+            return redirect()
+                ->route('member.payments')
+                ->withErrors(['payment' => 'Online payments are coming soon. Please use Cash Collection via the Financial Secretary or Treasurer.']);
+        }
 
         $this->eventService->cancelRegistration((int) $event->id, (int) $member->id, 'Cancelled via Member Portal');
 

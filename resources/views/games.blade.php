@@ -29,32 +29,39 @@
 
     <!-- Top Royal Navy Header -->
     <header class="bg-[#0B2545] text-white border-b-2 border-[#F5C542]">
-        <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="focus:outline-none">
+        <div class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0">
                 <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
             </a>
 
-            <div class="flex flex-wrap items-center gap-3 sm:gap-5">
-                <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
-                <a href="{{ route('readings') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
-                <a href="{{ route('prayers') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
-                <a href="{{ route('books') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Catholic Books</a>
-                <a href="{{ route('gallery') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
+            <div class="flex items-center gap-2 sm:gap-5 shrink-0">
+                <a href="{{ route('home') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
+                <a href="{{ route('readings') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
+                <a href="{{ route('prayers') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
+                <a href="{{ route('books') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Catholic Books</a>
+                <a href="{{ route('gallery') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 <button type="button" id="pycSfxToggleBtn" onclick="pycToggleSfx()"
-                        class="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 text-[11px] font-bold text-sky-100 cursor-pointer transition"
+                        class="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 sm:px-3 py-1.5 text-[11px] font-bold text-sky-100 cursor-pointer transition"
                         title="Toggle Game Sound Effects">
                     <span id="pycSfxLabel">Sound: On</span>
                 </button>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">Portal Dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
                 @else
-                    <a href="{{ route('login') }}" class="btn-pyc-gold px-5 py-2 text-xs">Member Sign In</a>
+                    <a href="{{ route('login') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
                 @endauth
             </div>
         </div>
+        <div class="md:hidden flex items-center gap-2 overflow-x-auto px-3.5 pb-2.5 pt-1.5 border-t border-white/10 text-[11px] font-semibold">
+            <a href="{{ route('home') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">&larr; Home</a>
+            <a href="{{ route('readings') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Readings</a>
+            <a href="{{ route('prayers') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Prayers &amp; Rosary</a>
+            <a href="{{ route('books') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Catholic Books</a>
+            <a href="{{ route('gallery') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Gallery</a>
+        </div>
     </header>
 
-    <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-6">
         @if(session('status'))
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-800">
                 {{ session('status') }}
@@ -409,6 +416,25 @@
                                         <option value="Intermediate">Intermediate</option>
                                         <option value="Scholar">Scholar</option>
                                     </select>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <select id="pycMpRoomMode" class="pyc-input py-2 text-[11px] bg-white" title="Game Mode">
+                                            <option value="live">Live Race</option>
+                                            <option value="turn_based">Turn-Based</option>
+                                        </select>
+                                        <select id="pycMpRoomSeconds" class="pyc-input py-2 text-[11px] bg-white" title="Seconds per question">
+                                            <option value="15">15s / Q</option>
+                                            <option value="20" selected>20s / Q</option>
+                                            <option value="30">30s / Q</option>
+                                            <option value="45">45s / Q</option>
+                                        </select>
+                                        <select id="pycMpRoomCount" class="pyc-input py-2 text-[11px] bg-white" title="Question count">
+                                            <option value="5">5 Qs</option>
+                                            <option value="8" selected>8 Qs</option>
+                                            <option value="10">10 Qs</option>
+                                            <option value="15">15 Qs</option>
+                                            <option value="20">20 Qs</option>
+                                        </select>
+                                    </div>
                                     <button type="button" onclick="pycMpCreateRoom()" class="btn-pyc-primary w-full py-2 text-xs">
                                         Create &amp; Enter Room
                                     </button>
@@ -431,6 +457,20 @@
                             </div>
                         </div>
 
+                        <!-- Manage Rooms (CRUD) -->
+                        <div class="pyc-card p-5 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Room Management</p>
+                                    <h3 class="text-sm font-extrabold text-[#0B2545]">My &amp; Active Rooms</h3>
+                                </div>
+                                <button type="button" onclick="refreshPresence()" class="btn-pyc-outline py-1 px-2.5 text-[11px]">Refresh</button>
+                            </div>
+                            <div id="pycMpManageRooms" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <p class="text-slate-400">No rooms created or joined in the last 24 hours.</p>
+                            </div>
+                        </div>
+
                         <!-- Online Members List -->
                         <div class="pyc-card p-5 space-y-3">
                             <div class="flex items-center justify-between gap-2">
@@ -448,21 +488,89 @@
 
                     <!-- Active Room View -->
                     <div id="pycMpRoomView" class="hidden space-y-5">
-                        <div class="pyc-card p-5 flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span id="pycMpActiveCode" class="px-2.5 py-0.5 rounded-full bg-[#0F2D59] text-[#F5C542] font-mono text-xs font-extrabold"></span>
-                                    <span id="pycMpActiveStatusBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">Waiting</span>
+                        <div class="pyc-card p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span id="pycMpActiveCode" class="px-2.5 py-0.5 rounded-full bg-[#0F2D59] text-[#F5C542] font-mono text-xs font-extrabold"></span>
+                                        <span id="pycMpActiveStatusBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">Waiting</span>
+                                        <span id="pycMpActiveRuleBadge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Live Race &bull; 20s/Q</span>
+                                        <span id="pycMpRoleBadge" class="hidden px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-[10px] font-extrabold uppercase"></span>
+                                    </div>
+                                    <h2 id="pycMpActiveTitle" class="mt-1 text-base font-extrabold text-[#0B2545]"></h2>
                                 </div>
-                                <h2 id="pycMpActiveTitle" class="mt-1 text-base font-extrabold text-[#0B2545]"></h2>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" id="pycMpStartBtn" onclick="pycMpStartMatch()" class="hidden btn-pyc-primary py-1.5 px-4 text-xs">
+                                        Start Match
+                                    </button>
+                                    <button type="button" id="pycMpRestartBtn" onclick="pycMpRestartMatch()" class="hidden btn-pyc-outline py-1.5 px-3 text-xs">
+                                        Restart Match
+                                    </button>
+                                    <button type="button" id="pycMpNewGameBtn" onclick="pycMpNewGame()" class="hidden btn-pyc-primary py-1.5 px-3 text-xs">
+                                        New Game
+                                    </button>
+                                    <button type="button" id="pycMpRulesToggleBtn" onclick="pycMpToggleRulesPanel()" class="hidden btn-pyc-outline py-1.5 px-3 text-xs">
+                                        Edit / Rules
+                                    </button>
+                                    <button type="button" id="pycMpDeleteBtn" onclick="pycMpDeleteRoom(mpRoomId, document.getElementById('pycMpActiveTitle')?.textContent || 'this room')" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer transition">
+                                        Delete Room
+                                    </button>
+                                    <button type="button" onclick="pycMpLeaveRoom()" class="btn-pyc-outline py-1.5 px-3.5 text-xs">
+                                        Leave Room
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button type="button" id="pycMpStartBtn" onclick="pycMpStartMatch()" class="hidden btn-pyc-primary py-1.5 px-4 text-xs">
-                                    Start Match for Everyone
-                                </button>
-                                <button type="button" onclick="pycMpLeaveRoom()" class="btn-pyc-outline py-1.5 px-3.5 text-xs">
-                                    Leave Room
-                                </button>
+
+                            <!-- Manager Game Rules Panel -->
+                            <div id="pycMpRulesPanel" class="hidden rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-xs font-extrabold text-[#0B2545]">Edit Room &amp; Match Rules (Creator / Moderator)</p>
+                                    <button type="button" onclick="pycMpToggleRulesPanel(false)" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Close</button>
+                                </div>
+                                <input type="text" id="pycMpEditTitle" maxlength="100" placeholder="Room Title" class="pyc-input py-1.5 text-xs bg-white">
+                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                    <select id="pycMpEditCategory" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="ALL">All Categories</option>
+                                        <option value="Bible & Gospel">Bible &amp; Gospel</option>
+                                        <option value="Saints & St. Cecilia">Saints &amp; St. Cecilia</option>
+                                        <option value="The Mass & Liturgy">The Mass &amp; Liturgy</option>
+                                        <option value="Sacraments & Catechism">Sacraments &amp; Catechism</option>
+                                    </select>
+                                    <select id="pycMpEditLevel" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="ALL">All Levels</option>
+                                        <option value="Beginner">Beginner</option>
+                                        <option value="Intermediate">Intermediate</option>
+                                        <option value="Scholar">Scholar</option>
+                                    </select>
+                                    <select id="pycMpEditMode" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="live">Live Race</option>
+                                        <option value="turn_based">Turn-Based</option>
+                                    </select>
+                                    <select id="pycMpEditSeconds" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="15">15s / Q</option>
+                                        <option value="20">20s / Q</option>
+                                        <option value="30">30s / Q</option>
+                                        <option value="45">45s / Q</option>
+                                    </select>
+                                    <select id="pycMpEditCount" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="5">5 Questions</option>
+                                        <option value="8">8 Questions</option>
+                                        <option value="10">10 Questions</option>
+                                        <option value="15">15 Questions</option>
+                                        <option value="20">20 Questions</option>
+                                    </select>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="pycMpSaveRoom()" class="btn-pyc-outline py-1.5 px-3.5 text-xs">
+                                        Save Room Details
+                                    </button>
+                                    <button type="button" id="pycMpSaveRulesBtn" onclick="pycMpSaveRules()" class="hidden">
+                                        Save Rules
+                                    </button>
+                                    <button type="button" onclick="pycMpNewGame(true)" class="btn-pyc-primary py-1.5 px-3.5 text-xs">
+                                        Launch New Game with These Rules
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -480,6 +588,7 @@
                                 </div>
 
                                 <div id="pycMpQuizBox" class="hidden pyc-card p-6 space-y-4">
+                                    <div id="pycMpTurnBanner" class="hidden rounded-xl border px-3.5 py-2 text-xs font-extrabold"></div>
                                     <div class="flex items-center justify-between text-xs">
                                         <span id="pycMpQProgress" class="font-bold text-slate-600">Question 1 of 8</span>
                                         <span id="pycMpMyScore" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 font-bold text-[#0F2D59]">My Score: 0</span>
@@ -505,12 +614,34 @@
                             </div>
 
                             <!-- Live In-Game Chat -->
-                            <div class="xl:col-span-5 pyc-card p-4 flex flex-col h-[460px]">
-                                <div class="pb-3 border-b border-slate-100 flex items-center justify-between">
+                            <div class="xl:col-span-5 pyc-card p-4 flex flex-col h-[520px] relative overflow-hidden">
+                                <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
                                     <h3 class="text-sm font-extrabold text-[#0B2545]">Room Chat</h3>
-                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Live</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Live &bull; Threads</span>
                                 </div>
-                                <div id="pycMpChatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs pr-1"></div>
+                                <div id="pycMpPinnedBanner" class="hidden mt-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-[11px] text-amber-950 flex items-center justify-between gap-2">
+                                    <div class="min-w-0 truncate">
+                                        <span class="font-extrabold">Pinned:</span>
+                                        <span id="pycMpPinnedText"></span>
+                                    </div>
+                                    <button type="button" id="pycMpUnpinBtn" onclick="pycMpUnpinActive()" class="hidden text-[10px] font-bold text-amber-800 hover:underline shrink-0 cursor-pointer">Unpin</button>
+                                </div>
+                                <div id="pycMpChatMessages" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs pr-1"></div>
+
+                                <!-- Thread Panel Overlay -->
+                                <div id="pycMpThreadPanel" class="hidden absolute inset-0 z-20 bg-white flex flex-col p-4">
+                                    <div class="pb-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                                        <button type="button" onclick="pycMpCloseThread()" class="text-xs font-extrabold text-[#1E549F] hover:underline cursor-pointer">&larr; Back to Chat</button>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Message Thread</span>
+                                    </div>
+                                    <div id="pycMpThreadParent" class="mt-2.5 rounded-xl border border-sky-200 bg-sky-50/60 p-3 text-xs"></div>
+                                    <div id="pycMpThreadReplies" class="flex-1 overflow-y-auto py-2.5 space-y-2 text-xs pr-1"></div>
+                                    <form method="POST" data-no-auto-filter data-no-loading onsubmit="pycMpSendThreadReply(event)" class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                        <input type="text" id="pycMpThreadInput" maxlength="300" placeholder="Reply in thread..." class="pyc-input py-1.5 text-xs flex-1">
+                                        <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">Reply</button>
+                                    </form>
+                                </div>
+
                                 <div class="flex flex-wrap gap-1.5 py-2 border-t border-slate-100">
                                     @foreach(['Amen!', 'Good luck!', 'Nice one!', 'Go KNOLTA!'] as $quickMsg)
                                         <button type="button" onclick="pycMpSendQuickChat(@js($quickMsg))"
@@ -518,6 +649,10 @@
                                             {{ $quickMsg }}
                                         </button>
                                     @endforeach
+                                </div>
+                                <div id="pycMpReplyBar" class="hidden mb-1.5 rounded-xl bg-sky-50 border border-sky-200 px-3 py-1.5 text-[11px] text-[#0F2D59] flex items-center justify-between gap-2">
+                                    <span id="pycMpReplyBarText" class="truncate font-semibold"></span>
+                                    <button type="button" onclick="pycMpCancelReply()" class="font-extrabold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0">&times;</button>
                                 </div>
                                 <form method="POST" data-no-auto-filter data-no-loading onsubmit="pycMpSendChat(event)" class="flex items-center gap-2 pt-1">
                                     <input type="text" id="pycMpChatInput" maxlength="300" placeholder="Type a message..." class="pyc-input py-1.5 text-xs flex-1">
@@ -1515,6 +1650,8 @@
 
             let mpMyStatus = 'online';
             let mpRoomId = null;
+            let mpRoomState = null;
+            let mpRoundNumber = 1;
             let mpRoomQuestions = [];
             let mpQIdx = 0;
             let mpScore = 0;
@@ -1551,6 +1688,7 @@
                     renderOnlineMembers('pycMpOnlineMembers', online, false);
                     renderOnlineMembers('pycMpRoomOnlineList', online, true);
                     renderOpenRooms(Array.isArray(data.open_rooms) ? data.open_rooms : []);
+                    renderManageRooms(Array.isArray(data.manage_rooms) ? data.manage_rooms : []);
                     renderInvites(Array.isArray(data.invites) ? data.invites : []);
                 } catch (_) {}
             }
@@ -1586,8 +1724,38 @@
                 rooms.forEach((r) => {
                     const row = document.createElement('div');
                     row.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2';
-                    row.innerHTML = `<div class="min-w-0"><p class="font-bold text-slate-800 truncate">${escapeHtml(r.title)}</p><p class="text-[10px] text-slate-500">${escapeHtml(r.code)} &bull; ${r.players_count || 1} player(s)</p></div><button type="button" onclick="pycMpJoinCode('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#0F2D59] font-bold hover:bg-sky-100 cursor-pointer shrink-0">Join</button>`;
+                    row.innerHTML = `<div class="min-w-0"><p class="font-bold text-slate-800 truncate">${escapeHtml(r.title)}</p><p class="text-[10px] text-slate-500">${escapeHtml(r.code)} &bull; ${r.game_mode === 'turn_based' ? 'Turn-Based' : 'Live Race'} &bull; ${r.players_count || 1} player(s)</p></div><button type="button" onclick="pycMpJoinCode('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#0F2D59] font-bold hover:bg-sky-100 cursor-pointer shrink-0">Join</button>`;
                     el.appendChild(row);
+                });
+            }
+
+            let mpManagedRoomsCache = {};
+            function renderManageRooms(rooms) {
+                const el = document.getElementById('pycMpManageRooms');
+                if (!el) return;
+                mpManagedRoomsCache = {};
+                if (rooms.length === 0) {
+                    el.innerHTML = '<p class="text-slate-400 col-span-full">No rooms created or joined in the last 24 hours.</p>';
+                    return;
+                }
+                el.innerHTML = '';
+                rooms.forEach((r) => {
+                    mpManagedRoomsCache[r.id] = r;
+                    const card = document.createElement('div');
+                    card.className = 'flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5';
+                    const statusBadge = r.status === 'active'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[9px] font-extrabold uppercase">Active</span>'
+                        : (r.status === 'finished'
+                            ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-extrabold uppercase">Finished</span>'
+                            : '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase">Waiting</span>');
+                    const editBtn = r.can_edit
+                        ? `<button type="button" onclick="pycMpEditRoomModal(${r.id})" title="Edit Room" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer" aria-label="Edit Room"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>`
+                        : '';
+                    const delBtn = r.can_delete
+                        ? `<button type="button" onclick="pycMpDeleteRoom(${r.id}, '${escapeHtml(r.title)}')" title="Delete Room" class="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" aria-label="Delete Room"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>`
+                        : '';
+                    card.innerHTML = `<div class="min-w-0"><div class="flex items-center gap-1.5">${statusBadge}<p class="font-bold text-slate-900 truncate">${escapeHtml(r.title)}</p></div><p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(r.code)} &bull; ${r.game_mode === 'turn_based' ? 'Turn-Based' : 'Live'} &bull; ${r.players_count || 1} player(s)</p></div><div class="flex items-center gap-1 shrink-0"><button type="button" onclick="pycMpJoinCode('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#16407B] cursor-pointer">Open</button>${editBtn}${delBtn}</div>`;
+                    el.appendChild(card);
                 });
             }
 
@@ -1632,6 +1800,9 @@
                         title: document.getElementById('pycMpRoomTitle')?.value || '',
                         category: document.getElementById('pycMpRoomCategory')?.value || 'ALL',
                         level: document.getElementById('pycMpRoomLevel')?.value || 'ALL',
+                        game_mode: document.getElementById('pycMpRoomMode')?.value || 'live',
+                        seconds_per_question: Number(document.getElementById('pycMpRoomSeconds')?.value || 20),
+                        question_count: Number(document.getElementById('pycMpRoomCount')?.value || 8),
                         guest_name: mpGuestName(),
                     });
                     enterMpRoom(data);
@@ -1666,6 +1837,8 @@
 
             function enterMpRoom(data) {
                 mpRoomId = data.room.id;
+                mpRoomState = data;
+                mpRoundNumber = Number(data.room.round_number || 1);
                 mpRoomQuestions = [];
                 mpQIdx = 0; mpScore = 0; mpCorrect = 0; mpFinished = false; mpQAnswered = false; mpLastChatCount = 0;
                 document.getElementById('pycMpLobby').classList.add('hidden');
@@ -1673,6 +1846,7 @@
                 document.getElementById('pycMpQuizBox').classList.add('hidden');
                 document.getElementById('pycMpFinishedBox').classList.add('hidden');
                 document.getElementById('pycMpWaitingBox').classList.remove('hidden');
+                document.getElementById('pycMpRulesPanel')?.classList.add('hidden');
                 applyMpRoomState(data);
                 refreshPresence('in_game');
                 if (mpRoomPollTimer) clearInterval(mpRoomPollTimer);
@@ -1681,6 +1855,7 @@
 
             window.pycMpLeaveRoom = function () {
                 mpRoomId = null;
+                mpRoomState = null;
                 if (mpRoomPollTimer) clearInterval(mpRoomPollTimer);
                 document.getElementById('pycMpRoomView').classList.add('hidden');
                 document.getElementById('pycMpLobby').classList.remove('hidden');
@@ -1691,23 +1866,91 @@
                 if (!mpRoomId) return;
                 try {
                     const res = await fetch(`/games/rooms/${mpRoomId}/state`);
+                    if (res.status === 404) {
+                        pycMpLeaveRoom();
+                        if (window.pycToast) window.pycToast('info', 'This room was closed or deleted.');
+                        refreshPresence();
+                        return;
+                    }
                     if (!res.ok) return;
                     const data = await res.json();
                     applyMpRoomState(data);
                 } catch (_) {}
             }
 
+            function syncRuleEditorValues(r) {
+                const panel = document.getElementById('pycMpRulesPanel');
+                if (!panel || !panel.classList.contains('hidden')) return;
+                const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = String(val); };
+                setVal('pycMpEditTitle', r.title || '');
+                setVal('pycMpEditCategory', r.category || 'ALL');
+                setVal('pycMpEditLevel', r.level || 'ALL');
+                setVal('pycMpEditMode', r.game_mode || 'live');
+                setVal('pycMpEditSeconds', r.seconds_per_question || 20);
+                setVal('pycMpEditCount', r.configured_question_count || r.question_count || 8);
+            }
+
             function applyMpRoomState(data) {
+                mpRoomState = data;
                 const r = data.room;
+                const players = data.players || [];
+                const isTurnBased = r.game_mode === 'turn_based';
+                const modeLabel = isTurnBased ? 'Turn-Based' : 'Live Race';
+
                 document.getElementById('pycMpActiveCode').textContent = r.code;
                 document.getElementById('pycMpShareCode').textContent = r.code;
                 document.getElementById('pycMpActiveTitle').textContent = r.title;
                 document.getElementById('pycMpActiveStatusBadge').textContent = r.status.toUpperCase();
 
-                const startBtn = document.getElementById('pycMpStartBtn');
-                if (startBtn) startBtn.classList.toggle('hidden', !(r.is_host && r.status === 'waiting'));
+                const ruleBadge = document.getElementById('pycMpActiveRuleBadge');
+                if (ruleBadge) {
+                    ruleBadge.textContent = `${modeLabel} • ${r.seconds_per_question || 20}s/Q • ${r.question_count || 8} Qs • Round ${r.round_number || 1}`;
+                }
 
-                if ((r.status === 'active' || r.status === 'finished') && mpRoomQuestions.length === 0 && Array.isArray(r.questions) && r.questions.length > 0) {
+                const roleBadge = document.getElementById('pycMpRoleBadge');
+                if (roleBadge) {
+                    if (r.is_host) {
+                        roleBadge.textContent = 'Creator / Host';
+                        roleBadge.classList.remove('hidden');
+                    } else if (r.is_moderator) {
+                        roleBadge.textContent = 'Moderator';
+                        roleBadge.classList.remove('hidden');
+                    } else {
+                        roleBadge.classList.add('hidden');
+                    }
+                }
+
+                const startBtn = document.getElementById('pycMpStartBtn');
+                if (startBtn) startBtn.classList.toggle('hidden', !(r.is_manager && r.status === 'waiting'));
+                const restartBtn = document.getElementById('pycMpRestartBtn');
+                if (restartBtn) restartBtn.classList.toggle('hidden', !(r.is_manager && r.status !== 'waiting'));
+                const newGameBtn = document.getElementById('pycMpNewGameBtn');
+                if (newGameBtn) newGameBtn.classList.toggle('hidden', !(r.is_manager && r.status !== 'waiting'));
+                const rulesBtn = document.getElementById('pycMpRulesToggleBtn');
+                if (rulesBtn) rulesBtn.classList.toggle('hidden', !r.is_manager);
+                const deleteBtn = document.getElementById('pycMpDeleteBtn');
+                if (deleteBtn) deleteBtn.classList.toggle('hidden', !r.can_delete);
+                const saveRulesBtn = document.getElementById('pycMpSaveRulesBtn');
+                if (saveRulesBtn) saveRulesBtn.classList.toggle('hidden', true);
+
+                syncRuleEditorValues(r);
+
+                const incomingRound = Number(r.round_number || 1);
+                if (incomingRound !== mpRoundNumber) {
+                    mpRoundNumber = incomingRound;
+                    mpRoomQuestions = Array.isArray(r.questions) ? r.questions : [];
+                    mpQIdx = 0;
+                    mpScore = 0;
+                    mpCorrect = 0;
+                    mpFinished = false;
+                    mpQAnswered = false;
+                    document.getElementById('pycMpFinishedBox').classList.add('hidden');
+                    if (r.status === 'active' && mpRoomQuestions.length > 0) {
+                        document.getElementById('pycMpWaitingBox').classList.add('hidden');
+                        document.getElementById('pycMpQuizBox').classList.remove('hidden');
+                        renderMpQuestion();
+                    }
+                } else if ((r.status === 'active' || r.status === 'finished') && mpRoomQuestions.length === 0 && Array.isArray(r.questions) && r.questions.length > 0) {
                     mpRoomQuestions = r.questions;
                     document.getElementById('pycMpWaitingBox').classList.add('hidden');
                     if (!mpFinished) {
@@ -1716,16 +1959,262 @@
                     }
                 }
 
-                renderMpRankings(data.players || []);
+                if (isTurnBased && r.status === 'active' && mpRoomQuestions.length > 0 && !mpFinished) {
+                    const serverIdx = Number(r.current_question_index || 0);
+                    if (serverIdx !== mpQIdx) {
+                        mpQIdx = serverIdx;
+                        renderMpQuestion();
+                    } else {
+                        updateMpTurnBanner(r, players);
+                    }
+                } else if (isTurnBased && r.status === 'finished' && !mpFinished) {
+                    mpQIdx = mpRoomQuestions.length;
+                    renderMpQuestion();
+                }
+
+                renderMpRankings(players, r);
                 renderMpChat(data.messages || []);
+            }
+
+            function updateMpTurnBanner(r, players) {
+                const banner = document.getElementById('pycMpTurnBanner');
+                if (!banner) return;
+                if (r.game_mode !== 'turn_based' || r.status !== 'active') {
+                    banner.classList.add('hidden');
+                    return;
+                }
+                const me = players.find((p) => p.is_me);
+                const active = players.find((p) => p.player_key === r.current_turn_player_key);
+                const isMyTurn = Boolean(me && active && me.player_key === active.player_key);
+
+                banner.classList.remove('hidden');
+                if (isMyTurn) {
+                    banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-900';
+                    banner.textContent = 'Your Turn! Select your answer below.';
+                } else {
+                    banner.className = 'rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-900';
+                    banner.textContent = `Turn-Based Mode: Waiting for ${active ? active.player_name : 'next player'} to answer...`;
+                }
+
+                const opts = document.querySelectorAll('#pycMpOptions button');
+                opts.forEach((btn) => {
+                    btn.disabled = !isMyTurn || mpQAnswered;
+                    btn.classList.toggle('opacity-50', !isMyTurn);
+                    btn.classList.toggle('cursor-not-allowed', !isMyTurn);
+                });
             }
 
             window.pycMpStartMatch = async function () {
                 if (!mpRoomId) return;
                 try {
-                    const data = await mpPost(`/games/rooms/${mpRoomId}/start`, {});
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/start`, { guest_name: mpGuestName() });
                     applyMpRoomState(data);
-                } catch (_) {}
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpRestartMatch = async function () {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/restart`, { guest_name: mpGuestName() });
+                    applyMpRoomState(data);
+                    if (window.pycToast) window.pycToast('success', 'Match restarted!');
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpNewGame = async function (fromRulesPanel = false) {
+                if (!mpRoomId) return;
+                const payload = { guest_name: mpGuestName() };
+                if (fromRulesPanel) {
+                    payload.category = document.getElementById('pycMpEditCategory')?.value || 'ALL';
+                    payload.level = document.getElementById('pycMpEditLevel')?.value || 'ALL';
+                    payload.game_mode = document.getElementById('pycMpEditMode')?.value || 'live';
+                    payload.seconds_per_question = Number(document.getElementById('pycMpEditSeconds')?.value || 20);
+                    payload.question_count = Number(document.getElementById('pycMpEditCount')?.value || 8);
+                }
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/new-game`, payload);
+                    document.getElementById('pycMpRulesPanel')?.classList.add('hidden');
+                    applyMpRoomState(data);
+                    if (window.pycToast) window.pycToast('success', 'New game launched with fresh questions!');
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpToggleRulesPanel = function (force = null) {
+                const panel = document.getElementById('pycMpRulesPanel');
+                if (!panel) return;
+                if (force === false) {
+                    panel.classList.add('hidden');
+                    return;
+                }
+                panel.classList.toggle('hidden');
+            };
+
+            async function mpSend(method, url, payload) {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
+                    body: payload ? JSON.stringify(payload) : undefined,
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.message || 'Request failed');
+                }
+                return res.json();
+            }
+
+            window.pycMpSaveRoom = async function () {
+                if (!mpRoomId) return;
+                const title = document.getElementById('pycMpEditTitle')?.value?.trim();
+                if (!title) {
+                    if (window.pycToast) window.pycToast('error', 'Room title is required.');
+                    return;
+                }
+                const r = mpRoomState?.room || {};
+                const payload = { title, guest_name: mpGuestName() };
+                if (r.status !== 'active') {
+                    payload.category = document.getElementById('pycMpEditCategory')?.value || 'ALL';
+                    payload.level = document.getElementById('pycMpEditLevel')?.value || 'ALL';
+                    payload.game_mode = document.getElementById('pycMpEditMode')?.value || 'live';
+                    payload.seconds_per_question = Number(document.getElementById('pycMpEditSeconds')?.value || 20);
+                    payload.question_count = Number(document.getElementById('pycMpEditCount')?.value || 8);
+                }
+                try {
+                    const data = await mpSend('PUT', `/games/rooms/${mpRoomId}`, payload);
+                    document.getElementById('pycMpRulesPanel')?.classList.add('hidden');
+                    applyMpRoomState(data);
+                    if (window.pycToast) window.pycToast('success', 'Room updated!');
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpEditRoomModal = async function (roomId) {
+                const r = mpManagedRoomsCache[roomId];
+                if (!r) return;
+                if (typeof Swal === 'undefined') {
+                    pycMpJoinCode(r.code);
+                    return;
+                }
+                const isWaitingOrFinished = r.status !== 'active';
+                const { value: formValues } = await Swal.fire({
+                    title: 'Edit Quiz Room',
+                    html: `
+                        <div class="text-left space-y-2.5 text-xs">
+                            <label class="block font-bold text-slate-700">Room Title
+                                <input id="swalRoomTitle" class="swal2-input !m-0 !mt-1 !w-full !text-xs" value="${escapeHtml(r.title)}" maxlength="100">
+                            </label>
+                            ${isWaitingOrFinished ? `
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="block font-bold text-slate-700">Mode
+                                    <select id="swalRoomMode" class="swal2-select !m-0 !mt-1 !w-full !text-xs">
+                                        <option value="live" ${r.game_mode === 'live' ? 'selected' : ''}>Live Race</option>
+                                        <option value="turn_based" ${r.game_mode === 'turn_based' ? 'selected' : ''}>Turn-Based</option>
+                                    </select>
+                                </label>
+                                <label class="block font-bold text-slate-700">Seconds / Q
+                                    <select id="swalRoomSec" class="swal2-select !m-0 !mt-1 !w-full !text-xs">
+                                        <option value="15" ${Number(r.seconds_per_question) === 15 ? 'selected' : ''}>15s</option>
+                                        <option value="20" ${Number(r.seconds_per_question) === 20 ? 'selected' : ''}>20s</option>
+                                        <option value="30" ${Number(r.seconds_per_question) === 30 ? 'selected' : ''}>30s</option>
+                                        <option value="45" ${Number(r.seconds_per_question) === 45 ? 'selected' : ''}>45s</option>
+                                    </select>
+                                </label>
+                            </div>` : '<p class="text-[11px] text-amber-700">Match is currently active — only the room title can be changed right now.</p>'}
+                        </div>
+                    `,
+                    focusConfirm: false,
+                    showCancelButton: true,
+                    confirmButtonText: 'Save Changes',
+                    confirmButtonColor: '#0F2D59',
+                    preConfirm: () => {
+                        const title = document.getElementById('swalRoomTitle')?.value?.trim();
+                        if (!title) {
+                            Swal.showValidationMessage('Room title cannot be empty');
+                            return false;
+                        }
+                        const out = { title, guest_name: mpGuestName() };
+                        if (isWaitingOrFinished) {
+                            out.game_mode = document.getElementById('swalRoomMode')?.value || r.game_mode;
+                            out.seconds_per_question = Number(document.getElementById('swalRoomSec')?.value || r.seconds_per_question);
+                        }
+                        return out;
+                    },
+                });
+                if (!formValues) return;
+                try {
+                    await mpSend('PUT', `/games/rooms/${roomId}`, formValues);
+                    if (window.pycToast) window.pycToast('success', 'Room updated!');
+                    refreshPresence();
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpDeleteRoom = async function (roomId, roomTitle = 'this room') {
+                if (!roomId) return;
+                let confirmed = false;
+                if (typeof Swal !== 'undefined') {
+                    const res = await Swal.fire({
+                        icon: 'warning',
+                        title: 'Delete Quiz Room?',
+                        text: `Are you sure you want to permanently delete "${roomTitle}"? All players will be disconnected.`,
+                        showCancelButton: true,
+                        confirmButtonText: 'Yes, Delete Room',
+                        confirmButtonColor: '#be123c',
+                    });
+                    confirmed = res.isConfirmed;
+                }
+                if (!confirmed) return;
+                try {
+                    await mpSend('DELETE', `/games/rooms/${roomId}`, { guest_name: mpGuestName() });
+                    if (mpRoomId === roomId) {
+                        pycMpLeaveRoom();
+                    }
+                    if (window.pycToast) window.pycToast('success', 'Quiz room deleted.');
+                    refreshPresence();
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpSaveRules = async function () {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/rules`, {
+                        category: document.getElementById('pycMpEditCategory')?.value || 'ALL',
+                        level: document.getElementById('pycMpEditLevel')?.value || 'ALL',
+                        game_mode: document.getElementById('pycMpEditMode')?.value || 'live',
+                        seconds_per_question: Number(document.getElementById('pycMpEditSeconds')?.value || 20),
+                        question_count: Number(document.getElementById('pycMpEditCount')?.value || 8),
+                        guest_name: mpGuestName(),
+                    });
+                    document.getElementById('pycMpRulesPanel')?.classList.add('hidden');
+                    applyMpRoomState(data);
+                    if (window.pycToast) window.pycToast('success', 'Room rules updated!');
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
+            };
+
+            window.pycMpToggleModerator = async function (playerKey, makeMod) {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/moderator`, {
+                        player_key: playerKey,
+                        is_moderator: Boolean(makeMod),
+                        guest_name: mpGuestName(),
+                    });
+                    applyMpRoomState(data);
+                    if (window.pycToast) window.pycToast('success', makeMod ? 'Moderator assigned!' : 'Moderator removed.');
+                } catch (e) {
+                    if (window.pycToast) window.pycToast('error', e.message);
+                }
             };
 
             function renderMpQuestion() {
@@ -1773,45 +2262,247 @@
                         mpQIdx++;
                         mpPost(`/games/rooms/${mpRoomId}/progress`, {
                             score: mpScore, current_question: mpQIdx, correct_count: mpCorrect, is_finished: false, guest_name: mpGuestName()
-                        }).then(applyMpRoomState).catch(() => {});
+                        }).then(applyMpRoomState).catch((err) => {
+                            if (window.pycToast && err?.message) window.pycToast('error', err.message);
+                        });
 
-                        setTimeout(renderMpQuestion, 1100);
+                        if (mpRoomState?.room?.game_mode !== 'turn_based') {
+                            setTimeout(renderMpQuestion, 1100);
+                        }
                     };
                     optsEl.appendChild(btn);
                 });
+
+                if (mpRoomState?.room) {
+                    updateMpTurnBanner(mpRoomState.room, mpRoomState.players || []);
+                }
             }
 
-            function renderMpRankings(players) {
+            function renderMpRankings(players, room = null) {
                 const el = document.getElementById('pycMpRankings');
                 if (!el) return;
                 el.innerHTML = '';
+                const isHostViewer = Boolean(room?.is_host);
+                const isTurnBased = room?.game_mode === 'turn_based' && room?.status === 'active';
                 players.forEach((p) => {
                     const div = document.createElement('div');
                     div.className = `flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${p.is_me ? 'border-[#1E549F] bg-sky-50/70' : 'border-slate-100 bg-slate-50/70'}`;
-                    div.innerHTML = `<div class="min-w-0"><p class="font-bold text-slate-900 truncate">#${p.rank} ${escapeHtml(p.player_name)} ${p.is_me ? '(You)' : ''}</p><p class="text-[10px] text-slate-500">${escapeHtml(p.society_name)} &bull; ${p.is_finished ? 'Finished' : `Q${p.current_question}`}</p></div><span class="px-2.5 py-0.5 rounded-full bg-[#0F2D59] text-white font-mono font-bold shrink-0">${p.score} pts</span>`;
+                    const hostBadge = p.is_host ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase">Host</span>' : '';
+                    const modBadge = (!p.is_host && p.is_moderator) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[9px] font-extrabold uppercase">Mod</span>' : '';
+                    const turnBadge = (isTurnBased && room?.current_turn_player_key === p.player_key) ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[9px] font-extrabold uppercase">Turn</span>' : '';
+                    const modBtn = (isHostViewer && !p.is_host)
+                        ? `<button type="button" onclick="pycMpToggleModerator('${escapeHtml(p.player_key)}', ${p.is_moderator ? 'false' : 'true'})" class="px-2 py-0.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0">${p.is_moderator ? 'Remove Mod' : 'Make Mod'}</button>`
+                        : '';
+                    div.innerHTML = `<div class="min-w-0"><p class="font-bold text-slate-900 truncate">#${p.rank} ${escapeHtml(p.player_name)} ${p.is_me ? '(You)' : ''}${hostBadge}${modBadge}${turnBadge}</p><p class="text-[10px] text-slate-500">${escapeHtml(p.society_name)} &bull; ${p.is_finished ? 'Finished' : `Q${p.current_question}`}</p></div><div class="flex items-center gap-1.5 shrink-0">${modBtn}<span class="px-2.5 py-0.5 rounded-full bg-[#0F2D59] text-white font-mono font-bold">${p.score} pts</span></div>`;
                     el.appendChild(div);
                 });
             }
 
+            let mpChatMessagesCache = [];
+            let mpReplyTo = null;
+            let mpThreadRootId = null;
+            let mpActivePinnedId = null;
+            const MP_EMOJIS = ['🙏', '❤️', '🔥', '👏', '😂', '✝️'];
+
+            function renderMpMessageReactions(m) {
+                const existing = m.reactions || {};
+                const activePills = Object.entries(existing).map(([emoji, info]) => {
+                    const cls = info.reacted
+                        ? 'border-[#1E549F] bg-sky-100 text-[#0F2D59]'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
+                    return `<button type="button" onclick="pycMpReact(${m.id}, '${emoji}')" class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold cursor-pointer transition ${cls}"><span>${emoji}</span><span>${info.count}</span></button>`;
+                }).join('');
+
+                const quickReact = MP_EMOJIS.map((emoji) =>
+                    `<button type="button" onclick="pycMpReact(${m.id}, '${emoji}')" title="React ${emoji}" class="opacity-60 hover:opacity-100 hover:scale-110 transition cursor-pointer text-xs">${emoji}</button>`
+                ).join('');
+
+                return { activePills, quickReact };
+            }
+
             function renderMpChat(messages) {
+                mpChatMessagesCache = messages || [];
                 const el = document.getElementById('pycMpChatMessages');
                 if (!el) return;
-                const shouldScroll = messages.length !== mpLastChatCount;
-                mpLastChatCount = messages.length;
+                const isManager = Boolean(mpRoomState?.room?.is_manager);
+
+                const pinned = mpChatMessagesCache.find((m) => m.is_pinned);
+                const pinnedBanner = document.getElementById('pycMpPinnedBanner');
+                const pinnedText = document.getElementById('pycMpPinnedText');
+                const unpinBtn = document.getElementById('pycMpUnpinBtn');
+                if (pinnedBanner && pinnedText) {
+                    if (pinned) {
+                        mpActivePinnedId = pinned.id;
+                        pinnedText.textContent = `${pinned.sender_name}: ${pinned.body}`;
+                        pinnedBanner.classList.remove('hidden');
+                        if (unpinBtn) unpinBtn.classList.toggle('hidden', !isManager);
+                    } else {
+                        mpActivePinnedId = null;
+                        pinnedBanner.classList.add('hidden');
+                    }
+                }
+
+                const shouldScroll = mpChatMessagesCache.length !== mpLastChatCount;
+                mpLastChatCount = mpChatMessagesCache.length;
                 el.innerHTML = '';
-                messages.forEach((m) => {
+                mpChatMessagesCache.forEach((m) => {
                     const div = document.createElement('div');
                     if (m.is_system) {
                         div.className = 'text-center text-[10px] font-semibold text-slate-400 py-0.5';
                         div.textContent = m.body;
                     } else {
-                        div.className = 'rounded-xl bg-slate-50 border border-slate-100 px-3 py-2';
-                        div.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-bold text-[#0F2D59]">${escapeHtml(m.sender_name)}</span><span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span></div><p class="text-slate-700 mt-0.5">${escapeHtml(m.body)}</p>`;
+                        div.className = `rounded-xl border px-3 py-2 space-y-1.5 ${m.is_pinned ? 'border-amber-300 bg-amber-50/40' : (m.is_mine ? 'border-sky-200 bg-sky-50/50' : 'border-slate-100 bg-slate-50')}`;
+                        const quoteHtml = m.reply_to
+                            ? `<div class="rounded-lg border-l-2 border-[#1E549F] bg-white/80 px-2 py-1 text-[10px] text-slate-500 truncate"><span class="font-bold text-[#0F2D59]">${escapeHtml(m.reply_to.sender_name)}:</span> ${escapeHtml(m.reply_to.body)}</div>`
+                            : '';
+                        const { activePills, quickReact } = renderMpMessageReactions(m);
+                        const threadLabel = m.replies_count > 0 ? `Thread (${m.replies_count})` : 'Thread';
+                        const pinAction = isManager
+                            ? `<button type="button" onclick="pycMpPin(${m.id})" class="text-[10px] font-bold text-amber-700 hover:underline cursor-pointer">${m.is_pinned ? 'Unpin' : 'Pin'}</button>`
+                            : '';
+                        const delAction = (m.is_mine || isManager)
+                            ? `<button type="button" onclick="pycMpDeleteChat(${m.id})" class="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>`
+                            : '';
+
+                        div.innerHTML = `
+                            ${quoteHtml}
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-[#0F2D59]">${escapeHtml(m.sender_name)} ${m.is_pinned ? '<span class="ml-1 text-[9px] font-extrabold uppercase text-amber-700">Pinned</span>' : ''}</span>
+                                <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
+                            </div>
+                            <p class="text-slate-700 break-words">${escapeHtml(m.body)}</p>
+                            ${activePills ? `<div class="flex flex-wrap gap-1 pt-0.5">${activePills}</div>` : ''}
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/50">
+                                <div class="flex items-center gap-1.5">${quickReact}</div>
+                                <div class="flex items-center gap-2.5">
+                                    <button type="button" onclick="pycMpStartReply(${m.id})" class="text-[10px] font-bold text-[#1E549F] hover:underline cursor-pointer">Reply</button>
+                                    <button type="button" onclick="pycMpOpenThread(${m.id})" class="text-[10px] font-bold text-slate-600 hover:text-[#0F2D59] hover:underline cursor-pointer">${threadLabel}</button>
+                                    ${pinAction}
+                                    ${delAction}
+                                </div>
+                            </div>
+                        `;
                     }
                     el.appendChild(div);
                 });
                 if (shouldScroll) el.scrollTop = el.scrollHeight;
+
+                if (mpThreadRootId) {
+                    renderMpThreadView(mpThreadRootId);
+                }
             }
+
+            window.pycMpStartReply = function (msgId) {
+                const m = mpChatMessagesCache.find((x) => x.id === msgId);
+                if (!m) return;
+                mpReplyTo = m;
+                const bar = document.getElementById('pycMpReplyBar');
+                const txt = document.getElementById('pycMpReplyBarText');
+                if (bar && txt) {
+                    txt.textContent = `Replying to ${m.sender_name}: ${m.body}`;
+                    bar.classList.remove('hidden');
+                }
+                document.getElementById('pycMpChatInput')?.focus();
+            };
+
+            window.pycMpCancelReply = function () {
+                mpReplyTo = null;
+                document.getElementById('pycMpReplyBar')?.classList.add('hidden');
+            };
+
+            window.pycMpOpenThread = function (rootId) {
+                mpThreadRootId = rootId;
+                document.getElementById('pycMpThreadPanel')?.classList.remove('hidden');
+                renderMpThreadView(rootId);
+            };
+
+            window.pycMpCloseThread = function () {
+                mpThreadRootId = null;
+                document.getElementById('pycMpThreadPanel')?.classList.add('hidden');
+            };
+
+            function renderMpThreadView(rootId) {
+                const parent = mpChatMessagesCache.find((x) => x.id === rootId);
+                const parentEl = document.getElementById('pycMpThreadParent');
+                const repliesEl = document.getElementById('pycMpThreadReplies');
+                if (!parent || !parentEl || !repliesEl) return;
+
+                parentEl.innerHTML = `<div class="flex items-center justify-between"><span class="font-bold text-[#0F2D59]">${escapeHtml(parent.sender_name)}</span><span class="text-[10px] text-slate-400">${escapeHtml(parent.time)}</span></div><p class="mt-1 text-slate-800">${escapeHtml(parent.body)}</p>`;
+
+                const replies = mpChatMessagesCache.filter((x) => x.parent_id === rootId);
+                if (replies.length === 0) {
+                    repliesEl.innerHTML = '<p class="text-center text-slate-400 py-4">No replies in this thread yet. Start the discussion below!</p>';
+                    return;
+                }
+                repliesEl.innerHTML = '';
+                replies.forEach((r) => {
+                    const item = document.createElement('div');
+                    item.className = 'rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 space-y-1';
+                    const { activePills } = renderMpMessageReactions(r);
+                    item.innerHTML = `<div class="flex items-center justify-between"><span class="font-bold text-[#0F2D59]">${escapeHtml(r.sender_name)}</span><span class="text-[10px] text-slate-400">${escapeHtml(r.time)}</span></div><p class="text-slate-700">${escapeHtml(r.body)}</p>${activePills ? `<div class="flex flex-wrap gap-1">${activePills}</div>` : ''}`;
+                    repliesEl.appendChild(item);
+                });
+                repliesEl.scrollTop = repliesEl.scrollHeight;
+            }
+
+            window.pycMpSendThreadReply = async function (e) {
+                e.preventDefault();
+                if (!mpRoomId || !mpThreadRootId) return;
+                const input = document.getElementById('pycMpThreadInput');
+                const body = input?.value?.trim();
+                if (!body) return;
+                input.value = '';
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/chat`, {
+                        body,
+                        parent_id: mpThreadRootId,
+                        guest_name: mpGuestName(),
+                    });
+                    applyMpRoomState(data);
+                } catch (err) {
+                    if (window.pycToast && err?.message) window.pycToast('error', err.message);
+                }
+            };
+
+            window.pycMpReact = async function (msgId, emoji) {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/chat/${msgId}/react`, {
+                        emoji,
+                        guest_name: mpGuestName(),
+                    });
+                    applyMpRoomState(data);
+                } catch (_) {}
+            };
+
+            window.pycMpPin = async function (msgId) {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/chat/${msgId}/pin`, {
+                        guest_name: mpGuestName(),
+                    });
+                    applyMpRoomState(data);
+                } catch (err) {
+                    if (window.pycToast && err?.message) window.pycToast('error', err.message);
+                }
+            };
+
+            window.pycMpUnpinActive = function () {
+                if (mpActivePinnedId) pycMpPin(mpActivePinnedId);
+            };
+
+            window.pycMpDeleteChat = async function (msgId) {
+                if (!mpRoomId) return;
+                try {
+                    const data = await mpSend('DELETE', `/games/rooms/${mpRoomId}/chat/${msgId}`, {
+                        guest_name: mpGuestName(),
+                    });
+                    if (mpThreadRootId === msgId) pycMpCloseThread();
+                    applyMpRoomState(data);
+                } catch (err) {
+                    if (window.pycToast && err?.message) window.pycToast('error', err.message);
+                }
+            };
 
             window.pycMpSendChat = async function (e) {
                 e.preventDefault();
@@ -1820,10 +2511,15 @@
                 const body = input?.value?.trim();
                 if (!body) return;
                 input.value = '';
+                const payload = { body, guest_name: mpGuestName() };
+                if (mpReplyTo?.id) payload.parent_id = mpReplyTo.id;
+                pycMpCancelReply();
                 try {
-                    const data = await mpPost(`/games/rooms/${mpRoomId}/chat`, { body, guest_name: mpGuestName() });
+                    const data = await mpPost(`/games/rooms/${mpRoomId}/chat`, payload);
                     applyMpRoomState(data);
-                } catch (_) {}
+                } catch (err) {
+                    if (window.pycToast && err?.message) window.pycToast('error', err.message);
+                }
             };
 
             window.pycMpSendQuickChat = async function (text) {

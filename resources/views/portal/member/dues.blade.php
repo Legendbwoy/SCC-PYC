@@ -34,8 +34,12 @@
                         {{ $statement['total_outstanding']->format() }}
                     </p>
                 </div>
+                @php
+                    $gwConfigured = (bool) ($onlineGateway['configured'] ?? false);
+                    $gwLabel = (string) ($onlineGateway['gateway_label'] ?? 'Online Payment');
+                @endphp
                 <a href="{{ route('member.payments') }}" class="mt-2 inline-block text-xs font-bold text-[#1E549F] hover:underline">
-                    Pay Now with Paystack &rarr;
+                    {{ $gwConfigured ? "Pay Now with {$gwLabel}" : 'Payment Channels (Cash Only)' }} &rarr;
                 </a>
             </div>
         </div>
@@ -51,7 +55,7 @@
             </div>
                 <h2 class="text-base font-extrabold text-slate-900">Itemized Obligation Ledger ({{ $member->member_number }})</h2>
                 <a href="{{ route('member.payments') }}" class="btn-pyc-primary py-2 px-4 text-xs">
-                    Pay Dues Online
+                    {{ $gwConfigured ? 'Pay Dues Online' : 'Payments & Receipts' }}
                 </a>
             </div>
 

@@ -172,13 +172,23 @@ Route::post('/api/faith-guide/faqs', [FaithGuideController::class, 'storeFaq'])
     ->name('faith-guide.store');
 Route::post('/games/presence', [FaithMultiplayerController::class, 'presence'])->middleware('throttle:40,1')->name('games.presence');
 Route::get('/portal/online-users', [FaithMultiplayerController::class, 'onlineUsers'])->middleware(['auth', 'throttle:60,1'])->name('portal.online-users');
+Route::get('/games/rooms', [FaithMultiplayerController::class, 'listRooms'])->middleware('throttle:40,1')->name('games.rooms.index');
 Route::post('/games/rooms', [FaithMultiplayerController::class, 'createRoom'])->middleware('throttle:15,1')->name('games.rooms.create');
+Route::put('/games/rooms/{room}', [FaithMultiplayerController::class, 'updateRoom'])->middleware('throttle:20,1')->name('games.rooms.update');
+Route::delete('/games/rooms/{room}', [FaithMultiplayerController::class, 'destroyRoom'])->middleware('throttle:15,1')->name('games.rooms.destroy');
 Route::post('/games/rooms/join', [FaithMultiplayerController::class, 'joinRoom'])->middleware('throttle:20,1')->name('games.rooms.join');
 Route::post('/games/rooms/{room}/invite', [FaithMultiplayerController::class, 'inviteMember'])->middleware('throttle:20,1')->name('games.rooms.invite');
 Route::get('/games/rooms/{room}/state', [FaithMultiplayerController::class, 'roomState'])->middleware('throttle:60,1')->name('games.rooms.state');
 Route::post('/games/rooms/{room}/start', [FaithMultiplayerController::class, 'startRoom'])->middleware('throttle:15,1')->name('games.rooms.start');
+Route::post('/games/rooms/{room}/moderator', [FaithMultiplayerController::class, 'assignModerator'])->middleware('throttle:20,1')->name('games.rooms.moderator');
+Route::post('/games/rooms/{room}/rules', [FaithMultiplayerController::class, 'updateRules'])->middleware('throttle:20,1')->name('games.rooms.rules');
+Route::post('/games/rooms/{room}/restart', [FaithMultiplayerController::class, 'restartRoom'])->middleware('throttle:15,1')->name('games.rooms.restart');
+Route::post('/games/rooms/{room}/new-game', [FaithMultiplayerController::class, 'newGameRoom'])->middleware('throttle:15,1')->name('games.rooms.new-game');
 Route::post('/games/rooms/{room}/progress', [FaithMultiplayerController::class, 'updateProgress'])->middleware('throttle:40,1')->name('games.rooms.progress');
 Route::post('/games/rooms/{room}/chat', [FaithMultiplayerController::class, 'sendChat'])->middleware('throttle:30,1')->name('games.rooms.chat');
+Route::post('/games/rooms/{room}/chat/{message}/react', [FaithMultiplayerController::class, 'reactChat'])->middleware('throttle:60,1')->name('games.rooms.chat.react');
+Route::post('/games/rooms/{room}/chat/{message}/pin', [FaithMultiplayerController::class, 'pinChat'])->middleware('throttle:30,1')->name('games.rooms.chat.pin');
+Route::delete('/games/rooms/{room}/chat/{message}', [FaithMultiplayerController::class, 'deleteChat'])->middleware('throttle:30,1')->name('games.rooms.chat.delete');
 Route::middleware('auth')->group(function (): void {
     Route::post('/games/questions', [PublicGamesController::class, 'storeQuestion'])->name('games.questions.store');
     Route::delete('/games/questions/{id}', [PublicGamesController::class, 'destroyQuestion'])->name('games.questions.destroy');

@@ -939,4 +939,29 @@ class PaymentService
             failSafely: true,
         ));
     }
+
+    /**
+     * @return array{configured: bool, gateway_key: string, gateway_label: string, mode: string}
+     */
+    public function activeOnlineGateway(): array
+    {
+        $gateway = strtolower(trim((string) config('pyc.payments.gateway', 'paystack')));
+        $mode = method_exists($this->paymentGateway, 'mode')
+            ? (string) $this->paymentGateway->mode()
+            : 'unconfigured';
+
+        $isConfigured = in_array($mode, ['live', 'test'], true);
+        $label = match ($gateway) {
+            'hubtel' => 'Hubtel',
+            'paystack' => 'Paystack',
+            default => 'Online Payment',
+        };
+
+        return [
+            'configured' => $isConfigured,
+            'gateway_key' => $gateway,
+            'gateway_label' => $label,
+            'mode' => $mode,
+        ];
+    }
 }

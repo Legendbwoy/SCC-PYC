@@ -15,27 +15,34 @@
 
     <!-- Top Royal Navy Header -->
     <header class="bg-[#0B2545] text-white border-b-2 border-[#F5C542]">
-        <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="focus:outline-none">
+        <div class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0">
                 <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
             </a>
 
-            <div class="flex flex-wrap items-center gap-3 sm:gap-5">
-                <a href="{{ route('home') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
-                <a href="{{ route('readings') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
-                <a href="{{ route('prayers') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
-                <a href="{{ route('games.index') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Games &amp; Quizzes</a>
-                <a href="{{ route('gallery') }}" class="text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
+            <div class="flex items-center gap-2 sm:gap-5 shrink-0">
+                <a href="{{ route('home') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
+                <a href="{{ route('readings') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Daily Readings</a>
+                <a href="{{ route('prayers') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Prayers &amp; Rosary</a>
+                <a href="{{ route('games.index') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Games &amp; Quizzes</a>
+                <a href="{{ route('gallery') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-5 py-2 text-xs">Portal Dashboard</a>
+                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
                 @else
-                    <a href="{{ route('login') }}" class="btn-pyc-gold px-5 py-2 text-xs">Member Sign In</a>
+                    <a href="{{ route('login') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
                 @endauth
             </div>
         </div>
+        <div class="md:hidden flex items-center gap-2 overflow-x-auto px-3.5 pb-2.5 pt-1.5 border-t border-white/10 text-[11px] font-semibold">
+            <a href="{{ route('home') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">&larr; Home</a>
+            <a href="{{ route('readings') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Readings</a>
+            <a href="{{ route('prayers') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Prayers &amp; Rosary</a>
+            <a href="{{ route('games.index') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Games</a>
+            <a href="{{ route('gallery') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Gallery</a>
+        </div>
     </header>
 
-    <main class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-6">
         @if(session('status'))
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-800">
                 {{ session('status') }}

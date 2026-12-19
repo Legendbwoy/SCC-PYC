@@ -15,6 +15,7 @@ class FaithGameRoomPlayer extends Model
         'player_name',
         'society_name',
         'invite_status',
+        'is_moderator',
         'score',
         'current_question',
         'correct_count',
@@ -25,6 +26,7 @@ class FaithGameRoomPlayer extends Model
     protected function casts(): array
     {
         return [
+            'is_moderator' => 'boolean',
             'score' => 'integer',
             'current_question' => 'integer',
             'correct_count' => 'integer',

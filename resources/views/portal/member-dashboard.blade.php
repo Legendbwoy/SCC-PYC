@@ -134,10 +134,16 @@
             </div>
         </div>
 
-        <!-- Itemized Dues Statement & Paystack Online Checkout -->
+        <!-- Itemized Dues Statement & Online Checkout -->
+        @php
+            $gwConfigured = (bool) ($onlineGateway['configured'] ?? false);
+            $gwLabel = (string) ($onlineGateway['gateway_label'] ?? 'Online Payment');
+        @endphp
         <div class="lg:col-span-6 space-y-2.5">
             <div class="flex items-center justify-between">
-                <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Itemized Dues Statement &amp; Paystack Online Checkout</h2>
+                <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">
+                    {{ $gwConfigured ? "Itemized Dues Statement & {$gwLabel} Checkout" : 'Itemized Dues Statement & Payments' }}
+                </h2>
                 <a href="{{ route('member.dues') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Full Statement &rarr;</a>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
@@ -187,16 +193,26 @@
                     </div>
 
                     <div class="space-y-2 pt-1">
-                        <a href="{{ route('member.payments') }}" class="btn-pyc-primary w-full py-2.5 text-xs">
-                            <svg class="h-4 w-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
-                            <span>Pay Now with Paystack</span>
-                        </a>
-                        <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
-                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">MTN MoMo</span>
-                            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">Telecel</span>
-                            <span class="px-2 py-0.5 rounded bg-sky-100 text-[#0F2D59]">VISA</span>
-                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Mastercard</span>
-                        </div>
+                        @if($gwConfigured)
+                            <a href="{{ route('member.payments') }}" class="btn-pyc-primary w-full py-2.5 text-xs">
+                                <svg class="h-4 w-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
+                                <span>Pay Now with {{ $gwLabel }}</span>
+                            </a>
+                            <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">MTN MoMo</span>
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">Telecel</span>
+                                <span class="px-2 py-0.5 rounded bg-sky-100 text-[#0F2D59]">VISA</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">Mastercard</span>
+                            </div>
+                        @else
+                            <div class="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] text-amber-950">
+                                <p class="font-extrabold">Online Payment: Coming Soon...</p>
+                                <p class="text-amber-800 mt-0.5">Please use <strong>Cash Payments</strong> via the Financial Secretary or Treasurer.</p>
+                            </div>
+                            <a href="{{ route('member.payments') }}" class="btn-pyc-outline w-full py-2 text-xs">
+                                View Payments &amp; Receipts &rarr;
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>

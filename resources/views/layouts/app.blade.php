@@ -49,7 +49,7 @@
         : 0;
 @endphp
 
-<div class="min-h-screen flex">
+<div class="min-h-screen flex overflow-x-hidden">
     <!-- Mobile Sidebar Backdrop -->
     <div id="pycSidebarBackdrop"
          onclick="document.getElementById('pycSidebar').classList.add('-translate-x-full'); this.classList.add('hidden');"
@@ -331,30 +331,30 @@
     </aside>
 
     <!-- Main Right Workspace -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
         @if($isExecutive)
-            <header class="sticky top-0 z-30 bg-[#0B2545] text-white border-b-2 border-[#F5C542] px-4 sm:px-8 py-3 flex items-center justify-between gap-4 shadow-sm">
-                <div class="flex items-center gap-3 min-w-0">
+            <header class="sticky top-0 z-30 bg-[#0B2545] text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
-                            class="lg:hidden rounded-xl border border-white/20 p-2 text-sky-100 hover:bg-white/10 cursor-pointer"
+                            class="lg:hidden shrink-0 rounded-xl border border-white/20 p-1.5 sm:p-2 text-sky-100 hover:bg-white/10 cursor-pointer"
                             aria-label="Open menu">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
                     </button>
-                    <div class="flex items-center gap-2 text-sm font-bold truncate">
-                        <span class="text-white">{{ $authUser->name }}</span>
-                        <span class="text-sky-300/70">&mdash;</span>
-                        <span class="text-[#F5C542]">{{ $roleLabel }}</span>
+                    <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold min-w-0 flex-1 overflow-hidden">
+                        <span class="text-white truncate">{{ $authUser->name }}</span>
+                        <span class="hidden sm:inline text-sky-300/70 shrink-0">&mdash;</span>
+                        <span class="hidden sm:inline text-[#F5C542] shrink-0">{{ $roleLabel }}</span>
                         @if($authUser->hasConfirmedTwoFactorAuthentication())
-                            <span class="hidden sm:inline-flex items-center gap-1 ml-1 text-xs font-semibold text-emerald-300">
+                            <span class="hidden md:inline-flex items-center gap-1 ml-1 text-xs font-semibold text-emerald-300 shrink-0">
                                 &bull; 2FA Active
                             </span>
                         @endif
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                     @can('members.view')
                         <form method="GET" action="{{ route('membership.index') }}" class="hidden md:flex items-center">
                             <div class="relative">
@@ -386,7 +386,7 @@
                             <span class="hidden sm:inline">Online</span>
                             <span id="pycTopOnlineCount" class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-[#081F3F] text-[10px] font-extrabold leading-none">0</span>
                         </summary>
-                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                        <div class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
                             <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
                                 <span class="font-extrabold text-[#0B2545]">Currently Online</span>
                                 <span id="pycTopOnlineBreakdown" class="text-[10px] font-bold text-emerald-700">0 active</span>
@@ -409,7 +409,7 @@
                                 </span>
                             @endif
                         </summary>
-                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                        <div class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
                             <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                 <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
                                 @if($unreadBellCount > 0)
@@ -473,23 +473,23 @@
                 </div>
             </header>
         @else
-            <header class="pyc-member-header sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 min-w-0">
+            <header class="pyc-member-header sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
-                            class="pyc-header-icon-btn lg:hidden rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            class="pyc-header-icon-btn lg:hidden shrink-0 rounded-xl border border-slate-200 p-1.5 sm:p-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
                             aria-label="Open menu">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
                     </button>
-                    <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500">
-                        <a href="{{ route('dashboard') }}" class="pyc-member-breadcrumb-link text-[#0F2D59] hover:underline">{{ $portalLabel }}</a>
-                        <span class="text-slate-400">&rsaquo;</span>
-                        <span class="text-slate-800 font-bold truncate max-w-[220px]">{{ $title ?? 'Dashboard' }}</span>
+                    <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold text-slate-500 min-w-0 flex-1 overflow-hidden">
+                        <a href="{{ route('dashboard') }}" class="pyc-member-breadcrumb-link hidden sm:inline text-[#0F2D59] hover:underline shrink-0">{{ $portalLabel }}</a>
+                        <span class="hidden sm:inline text-slate-400 shrink-0">&rsaquo;</span>
+                        <span class="text-slate-800 font-bold truncate block min-w-0">{{ $title ?? 'Dashboard' }}</span>
                     </div>
                 </div>
 
                 <!-- Right User Profile & Quick Actions -->
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1 sm:gap-3 shrink-0">
                     <span class="hidden md:inline text-sm font-extrabold text-slate-900">
                         Welcome back, {{ explode(' ', trim((string) $authUser->name))[0] ?? $authUser->name }}!
                     </span>
@@ -520,7 +520,7 @@
                                 </span>
                             @endif
                         </summary>
-                        <div class="absolute right-0 mt-2 w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                        <div class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
                             <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                 <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
                                 @if($unreadBellCount > 0)
@@ -586,11 +586,11 @@
         @endif
 
         <!-- Page Workspace Canvas -->
-        <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 sm:py-7 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
+        <main class="flex-1 min-w-0 px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 sm:py-7 lg:pb-8 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
             <!-- Prominent Page Title & Subtitle (Matching Reference Mockups) -->
-            <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div class="min-w-0">
-                    <h1 class="text-2xl sm:text-[1.75rem] font-extrabold tracking-tight text-slate-900">
+                    <h1 class="text-xl sm:text-[1.75rem] font-extrabold tracking-tight text-slate-900 leading-tight">
                         {{ $heading ?? ($title ?? 'Dashboard') }}
                     </h1>
                     @if(!empty($subheading))
@@ -949,6 +949,184 @@
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSearchableSelects);
             else initSearchableSelects();
+        })();
+    </script>
+
+    <!-- Mobile App Tap-to-View Row Detail Sheet -->
+    <div id="pycMobileDetailSheet" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs">
+        <div class="pyc-mobile-sheet-card w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[86vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#1E549F]">Record Details</p>
+                    <h3 id="pycMobileDetailTitle" class="text-sm font-extrabold text-[#0B2545] truncate">Details</h3>
+                </div>
+                <button type="button" onclick="window.pycCloseMobileDetail()" class="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Close details">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="pycMobileDetailBody" class="p-5 overflow-y-auto space-y-3 text-xs"></div>
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 flex justify-end">
+                <button type="button" onclick="window.pycCloseMobileDetail()" class="btn-pyc-outline py-1.5 px-4 text-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let activeRestorers = [];
+
+            window.pycCloseMobileDetail = function () {
+                const sheet = document.getElementById('pycMobileDetailSheet');
+                const body = document.getElementById('pycMobileDetailBody');
+                if (activeRestorers.length > 0) {
+                    activeRestorers.forEach(fn => fn());
+                    activeRestorers = [];
+                }
+                if (body) body.innerHTML = '';
+                if (sheet) {
+                    sheet.classList.add('hidden');
+                    sheet.classList.remove('flex');
+                }
+            };
+
+            function openRowDetail(titleText, headers, cells) {
+                window.pycCloseMobileDetail();
+                const sheet = document.getElementById('pycMobileDetailSheet');
+                const titleEl = document.getElementById('pycMobileDetailTitle');
+                const bodyEl = document.getElementById('pycMobileDetailBody');
+                if (!sheet || !bodyEl) return;
+
+                if (titleEl) titleEl.textContent = titleText || 'Record Details';
+                bodyEl.innerHTML = '';
+
+                cells.forEach((td, idx) => {
+                    const label = headers[idx] || `Field ${idx + 1}`;
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-2.5 space-y-1';
+
+                    const lbl = document.createElement('p');
+                    lbl.className = 'text-[10px] font-extrabold uppercase tracking-wider text-slate-400';
+                    lbl.textContent = label;
+                    rowDiv.appendChild(lbl);
+
+                    const valWrap = document.createElement('div');
+                    valWrap.className = 'text-xs font-semibold text-slate-800 break-words flex flex-wrap items-center gap-2';
+
+                    const placeholder = document.createComment('pyc-mobile-cell');
+                    td.parentNode.insertBefore(placeholder, td);
+                    const movedNodes = Array.from(td.childNodes);
+                    movedNodes.forEach(n => valWrap.appendChild(n));
+
+                    activeRestorers.push(() => {
+                        movedNodes.forEach(n => td.appendChild(n));
+                        if (placeholder.parentNode) placeholder.parentNode.removeChild(placeholder);
+                    });
+
+                    rowDiv.appendChild(valWrap);
+                    bodyEl.appendChild(rowDiv);
+                });
+
+                sheet.classList.remove('hidden');
+                sheet.classList.add('flex');
+            }
+
+            function extractConciseText(td) {
+                if (!td) return '';
+                const clone = td.cloneNode(true);
+                clone.querySelectorAll('button, form, select, input, svg').forEach(el => el.remove());
+                return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+            }
+
+            function extractBadgeText(cells) {
+                for (let i = cells.length - 1; i >= 0; i--) {
+                    const txt = extractConciseText(cells[i]);
+                    if (!txt) continue;
+                    if (txt.includes('GHS') || /^(Active|Pending|Approved|Rejected|Paid|Unpaid|Queued|Sent|Failed|Confirmed|Present|Absent)/i.test(txt)) {
+                        return txt.length > 26 ? txt.slice(0, 24) + '…' : txt;
+                    }
+                    const badge = cells[i].querySelector('[class*="rounded-full"], [class*="badge"]');
+                    if (badge) {
+                        const bTxt = (badge.textContent || '').replace(/\s+/g, ' ').trim();
+                        if (bTxt) return bTxt.length > 26 ? bTxt.slice(0, 24) + '…' : bTxt;
+                    }
+                }
+                return '';
+            }
+
+            function buildMobileCards() {
+                document.querySelectorAll('.overflow-x-auto').forEach((wrap) => {
+                    const table = wrap.querySelector(':scope > table');
+                    if (!table || table.hasAttribute('data-no-mobile-cards') || wrap.dataset.pycMobileInit === '1') return;
+                    wrap.dataset.pycMobileInit = '1';
+
+                    const headers = Array.from(table.querySelectorAll('thead th')).map(th => (th.textContent || '').replace(/\s+/g, ' ').trim());
+                    const rows = Array.from(table.querySelectorAll('tbody tr'));
+                    if (rows.length === 0) return;
+
+                    wrap.classList.add('hidden', 'md:block');
+
+                    const list = document.createElement('div');
+                    list.className = 'pyc-mobile-cards md:hidden divide-y divide-slate-100';
+
+                    rows.forEach((tr) => {
+                        const cells = Array.from(tr.children).filter(el => el.tagName === 'TD');
+                        if (cells.length === 0) return;
+
+                        if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+                            const emptyCard = document.createElement('div');
+                            emptyCard.className = 'px-4 py-6 text-center text-xs text-slate-400';
+                            emptyCard.textContent = (cells[0].textContent || '').replace(/\s+/g, ' ').trim();
+                            list.appendChild(emptyCard);
+                            return;
+                        }
+
+                        const primary = extractConciseText(cells[0]) || extractConciseText(cells[1]) || 'Record';
+                        const secondary = cells.length > 1 ? extractConciseText(cells[1]) : '';
+                        const badgeText = extractBadgeText(cells);
+
+                        const card = document.createElement('button');
+                        card.type = 'button';
+                        card.className = 'w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 active:bg-slate-100/80 transition cursor-pointer';
+
+                        const left = document.createElement('div');
+                        left.className = 'min-w-0 flex-1';
+                        const p1 = document.createElement('p');
+                        p1.className = 'text-xs font-extrabold text-[#0B2545] truncate';
+                        p1.textContent = primary;
+                        left.appendChild(p1);
+
+                        if (secondary && secondary !== primary) {
+                            const p2 = document.createElement('p');
+                            p2.className = 'text-[11px] text-slate-500 truncate mt-0.5';
+                            p2.textContent = secondary;
+                            left.appendChild(p2);
+                        }
+
+                        const right = document.createElement('div');
+                        right.className = 'flex items-center gap-2 shrink-0';
+                        if (badgeText) {
+                            const b = document.createElement('span');
+                            b.className = 'px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200/80 text-[10px] font-bold text-[#0F2D59] max-w-[110px] truncate';
+                            b.textContent = badgeText;
+                            right.appendChild(b);
+                        }
+                        const chev = document.createElement('span');
+                        chev.className = 'text-[11px] font-bold text-[#1E549F] inline-flex items-center gap-0.5';
+                        chev.innerHTML = 'View <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>';
+                        right.appendChild(chev);
+
+                        card.appendChild(left);
+                        card.appendChild(right);
+                        card.addEventListener('click', () => openRowDetail(primary, headers, cells));
+                        list.appendChild(card);
+                    });
+
+                    wrap.parentNode.insertBefore(list, wrap);
+                });
+            }
+
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildMobileCards);
+            else buildMobileCards();
         })();
     </script>
 </body>

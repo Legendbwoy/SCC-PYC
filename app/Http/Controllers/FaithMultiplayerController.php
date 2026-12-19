@@ -119,13 +119,39 @@ class FaithMultiplayerController extends Controller
             ->limit(25)
             ->get(['user_id', 'player_name', 'society_name', 'status']);
 
+        [$myPlayerKey] = $this->resolvePlayer($request);
+        $isExecutive = $user !== null && $user->isExecutiveOfficer();
+
         $openRooms = FaithGameRoom::query()
             ->withCount(['players' => fn ($q) => $q->where('invite_status', 'joined')])
             ->where('status', 'waiting')
             ->where('created_at', '>=', now()->subHours(2))
             ->orderByDesc('id')
             ->limit(10)
-            ->get(['id', 'code', 'title', 'category', 'host_name', 'status']);
+            ->get()
+            ->map(fn (FaithGameRoom $room): array => $this->serializeLobbyRoom($room, $myPlayerKey, $isExecutive))
+            ->values()
+            ->all();
+
+        $manageRooms = FaithGameRoom::query()
+            ->withCount(['players' => fn ($q) => $q->where('invite_status', 'joined')])
+            ->where('created_at', '>=', now()->subHours(24))
+            ->when(! $isExecutive, function ($q) use ($user, $myPlayerKey): void {
+                $q->where(function ($sub) use ($user, $myPlayerKey): void {
+                    if ($user !== null) {
+                        $sub->where('host_user_id', $user->id);
+                    }
+                    $sub->orWhereHas('players', function ($pq) use ($myPlayerKey): void {
+                        $pq->where('player_key', $myPlayerKey)->where('invite_status', 'joined');
+                    });
+                });
+            })
+            ->orderByDesc('id')
+            ->limit(15)
+            ->get()
+            ->map(fn (FaithGameRoom $room): array => $this->serializeLobbyRoom($room, $myPlayerKey, $isExecutive))
+            ->values()
+            ->all();
 
         $invites = [];
         if ($user !== null) {
@@ -157,8 +183,31 @@ class FaithMultiplayerController extends Controller
             'ready' => true,
             'online_members' => $onlineMembers,
             'open_rooms' => $openRooms,
+            'manage_rooms' => $manageRooms,
             'invites' => $invites,
         ]);
+    }
+
+    public function listRooms(Request $request): JsonResponse
+    {
+        if (! $this->tablesReady()) {
+            return response()->json(['rooms' => []]);
+        }
+
+        [$myPlayerKey, , , $user] = $this->resolvePlayer($request, $request->query('guest_name'));
+        $isExecutive = $user !== null && $user->isExecutiveOfficer();
+
+        $rooms = FaithGameRoom::query()
+            ->withCount(['players' => fn ($q) => $q->where('invite_status', 'joined')])
+            ->where('created_at', '>=', now()->subHours(24))
+            ->orderByDesc('id')
+            ->limit(25)
+            ->get()
+            ->map(fn (FaithGameRoom $room): array => $this->serializeLobbyRoom($room, $myPlayerKey, $isExecutive))
+            ->values()
+            ->all();
+
+        return response()->json(['rooms' => $rooms]);
     }
 
     public function createRoom(Request $request): JsonResponse
@@ -171,32 +220,32 @@ class FaithMultiplayerController extends Controller
             'title' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:60'],
             'level' => ['nullable', 'in:ALL,Beginner,Intermediate,Scholar'],
+            'game_mode' => ['nullable', 'in:live,turn_based'],
+            'seconds_per_question' => ['nullable', 'integer', 'min:10', 'max:60'],
+            'question_count' => ['nullable', 'integer', 'min:5', 'max:20'],
             'guest_name' => ['nullable', 'string', 'max:80'],
         ]);
 
         [$playerKey, $playerName, $societyName, $user] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
         $category = trim((string) ($validated['category'] ?? 'ALL')) ?: 'ALL';
         $level = trim((string) ($validated['level'] ?? 'ALL')) ?: 'ALL';
+        $gameMode = (string) ($validated['game_mode'] ?? 'live');
+        $secondsPerQuestion = (int) ($validated['seconds_per_question'] ?? 20);
+        $questionCount = (int) ($validated['question_count'] ?? 8);
 
-        $allQuestions = FaithGamesCatalog::allTriviaQuestions($this->settingService);
-        $pool = array_values(array_filter($allQuestions, static function (array $q) use ($category, $level): bool {
-            $catOk = $category === 'ALL' || $q['category'] === $category;
-            $lvlOk = $level === 'ALL' || ($q['level'] ?? 'Beginner') === $level;
-
-            return $catOk && $lvlOk;
-        }));
-
-        if ($pool === []) {
-            $pool = $allQuestions;
-        }
-        shuffle($pool);
-        $selectedQuestions = array_slice($pool, 0, 8);
+        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount);
 
         $code = 'CYC-'.strtoupper(Str::random(4));
         $room = FaithGameRoom::query()->create([
             'code' => $code,
             'title' => trim((string) ($validated['title'] ?? '')) ?: "{$playerName}'s Faith Quiz Room",
             'category' => $category,
+            'level' => $level,
+            'game_mode' => $gameMode,
+            'seconds_per_question' => $secondsPerQuestion,
+            'question_count' => count($selectedQuestions),
+            'current_question_index' => 0,
+            'round_number' => 1,
             'host_user_id' => $user?->id,
             'host_name' => $playerName,
             'status' => 'waiting',
@@ -320,22 +369,302 @@ class FaithMultiplayerController extends Controller
 
     public function startRoom(Request $request, FaithGameRoom $room): JsonResponse
     {
-        [$playerKey, $playerName] = $this->resolvePlayer($request);
+        [$playerKey, $playerName] = $this->resolvePlayer($request, $request->input('guest_name'));
         $serialized = $this->serializeRoom($room, $playerKey);
-        abort_unless((bool) ($serialized['room']['is_host'] ?? false), 403, 'Only the room host can start the match.');
+        abort_unless((bool) ($serialized['room']['is_manager'] ?? false), 403, 'Only the room creator or an assigned moderator can start the match.');
 
         if ($room->status === 'waiting') {
+            $firstPlayerKey = FaithGameRoomPlayer::query()
+                ->where('room_id', $room->id)
+                ->where('invite_status', 'joined')
+                ->orderBy('id')
+                ->value('player_key');
+
+            $isTurnBased = ($room->game_mode ?? 'live') === 'turn_based';
+
             $room->update([
                 'status' => 'active',
                 'started_at' => now(),
+                'current_question_index' => 0,
+                'current_turn_player_key' => $isTurnBased ? $firstPlayerKey : null,
             ]);
 
             FaithGameMessage::query()->create([
                 'room_id' => $room->id,
                 'sender_name' => 'System',
-                'body' => "{$playerName} started the quiz! Good luck everyone!",
+                'body' => "{$playerName} started the quiz (".($isTurnBased ? 'Turn-Based' : 'Live Race').")! Good luck everyone!",
             ]);
         }
+
+        return response()->json($this->serializeRoom($room->fresh(), $playerKey));
+    }
+
+    public function assignModerator(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        $validated = $request->validate([
+            'player_key' => ['required', 'string', 'max:60'],
+            'is_moderator' => ['required', 'boolean'],
+            'guest_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        [$playerKey, $playerName] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_host'] ?? false), 403, 'Only the room creator can assign or remove moderators.');
+
+        $target = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $validated['player_key'])
+            ->where('invite_status', 'joined')
+            ->first();
+
+        if (! $target) {
+            return response()->json(['message' => 'Player not found in this room.'], 404);
+        }
+
+        $target->update(['is_moderator' => (bool) $validated['is_moderator']]);
+
+        FaithGameMessage::query()->create([
+            'room_id' => $room->id,
+            'sender_name' => 'System',
+            'body' => $validated['is_moderator']
+                ? "{$target->player_name} was assigned as Room Moderator by {$playerName}."
+                : "Moderator role was removed from {$target->player_name} by {$playerName}.",
+        ]);
+
+        return response()->json($this->serializeRoom($room->fresh(), $playerKey));
+    }
+
+    public function updateRules(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_mode' => ['required', 'in:live,turn_based'],
+            'seconds_per_question' => ['required', 'integer', 'min:10', 'max:60'],
+            'question_count' => ['required', 'integer', 'min:5', 'max:20'],
+            'category' => ['required', 'string', 'max:60'],
+            'level' => ['required', 'in:ALL,Beginner,Intermediate,Scholar'],
+            'guest_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        [$playerKey, $playerName] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_manager'] ?? false), 403, 'Only the room creator or an assigned moderator can update game rules.');
+
+        if ($room->status === 'active') {
+            return response()->json(['message' => 'Restart or finish the current match before changing rules, or use New Game to apply rules immediately.'], 422);
+        }
+
+        $selectedQuestions = $this->selectQuestions(
+            $validated['category'],
+            $validated['level'],
+            (int) $validated['question_count']
+        );
+
+        $room->update([
+            'game_mode' => $validated['game_mode'],
+            'seconds_per_question' => (int) $validated['seconds_per_question'],
+            'question_count' => count($selectedQuestions),
+            'category' => $validated['category'],
+            'level' => $validated['level'],
+            'questions_json' => $selectedQuestions,
+        ]);
+
+        $modeLabel = $validated['game_mode'] === 'turn_based' ? 'Turn-Based' : 'Live Race';
+        FaithGameMessage::query()->create([
+            'room_id' => $room->id,
+            'sender_name' => 'System',
+            'body' => "{$playerName} updated room rules: {$modeLabel}, {$validated['seconds_per_question']}s/Q, ".count($selectedQuestions)." Qs ({$validated['category']} / {$validated['level']}).",
+        ]);
+
+        return response()->json($this->serializeRoom($room->fresh(), $playerKey));
+    }
+
+    public function updateRoom(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'level' => ['nullable', 'in:ALL,Beginner,Intermediate,Scholar'],
+            'game_mode' => ['nullable', 'in:live,turn_based'],
+            'seconds_per_question' => ['nullable', 'integer', 'min:10', 'max:60'],
+            'question_count' => ['nullable', 'integer', 'min:5', 'max:20'],
+            'guest_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        [$playerKey, $playerName, , $user] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $isExecutive = $user !== null && $user->isExecutiveOfficer();
+        $serialized = $this->serializeRoom($room, $playerKey);
+        $canEdit = $isExecutive || (bool) ($serialized['room']['is_manager'] ?? false);
+        abort_unless($canEdit, 403, 'Only the room creator, an assigned moderator, or an officer can edit this room.');
+
+        $newTitle = trim((string) $validated['title']);
+        $updates = ['title' => $newTitle];
+
+        $wantsRuleChange = isset($validated['category']) || isset($validated['level']) || isset($validated['game_mode']) || isset($validated['seconds_per_question']) || isset($validated['question_count']);
+        if ($wantsRuleChange) {
+            $nextCategory = $validated['category'] ?? ($room->category ?? 'ALL');
+            $nextLevel = $validated['level'] ?? ($room->level ?? 'ALL');
+            $nextMode = $validated['game_mode'] ?? ($room->game_mode ?? 'live');
+            $nextSeconds = (int) ($validated['seconds_per_question'] ?? ($room->seconds_per_question ?? 20));
+            $nextCount = (int) ($validated['question_count'] ?? ($room->question_count ?? 8));
+
+            $rulesActuallyChanged = $nextCategory !== ($room->category ?? 'ALL')
+                || $nextLevel !== ($room->level ?? 'ALL')
+                || $nextMode !== ($room->game_mode ?? 'live')
+                || $nextSeconds !== (int) ($room->seconds_per_question ?? 20)
+                || $nextCount !== (int) ($room->question_count ?? 8);
+
+            if ($rulesActuallyChanged && $room->status === 'active') {
+                return response()->json(['message' => 'Room title can be edited anytime, but match rules can only be changed while waiting or finished (or via New Game).'], 422);
+            }
+
+            if ($rulesActuallyChanged) {
+                $selectedQuestions = $this->selectQuestions($nextCategory, $nextLevel, $nextCount);
+                $updates['category'] = $nextCategory;
+                $updates['level'] = $nextLevel;
+                $updates['game_mode'] = $nextMode;
+                $updates['seconds_per_question'] = $nextSeconds;
+                $updates['question_count'] = count($selectedQuestions);
+                $updates['questions_json'] = $selectedQuestions;
+            }
+        }
+
+        $room->update($updates);
+
+        FaithGameMessage::query()->create([
+            'room_id' => $room->id,
+            'sender_name' => 'System',
+            'body' => "{$playerName} updated room \"{$newTitle}\".",
+        ]);
+
+        return response()->json($this->serializeRoom($room->fresh(), $playerKey));
+    }
+
+    public function destroyRoom(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        [$playerKey, , , $user] = $this->resolvePlayer($request, $request->input('guest_name'));
+        $isExecutive = $user !== null && $user->isExecutiveOfficer();
+        $serialized = $this->serializeRoom($room, $playerKey);
+        $canDelete = $isExecutive || (bool) ($serialized['room']['is_host'] ?? false);
+        abort_unless($canDelete, 403, 'Only the room creator or an officer can delete this room.');
+
+        $roomId = $room->id;
+        FaithGameRoomPlayer::query()->where('room_id', $roomId)->delete();
+        FaithGameMessage::query()->where('room_id', $roomId)->delete();
+        $room->delete();
+
+        return response()->json([
+            'deleted' => true,
+            'room_id' => $roomId,
+        ]);
+    }
+
+    public function restartRoom(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        [$playerKey, $playerName] = $this->resolvePlayer($request, $request->input('guest_name'));
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_manager'] ?? false), 403, 'Only the room creator or an assigned moderator can restart the game.');
+
+        FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('invite_status', 'joined')
+            ->update([
+                'score' => 0,
+                'current_question' => 0,
+                'correct_count' => 0,
+                'is_finished' => false,
+                'last_active_at' => now(),
+            ]);
+
+        $firstPlayerKey = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('invite_status', 'joined')
+            ->orderBy('id')
+            ->value('player_key');
+
+        $isTurnBased = ($room->game_mode ?? 'live') === 'turn_based';
+        $nextRound = (int) ($room->round_number ?? 1) + 1;
+
+        $room->update([
+            'status' => 'active',
+            'started_at' => now(),
+            'current_question_index' => 0,
+            'current_turn_player_key' => $isTurnBased ? $firstPlayerKey : null,
+            'round_number' => $nextRound,
+        ]);
+
+        FaithGameMessage::query()->create([
+            'room_id' => $room->id,
+            'sender_name' => 'System',
+            'body' => "{$playerName} restarted the match (Round {$nextRound})!",
+        ]);
+
+        return response()->json($this->serializeRoom($room->fresh(), $playerKey));
+    }
+
+    public function newGameRoom(Request $request, FaithGameRoom $room): JsonResponse
+    {
+        $validated = $request->validate([
+            'game_mode' => ['nullable', 'in:live,turn_based'],
+            'seconds_per_question' => ['nullable', 'integer', 'min:10', 'max:60'],
+            'question_count' => ['nullable', 'integer', 'min:5', 'max:20'],
+            'category' => ['nullable', 'string', 'max:60'],
+            'level' => ['nullable', 'in:ALL,Beginner,Intermediate,Scholar'],
+            'guest_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        [$playerKey, $playerName] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_manager'] ?? false), 403, 'Only the room creator or an assigned moderator can start a new game.');
+
+        $gameMode = $validated['game_mode'] ?? ($room->game_mode ?? 'live');
+        $secondsPerQuestion = (int) ($validated['seconds_per_question'] ?? ($room->seconds_per_question ?? 20));
+        $questionCount = (int) ($validated['question_count'] ?? ($room->question_count ?? 8));
+        $category = $validated['category'] ?? ($room->category ?? 'ALL');
+        $level = $validated['level'] ?? ($room->level ?? 'ALL');
+
+        $previousIds = collect($room->questions_json ?? [])->pluck('id')->filter()->all();
+        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount, $previousIds);
+
+        FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('invite_status', 'joined')
+            ->update([
+                'score' => 0,
+                'current_question' => 0,
+                'correct_count' => 0,
+                'is_finished' => false,
+                'last_active_at' => now(),
+            ]);
+
+        $firstPlayerKey = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('invite_status', 'joined')
+            ->orderBy('id')
+            ->value('player_key');
+
+        $isTurnBased = $gameMode === 'turn_based';
+        $nextRound = (int) ($room->round_number ?? 1) + 1;
+
+        $room->update([
+            'game_mode' => $gameMode,
+            'seconds_per_question' => $secondsPerQuestion,
+            'question_count' => count($selectedQuestions),
+            'category' => $category,
+            'level' => $level,
+            'questions_json' => $selectedQuestions,
+            'status' => 'active',
+            'started_at' => now(),
+            'current_question_index' => 0,
+            'current_turn_player_key' => $isTurnBased ? $firstPlayerKey : null,
+            'round_number' => $nextRound,
+        ]);
+
+        $modeLabel = $isTurnBased ? 'Turn-Based' : 'Live Race';
+        FaithGameMessage::query()->create([
+            'room_id' => $room->id,
+            'sender_name' => 'System',
+            'body' => "{$playerName} launched a NEW GAME (Round {$nextRound} • {$modeLabel} • ".count($selectedQuestions)." fresh questions)!",
+        ]);
 
         return response()->json($this->serializeRoom($room->fresh(), $playerKey));
     }
@@ -351,6 +680,11 @@ class FaithMultiplayerController extends Controller
         ]);
 
         [$playerKey, $playerName, $societyName, $user] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+
+        $isTurnBased = ($room->game_mode ?? 'live') === 'turn_based';
+        if ($isTurnBased && $room->status === 'active' && $room->current_turn_player_key && $room->current_turn_player_key !== $playerKey) {
+            return response()->json(['message' => 'Please wait for the active player to finish their turn.'], 409);
+        }
 
         FaithGameRoomPlayer::query()->updateOrCreate(
             ['room_id' => $room->id, 'player_key' => $playerKey],
@@ -370,9 +704,37 @@ class FaithMultiplayerController extends Controller
         $joinedPlayers = FaithGameRoomPlayer::query()
             ->where('room_id', $room->id)
             ->where('invite_status', 'joined')
+            ->orderBy('id')
             ->get();
 
-        if ($joinedPlayers->isNotEmpty() && $joinedPlayers->every(fn ($p) => $p->is_finished)) {
+        if ($isTurnBased && $room->status === 'active') {
+            $totalQuestions = is_array($room->questions_json) ? count($room->questions_json) : 0;
+            $nextIndex = (int) ($room->current_question_index ?? 0) + 1;
+
+            if ($nextIndex >= $totalQuestions) {
+                FaithGameRoomPlayer::query()
+                    ->where('room_id', $room->id)
+                    ->where('invite_status', 'joined')
+                    ->update(['is_finished' => true]);
+
+                $room->update([
+                    'status' => 'finished',
+                    'current_question_index' => $totalQuestions,
+                    'current_turn_player_key' => null,
+                ]);
+            } else {
+                $keys = $joinedPlayers->pluck('player_key')->values()->all();
+                $curIdx = array_search($playerKey, $keys, true);
+                $nextKey = $keys !== []
+                    ? $keys[(($curIdx === false ? 0 : $curIdx) + 1) % count($keys)]
+                    : null;
+
+                $room->update([
+                    'current_question_index' => $nextIndex,
+                    'current_turn_player_key' => $nextKey,
+                ]);
+            }
+        } elseif ($joinedPlayers->isNotEmpty() && $joinedPlayers->every(fn ($p) => $p->is_finished)) {
             $room->update(['status' => 'finished']);
         }
 
@@ -383,6 +745,7 @@ class FaithMultiplayerController extends Controller
     {
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:300'],
+            'parent_id' => ['nullable', 'integer'],
             'guest_name' => ['nullable', 'string', 'max:80'],
         ]);
 
@@ -399,13 +762,100 @@ class FaithMultiplayerController extends Controller
             return response()->json(['message' => 'Message cannot be empty.'], 422);
         }
 
+        $parentId = null;
+        if (! empty($validated['parent_id'])) {
+            $parentExists = FaithGameMessage::query()
+                ->where('room_id', $room->id)
+                ->where('id', (int) $validated['parent_id'])
+                ->exists();
+            if ($parentExists) {
+                $parentId = (int) $validated['parent_id'];
+            }
+        }
+
         FaithGameMessage::query()->create([
             'room_id' => $room->id,
+            'parent_id' => $parentId,
             'user_id' => $user?->id,
+            'player_key' => $playerKey,
             'sender_name' => $playerName,
             'society_name' => $societyName,
             'body' => $cleanBody,
         ]);
+
+        return response()->json($this->serializeRoom($room, $playerKey));
+    }
+
+    public function reactChat(Request $request, FaithGameRoom $room, FaithGameMessage $message): JsonResponse
+    {
+        abort_unless($message->room_id === $room->id, 404);
+
+        $validated = $request->validate([
+            'emoji' => ['required', 'in:🙏,❤️,🔥,👏,😂,✝️'],
+            'guest_name' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        [$playerKey] = $this->resolvePlayer($request, $validated['guest_name'] ?? null);
+        $isJoined = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $playerKey)
+            ->where('invite_status', 'joined')
+            ->exists();
+        abort_unless($isJoined, 403, 'You must join this room to react.');
+
+        $emoji = $validated['emoji'];
+        $reactions = is_array($message->reactions_json) ? $message->reactions_json : [];
+        $list = array_values(array_unique(array_map('strval', (array) ($reactions[$emoji] ?? []))));
+
+        if (in_array($playerKey, $list, true)) {
+            $list = array_values(array_filter($list, static fn (string $k): bool => $k !== $playerKey));
+        } else {
+            $list[] = $playerKey;
+        }
+
+        if ($list === []) {
+            unset($reactions[$emoji]);
+        } else {
+            $reactions[$emoji] = $list;
+        }
+
+        $message->update(['reactions_json' => $reactions]);
+
+        return response()->json($this->serializeRoom($room, $playerKey));
+    }
+
+    public function pinChat(Request $request, FaithGameRoom $room, FaithGameMessage $message): JsonResponse
+    {
+        abort_unless($message->room_id === $room->id, 404);
+
+        [$playerKey] = $this->resolvePlayer($request, $request->input('guest_name'));
+        $serialized = $this->serializeRoom($room, $playerKey);
+        abort_unless((bool) ($serialized['room']['is_manager'] ?? false), 403, 'Only the room creator or moderator can pin messages.');
+
+        $nextPinned = ! (bool) $message->is_pinned;
+        if ($nextPinned) {
+            FaithGameMessage::query()
+                ->where('room_id', $room->id)
+                ->where('id', '!=', $message->id)
+                ->update(['is_pinned' => false]);
+        }
+        $message->update(['is_pinned' => $nextPinned]);
+
+        return response()->json($this->serializeRoom($room, $playerKey));
+    }
+
+    public function deleteChat(Request $request, FaithGameRoom $room, FaithGameMessage $message): JsonResponse
+    {
+        abort_unless($message->room_id === $room->id, 404);
+
+        [$playerKey] = $this->resolvePlayer($request, $request->input('guest_name'));
+        $serialized = $this->serializeRoom($room, $playerKey);
+        $isManager = (bool) ($serialized['room']['is_manager'] ?? false);
+        $isMine = $message->player_key !== null && $message->player_key === $playerKey;
+        abort_unless($isManager || $isMine, 403, 'You can only delete your own messages.');
+
+        FaithGameMessage::query()->where('parent_id', $message->id)->update(['parent_id' => null]);
+        $message->delete();
 
         return response()->json($this->serializeRoom($room, $playerKey));
     }
@@ -435,10 +885,42 @@ class FaithMultiplayerController extends Controller
     }
 
     /**
+     * @param  list<string>  $excludeIds
+     * @return list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string}>
+     */
+    private function selectQuestions(string $category, string $level, int $count, array $excludeIds = []): array
+    {
+        $allQuestions = FaithGamesCatalog::allTriviaQuestions($this->settingService);
+        $pool = array_values(array_filter($allQuestions, static function (array $q) use ($category, $level): bool {
+            $catOk = $category === 'ALL' || $q['category'] === $category;
+            $lvlOk = $level === 'ALL' || ($q['level'] ?? 'Beginner') === $level;
+
+            return $catOk && $lvlOk;
+        }));
+
+        if ($pool === []) {
+            $pool = $allQuestions;
+        }
+
+        if ($excludeIds !== []) {
+            $freshPool = array_values(array_filter($pool, static fn (array $q): bool => ! in_array($q['id'], $excludeIds, true)));
+            if (count($freshPool) >= $count) {
+                $pool = $freshPool;
+            }
+        }
+
+        shuffle($pool);
+
+        return array_slice($pool, 0, max(5, min(20, $count)));
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function serializeRoom(FaithGameRoom $room, string $myPlayerKey): array
     {
+        $hostKey = $room->host_user_id !== null ? 'u_'.$room->host_user_id : null;
+
         $players = FaithGameRoomPlayer::query()
             ->where('room_id', $room->id)
             ->where('invite_status', 'joined')
@@ -450,6 +932,8 @@ class FaithMultiplayerController extends Controller
                 'rank' => $idx + 1,
                 'player_key' => $p->player_key,
                 'is_me' => $p->player_key === $myPlayerKey,
+                'is_host' => $hostKey !== null && $p->player_key === $hostKey,
+                'is_moderator' => (bool) ($p->is_moderator ?? false),
                 'player_name' => $p->player_name,
                 'society_name' => $p->society_name ?: 'Parish / Guest',
                 'score' => (int) $p->score,
@@ -461,23 +945,50 @@ class FaithMultiplayerController extends Controller
             ->all();
 
         $messages = FaithGameMessage::query()
+            ->with('parent:id,sender_name,body')
+            ->withCount('replies')
             ->where('room_id', $room->id)
             ->orderBy('id')
-            ->limit(60)
+            ->limit(80)
             ->get()
-            ->map(static fn (FaithGameMessage $m): array => [
-                'id' => $m->id,
-                'sender_name' => $m->sender_name,
-                'society_name' => $m->society_name,
-                'body' => $m->body,
-                'is_system' => $m->sender_name === 'System',
-                'time' => $m->created_at?->timezone('Africa/Accra')->format('H:i') ?? '',
-            ])
+            ->map(static function (FaithGameMessage $m) use ($myPlayerKey): array {
+                $reactions = [];
+                foreach ((array) ($m->reactions_json ?? []) as $emoji => $keys) {
+                    $keyList = (array) $keys;
+                    if ($keyList !== []) {
+                        $reactions[$emoji] = [
+                            'count' => count($keyList),
+                            'reacted' => in_array($myPlayerKey, $keyList, true),
+                        ];
+                    }
+                }
+
+                return [
+                    'id' => $m->id,
+                    'parent_id' => $m->parent_id,
+                    'reply_to' => $m->parent ? [
+                        'id' => $m->parent->id,
+                        'sender_name' => $m->parent->sender_name,
+                        'body' => Str::limit($m->parent->body, 70),
+                    ] : null,
+                    'replies_count' => (int) ($m->replies_count ?? 0),
+                    'sender_name' => $m->sender_name,
+                    'society_name' => $m->society_name,
+                    'body' => $m->body,
+                    'is_system' => $m->sender_name === 'System',
+                    'is_mine' => $m->player_key !== null && $m->player_key === $myPlayerKey,
+                    'is_pinned' => (bool) ($m->is_pinned ?? false),
+                    'reactions' => $reactions,
+                    'time' => $m->created_at?->timezone('Africa/Accra')->format('H:i') ?? '',
+                ];
+            })
             ->all();
 
         $firstJoinedKey = $players[0]['player_key'] ?? null;
         $isHost = ($room->host_user_id !== null && $myPlayerKey === 'u_'.$room->host_user_id)
             || ($room->host_user_id === null && $firstJoinedKey === $myPlayerKey);
+        $myRecord = collect($players)->firstWhere('player_key', $myPlayerKey);
+        $isModerator = (bool) ($myRecord['is_moderator'] ?? false);
 
         return [
             'room' => [
@@ -485,14 +996,63 @@ class FaithMultiplayerController extends Controller
                 'code' => $room->code,
                 'title' => $room->title,
                 'category' => $room->category,
+                'level' => $room->level ?? 'ALL',
+                'game_mode' => $room->game_mode ?? 'live',
+                'seconds_per_question' => (int) ($room->seconds_per_question ?? 20),
+                'configured_question_count' => (int) ($room->question_count ?? 8),
+                'current_question_index' => (int) ($room->current_question_index ?? 0),
+                'current_turn_player_key' => $room->current_turn_player_key,
+                'round_number' => (int) ($room->round_number ?? 1),
                 'host_name' => $room->host_name,
                 'status' => $room->status,
                 'is_host' => $isHost,
+                'is_moderator' => $isModerator,
+                'is_manager' => $isHost || $isModerator,
+                'can_delete' => $isHost || (auth()->user()?->isExecutiveOfficer() ?? false),
                 'question_count' => is_array($room->questions_json) ? count($room->questions_json) : 0,
                 'questions' => $room->status === 'waiting' ? [] : ($room->questions_json ?? []),
             ],
             'players' => $players,
             'messages' => $messages,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeLobbyRoom(FaithGameRoom $room, string $myPlayerKey, bool $isExecutive): array
+    {
+        $isHost = $room->host_user_id !== null && $myPlayerKey === 'u_'.$room->host_user_id;
+        if ($room->host_user_id === null) {
+            $firstJoinedKey = FaithGameRoomPlayer::query()
+                ->where('room_id', $room->id)
+                ->where('invite_status', 'joined')
+                ->orderBy('id')
+                ->value('player_key');
+            $isHost = $firstJoinedKey === $myPlayerKey;
+        }
+
+        $isMod = FaithGameRoomPlayer::query()
+            ->where('room_id', $room->id)
+            ->where('player_key', $myPlayerKey)
+            ->where('invite_status', 'joined')
+            ->where('is_moderator', true)
+            ->exists();
+
+        return [
+            'id' => $room->id,
+            'code' => $room->code,
+            'title' => $room->title,
+            'category' => $room->category,
+            'level' => $room->level ?? 'ALL',
+            'game_mode' => $room->game_mode ?? 'live',
+            'seconds_per_question' => (int) ($room->seconds_per_question ?? 20),
+            'question_count' => (int) ($room->question_count ?? 8),
+            'host_name' => $room->host_name,
+            'status' => $room->status,
+            'players_count' => (int) ($room->players_count ?? 1),
+            'can_edit' => $isHost || $isMod || $isExecutive,
+            'can_delete' => $isHost || $isExecutive,
         ];
     }
 

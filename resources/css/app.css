@@ -255,3 +255,18 @@ html.dark textarea.bg-white {
     color: #F8FAFC !important;
     border-color: rgba(148, 163, 184, 0.25) !important;
 }
+
+html.dark .pyc-mobile-sheet-card {
+    background-color: #0F1E36 !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark .pyc-mobile-cards > button:hover {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+}

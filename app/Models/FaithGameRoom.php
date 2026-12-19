@@ -13,9 +13,16 @@ class FaithGameRoom extends Model
         'code',
         'title',
         'category',
+        'level',
         'host_user_id',
         'host_name',
         'status',
+        'game_mode',
+        'seconds_per_question',
+        'question_count',
+        'current_question_index',
+        'current_turn_player_key',
+        'round_number',
         'questions_json',
         'started_at',
     ];
@@ -23,6 +30,10 @@ class FaithGameRoom extends Model
     protected function casts(): array
     {
         return [
+            'seconds_per_question' => 'integer',
+            'question_count' => 'integer',
+            'current_question_index' => 'integer',
+            'round_number' => 'integer',
             'questions_json' => 'array',
             'started_at' => 'datetime',
         ];

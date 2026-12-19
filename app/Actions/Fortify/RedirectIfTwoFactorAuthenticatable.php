@@ -21,15 +21,11 @@ class RedirectIfTwoFactorAuthenticatable
     {
         $user = $this->baseRedirect->validateCredentials($request);
 
-        if ($user instanceof User && ($user->hasSmsTwoFactor() || $user->hasConfirmedAuthenticatorTwoFactor())) {
+        if ($user instanceof User && ($user->hasPinTwoFactor() || $user->hasConfirmedAuthenticatorTwoFactor())) {
             $request->session()->put([
                 'login.id' => $user->getKey(),
                 'login.remember' => $request->boolean('remember'),
             ]);
-
-            if ($user->hasSmsTwoFactor()) {
-                $this->smsTwoFactorService->sendOtp($user);
-            }
 
             TwoFactorAuthenticationChallenged::dispatch($user);
 

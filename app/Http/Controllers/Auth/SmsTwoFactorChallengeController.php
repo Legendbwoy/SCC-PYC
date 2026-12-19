@@ -10,6 +10,7 @@ use App\Support\Security\SmsTwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 use Laravel\Fortify\Http\Requests\TwoFactorLoginRequest;
@@ -18,18 +19,18 @@ class SmsTwoFactorChallengeController extends Controller
 {
     public function verify(
         TwoFactorLoginRequest $request,
-        SmsTwoFactorService $smsTwoFactorService,
         TwoFactorAuthenticatedSessionController $fortifyController,
     ): mixed {
         $userId = $request->session()->get('login.id');
         /** @var User|null $user */
-        $user = $userId ? User::query()->with('memberAccount.member')->find($userId) : null;
+        $user = $userId ? User::query()->find($userId) : null;
 
-        $code = trim((string) $request->input('code', ''));
+        $code = preg_replace('/\D/', '', (string) $request->input('code', '')) ?? '';
         $recovery = trim((string) $request->input('recovery_code', ''));
 
-        if ($user !== null && $code !== '' && $recovery === '' && $user->hasSmsTwoFactor()) {
-            if ($smsTwoFactorService->verifyOtp($user, $code)) {
+        if ($user !== null && $code !== '' && $recovery === '' && $user->hasPinTwoFactor()) {
+            $expectedLen = (int) $user->two_factor_pin_length;
+            if (strlen($code) === $expectedLen && Hash::check($code, (string) $user->two_factor_pin_hash)) {
                 $remember = (bool) $request->session()->pull('login.remember', false);
                 $request->session()->forget('login.id');
 
@@ -41,7 +42,7 @@ class SmsTwoFactorChallengeController extends Controller
 
             if (! $user->hasConfirmedAuthenticatorTwoFactor()) {
                 throw ValidationException::withMessages([
-                    'code' => ['The SMS verification code you entered is invalid or has expired.'],
+                    'code' => ["The {$expectedLen}-digit Security PIN you entered is invalid."],
                 ]);
             }
         }

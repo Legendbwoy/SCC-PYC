@@ -94,22 +94,22 @@
     <div class="pyc-card p-6 sm:p-7 space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (SMS OTP &amp; Authenticator App)</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (Security PIN &amp; Authenticator App)</h2>
                 <p class="mt-1 text-xs sm:text-sm text-slate-600">
                     @if($user->requiresTwoFactor())
-                        Mandatory for all CYC executive and administrative officers. Use SMS OTP on your registered phone, an Authenticator App, or both.
+                        Mandatory for all CYC executive and administrative officers. Set a 4-digit or 6-digit Security PIN, an Authenticator App, or both.
                     @else
-                        Protect your CYC Member Portal account using SMS OTP on your registered phone number (recommended) or an Authenticator App.
+                        Protect your CYC Member Portal account with a 4-digit or 6-digit Security PIN (recommended) or an Authenticator App.
                     @endif
                 </p>
             </div>
 
-            @if($smsTwoFactorEnabled || $twoFactorConfirmed)
+            @if($pinTwoFactorEnabled || $twoFactorConfirmed)
                 <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                    @if($smsTwoFactorEnabled && $twoFactorConfirmed)
-                        SMS OTP + Authenticator Active
-                    @elseif($smsTwoFactorEnabled)
-                        SMS OTP Active
+                    @if($pinTwoFactorEnabled && $twoFactorConfirmed)
+                        {{ $pinLength }}-Digit PIN + Authenticator Active
+                    @elseif($pinTwoFactorEnabled)
+                        {{ $pinLength }}-Digit Security PIN Active
                     @else
                         Authenticator Active
                     @endif
@@ -125,39 +125,56 @@
             @endif
         </div>
 
-        <!-- Option 1 (Default / Recommended): SMS OTP -->
-        <div class="rounded-2xl border {{ $smsTwoFactorEnabled ? 'border-emerald-200 bg-emerald-50/40' : 'border-sky-200 bg-sky-50/40' }} p-5 space-y-3">
+        <!-- Option 1 (Default / Recommended): 4-Digit or 6-Digit Security PIN -->
+        <div class="rounded-2xl border {{ $pinTwoFactorEnabled ? 'border-emerald-200 bg-emerald-50/40' : 'border-sky-200 bg-sky-50/40' }} p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <div class="flex items-center gap-2">
-                        <h3 class="text-sm font-extrabold text-[#0B2545]">1. SMS One-Time Password (Default)</h3>
+                        <h3 class="text-sm font-extrabold text-[#0B2545]">1. 4-Digit or 6-Digit Security PIN (Default)</h3>
                         <span class="px-2 py-0.5 rounded-full bg-[#0F2D59] text-[#F5C542] text-[10px] font-extrabold uppercase">Recommended</span>
                     </div>
                     <p class="text-xs text-slate-600 mt-0.5">
-                        Receive a 6-digit login verification code via SMS on your registered phone number ({{ $maskedPhone ?? 'No phone maintained yet' }}).
+                        Enter your personal numeric PIN during login &mdash; fast, works offline, and requires no external app.
                     </p>
                 </div>
-                @if($smsTwoFactorEnabled)
-                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Enabled</span>
+                @if($pinTwoFactorEnabled)
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">{{ $pinLength }}-Digit PIN Active</span>
                 @endif
             </div>
 
-            <form method="POST" action="{{ route('profile.security.sms-2fa.enable') }}" class="flex flex-wrap items-end gap-3 pt-1">
+            @if($errors->has('pin') || $errors->has('pin_length'))
+                <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-800">
+                    {{ $errors->first('pin') ?: $errors->first('pin_length') }}
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('profile.security.pin-2fa.enable') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-1">
                 @csrf
-                <label class="flex-1 min-w-[210px] text-xs font-semibold text-slate-700">
-                    Registered / Maintained Phone Number
-                    <input type="text" name="phone" value="{{ old('phone', $resolvedPhone) }}" placeholder="+233241234567" required class="pyc-input mt-1 bg-white font-mono">
+                <label class="text-xs font-semibold text-slate-700">
+                    PIN Length
+                    <select name="pin_length" id="pycPinLengthSelect" onchange="const ml = this.value; document.getElementById('pycPinInput').maxLength = ml; document.getElementById('pycPinConfirmInput').maxLength = ml;" class="pyc-input mt-1 bg-white">
+                        <option value="4" @selected((int) old('pin_length', $pinLength) === 4)>4-Digit PIN</option>
+                        <option value="6" @selected((int) old('pin_length', $pinLength) === 6)>6-Digit PIN</option>
+                    </select>
+                </label>
+                <label class="text-xs font-semibold text-slate-700">
+                    {{ $pinTwoFactorEnabled ? 'New Security PIN' : 'Security PIN' }}
+                    <input id="pycPinInput" type="password" name="pin" inputmode="numeric" pattern="\d{4,6}" maxlength="{{ $pinLength === 4 ? 4 : 6 }}" placeholder="Enter PIN" required autocomplete="new-password" class="pyc-input mt-1 bg-white font-mono tracking-widest">
+                </label>
+                <label class="text-xs font-semibold text-slate-700">
+                    Confirm PIN
+                    <input id="pycPinConfirmInput" type="password" name="pin_confirmation" inputmode="numeric" pattern="\d{4,6}" maxlength="{{ $pinLength === 4 ? 4 : 6 }}" placeholder="Confirm PIN" required autocomplete="new-password" class="pyc-input mt-1 bg-white font-mono tracking-widest">
                 </label>
                 <button type="submit" class="btn-pyc-primary py-2.5 px-4 text-xs">
-                    {{ $smsTwoFactorEnabled ? 'Update Phone & Keep SMS OTP' : 'Enable SMS OTP 2FA' }}
+                    {{ $pinTwoFactorEnabled ? 'Update PIN' : 'Enable Security PIN' }}
                 </button>
             </form>
 
-            @if($smsTwoFactorEnabled)
-                <form method="POST" action="{{ route('profile.security.sms-2fa.disable') }}" class="pt-1">
+            @if($pinTwoFactorEnabled)
+                <form method="POST" action="{{ route('profile.security.pin-2fa.disable') }}" class="pt-1">
                     @csrf
                     <button type="submit" class="text-xs font-bold text-rose-700 hover:underline cursor-pointer">
-                        Disable SMS OTP
+                        Disable Security PIN
                     </button>
                 </form>
             @endif

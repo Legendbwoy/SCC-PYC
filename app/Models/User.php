@@ -39,6 +39,8 @@ class User extends Authenticatable
         'must_change_password',
         'sms_two_factor_enabled',
         'two_factor_method',
+        'two_factor_pin_hash',
+        'two_factor_pin_length',
         'last_login_at',
         'last_login_ip',
     ];
@@ -51,6 +53,7 @@ class User extends Authenticatable
         'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
+        'two_factor_pin_hash',
     ];
 
     /**
@@ -63,6 +66,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_password' => 'boolean',
             'sms_two_factor_enabled' => 'boolean',
+            'two_factor_pin_length' => 'integer',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
@@ -149,9 +153,15 @@ class User extends Authenticatable
         return (bool) ($this->sms_two_factor_enabled ?? false) && $this->resolvedTwoFactorPhone() !== null;
     }
 
+    public function hasPinTwoFactor(): bool
+    {
+        return ! empty($this->two_factor_pin_hash)
+            && in_array((int) ($this->two_factor_pin_length ?? 0), [4, 6], true);
+    }
+
     public function hasConfirmedTwoFactorAuthentication(): bool
     {
-        return $this->hasConfirmedAuthenticatorTwoFactor() || $this->hasSmsTwoFactor();
+        return $this->hasConfirmedAuthenticatorTwoFactor() || $this->hasPinTwoFactor();
     }
 
     public function primaryRoleName(): string

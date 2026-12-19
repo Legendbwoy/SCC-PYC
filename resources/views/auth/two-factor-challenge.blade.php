@@ -1,11 +1,14 @@
+@php
+    $boxCount = (($hasPin ?? false) && (int) ($pinLength ?? 6) === 4 && ! ($hasAuthenticator ?? false)) ? 4 : 6;
+@endphp
 @component('layouts.guest', ['title' => 'Two-Factor Verification'])
     <div class="text-center mb-6">
         <h1 class="text-xl font-extrabold text-[#0B2545]">Two-Factor Authentication</h1>
         <p class="mt-1.5 text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-            @if(($hasSms ?? false) && ($hasAuthenticator ?? false))
-                Enter the 6-digit SMS code sent to <strong>{{ $maskedPhone ?? 'your phone' }}</strong> or from your authenticator app.
-            @elseif($hasSms ?? false)
-                Enter the 6-digit SMS verification code sent to <strong>{{ $maskedPhone ?? 'your registered phone' }}</strong>.
+            @if(($hasPin ?? false) && ($hasAuthenticator ?? false))
+                Enter your {{ $pinLength ?? 6 }}-digit Security PIN or 6-digit code from your authenticator app.
+            @elseif($hasPin ?? false)
+                Enter your {{ $pinLength ?? 6 }}-digit Security PIN to unlock your portal account.
             @else
                 Enter the 6-digit verification code from your authenticator app or an emergency recovery code.
             @endif
@@ -27,17 +30,17 @@
         @csrf
         <input type="hidden" id="pycOtpCode" name="code" value="">
 
-        <!-- 6-Digit Segmented OTP Input -->
+        <!-- Segmented OTP / Security PIN Input -->
         <div>
-            <label class="sr-only" for="pycOtpDigit1">Authenticator 6-Digit Code</label>
-            <div id="pycOtpBoxes" class="grid grid-cols-6 gap-2 sm:gap-2.5 max-w-[340px] mx-auto">
-                @for($i = 1; $i <= 6; $i++)
+            <label class="sr-only" for="pycOtpDigit1">Verification Code / Security PIN</label>
+            <div id="pycOtpBoxes" class="grid {{ $boxCount === 4 ? 'grid-cols-4 max-w-[240px]' : 'grid-cols-6 max-w-[340px]' }} gap-2 sm:gap-2.5 mx-auto">
+                @for($i = 1; $i <= $boxCount; $i++)
                     <input id="pycOtpDigit{{ $i }}"
-                           type="text"
+                           type="password"
                            inputmode="numeric"
                            maxlength="1"
                            autocomplete="{{ $i === 1 ? 'one-time-code' : 'off' }}"
-                           placeholder="{{ $i }}"
+                           placeholder="•"
                            aria-label="Digit {{ $i }}"
                            data-otp-index="{{ $i - 1 }}"
                            class="pyc-otp-digit h-12 sm:h-13 w-full rounded-xl border border-slate-200 bg-white text-center font-mono text-lg font-extrabold text-[#0F2D59] placeholder:text-slate-300 shadow-2xs focus:border-[#1E549F] focus:ring-2 focus:ring-[#1E549F]/25 focus:outline-none transition"
@@ -77,15 +80,6 @@
             </svg>
         </button>
     </form>
-
-    @if($hasSms ?? false)
-        <form method="POST" action="{{ route('two-factor.sms.resend') }}" class="mt-3 text-center">
-            @csrf
-            <button type="submit" class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
-                Didn&apos;t receive the SMS? Resend 6-digit code
-            </button>
-        </form>
-    @endif
 
     <script>
         (function () {

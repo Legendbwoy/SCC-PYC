@@ -16,66 +16,65 @@ use Illuminate\Http\UploadedFile;
 
 class SecurityProfileController extends Controller
 {
-    public function show(Request $request, SmsTwoFactorService $smsTwoFactorService): View
+    public function show(Request $request): View
     {
         /** @var User $user */
         $user = $request->user();
-        $user->loadMissing('memberAccount.member');
-        $resolvedPhone = $user->resolvedTwoFactorPhone();
 
         return view('portal.security-profile', [
             'user' => $user,
             'twoFactorEnabled' => ! empty($user->two_factor_secret),
             'twoFactorConfirmed' => $user->hasConfirmedAuthenticatorTwoFactor(),
-            'smsTwoFactorEnabled' => $user->hasSmsTwoFactor(),
-            'resolvedPhone' => $resolvedPhone,
-            'maskedPhone' => $smsTwoFactorService->maskPhone($resolvedPhone),
+            'pinTwoFactorEnabled' => $user->hasPinTwoFactor(),
+            'pinLength' => (int) ($user->two_factor_pin_length ?? 6),
             'apiTokens' => $user->apiTokens()->whereNull('revoked_at')->where('expires_at', '>', now())->latest('id')->get(),
         ]);
     }
 
-    public function enableSmsTwoFactor(Request $request, RecipientResolver $recipientResolver): RedirectResponse
+    public function enablePinTwoFactor(Request $request): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $user->loadMissing('memberAccount.member');
 
-        $inputPhone = trim((string) $request->input('phone', ''));
-        $targetPhone = $inputPhone !== '' ? $inputPhone : $user->resolvedTwoFactorPhone();
+        $validated = $request->validate([
+            'pin_length' => ['required', 'integer', 'in:4,6'],
+            'pin' => ['required', 'string', 'regex:/^\d{4,6}$/', 'confirmed'],
+        ]);
 
-        if ($targetPhone === null || $targetPhone === '') {
-            return back()->withErrors(['sms_2fa' => 'Please enter or maintain a valid phone number on your profile before enabling SMS OTP 2FA.']);
-        }
+        $len = (int) $validated['pin_length'];
+        $pin = (string) $validated['pin'];
 
-        $normalized = $recipientResolver->normalizePhone($targetPhone);
-        if ($normalized === null) {
-            return back()->withErrors(['sms_2fa' => 'Please provide a valid Ghana or international phone number for SMS OTP.']);
+        if (strlen($pin) !== $len) {
+            return back()
+                ->withErrors(['pin' => "Your Security PIN must be exactly {$len} digits."])
+                ->withInput();
         }
 
         $user->update([
-            'phone' => $normalized,
-            'sms_two_factor_enabled' => true,
-            'two_factor_method' => $user->hasConfirmedAuthenticatorTwoFactor() ? 'both' : 'sms',
+            'two_factor_pin_hash' => \Illuminate\Support\Facades\Hash::make($pin),
+            'two_factor_pin_length' => $len,
+            'two_factor_method' => $user->hasConfirmedAuthenticatorTwoFactor() ? 'both' : 'pin',
         ]);
 
-        return back()->with('status', 'SMS OTP Two-Factor Authentication is now active on your registered phone number.');
+        return back()->with('status', "{$len}-digit Security PIN Two-Factor Authentication is now active on your account.");
     }
 
-    public function disableSmsTwoFactor(Request $request): RedirectResponse
+    public function disablePinTwoFactor(Request $request): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         if ($user->requiresTwoFactor() && ! $user->hasConfirmedAuthenticatorTwoFactor()) {
-            return back()->withErrors(['sms_2fa' => 'Executive accounts must keep at least one active 2FA method (SMS OTP or Authenticator App).']);
+            return back()->withErrors(['pin' => 'Executive accounts must keep at least one active 2FA method (Security PIN or Authenticator App).']);
         }
 
         $user->update([
-            'sms_two_factor_enabled' => false,
-            'two_factor_method' => $user->hasConfirmedAuthenticatorTwoFactor() ? 'authenticator' : 'sms',
+            'two_factor_pin_hash' => null,
+            'two_factor_pin_length' => null,
+            'two_factor_method' => $user->hasConfirmedAuthenticatorTwoFactor() ? 'authenticator' : 'pin',
         ]);
 
-        return back()->with('status', 'SMS OTP Two-Factor Authentication has been disabled.');
+        return back()->with('status', 'Security PIN Two-Factor Authentication has been disabled.');
     }
 
     public function updateAvatar(Request $request, MediaManagementService $mediaService): RedirectResponse

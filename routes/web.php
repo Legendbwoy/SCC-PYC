@@ -223,6 +223,10 @@ Route::post('/invitations/{token}', [MemberInvitationController::class, 'store']
 Route::middleware(['auth', 'pyc.active'])->group(function (): void {
     Route::get('/profile/security', [SecurityProfileController::class, 'show'])
         ->name('profile.security');
+    Route::post('/profile/security/pin-2fa/enable', [SecurityProfileController::class, 'enablePinTwoFactor'])
+        ->name('profile.security.pin-2fa.enable');
+    Route::post('/profile/security/pin-2fa/disable', [SecurityProfileController::class, 'disablePinTwoFactor'])
+        ->name('profile.security.pin-2fa.disable');
     Route::post('/profile/security/sms-2fa/enable', [SecurityProfileController::class, 'enableSmsTwoFactor'])
         ->name('profile.security.sms-2fa.enable');
     Route::post('/profile/security/sms-2fa/disable', [SecurityProfileController::class, 'disableSmsTwoFactor'])

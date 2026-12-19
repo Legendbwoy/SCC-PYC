@@ -39,13 +39,12 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::twoFactorChallengeView(static function (Request $request) {
             $userId = $request->session()->get('login.id');
             /** @var User|null $challengedUser */
-            $challengedUser = $userId ? User::query()->with('memberAccount.member')->find($userId) : null;
-            $smsService = app(SmsTwoFactorService::class);
+            $challengedUser = $userId ? User::query()->find($userId) : null;
 
             return view('auth.two-factor-challenge', [
-                'hasSms' => $challengedUser?->hasSmsTwoFactor() ?? false,
+                'hasPin' => $challengedUser?->hasPinTwoFactor() ?? false,
+                'pinLength' => (int) ($challengedUser?->two_factor_pin_length ?? 6),
                 'hasAuthenticator' => $challengedUser?->hasConfirmedAuthenticatorTwoFactor() ?? false,
-                'maskedPhone' => $smsService->maskPhone($challengedUser?->resolvedTwoFactorPhone()),
             ]);
         });
         Fortify::requestPasswordResetLinkView(static fn () => view('auth.forgot-password'));

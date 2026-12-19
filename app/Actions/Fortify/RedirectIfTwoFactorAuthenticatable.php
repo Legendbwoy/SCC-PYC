@@ -5,33 +5,23 @@ declare(strict_types=1);
 namespace App\Actions\Fortify;
 
 use App\Models\User;
-use App\Support\Security\SmsTwoFactorService;
-use Illuminate\Http\Request;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable as BaseRedirect;
-use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 
-class RedirectIfTwoFactorAuthenticatable
+class RedirectIfTwoFactorAuthenticatable extends BaseRedirect
 {
-    public function __construct(
-        private readonly BaseRedirect $baseRedirect,
-        private readonly SmsTwoFactorService $smsTwoFactorService,
-    ) {}
-
-    public function handle(Request $request, callable $next): mixed
+    /**
+     * Handle the incoming request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  callable  $next
+     * @return mixed
+     */
+    public function handle($request, $next)
     {
-        $user = $this->baseRedirect->validateCredentials($request);
+        $user = $this->validateCredentials($request);
 
         if ($user instanceof User && ($user->hasPinTwoFactor() || $user->hasConfirmedAuthenticatorTwoFactor())) {
-            $request->session()->put([
-                'login.id' => $user->getKey(),
-                'login.remember' => $request->boolean('remember'),
-            ]);
-
-            TwoFactorAuthenticationChallenged::dispatch($user);
-
-            return $request->wantsJson()
-                ? response()->json(['two_factor' => true])
-                : redirect()->route('two-factor.login');
+            return $this->twoFactorChallengeResponse($request, $user);
         }
 
         return $next($request);

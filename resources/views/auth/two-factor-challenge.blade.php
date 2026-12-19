@@ -36,7 +36,8 @@
             <div id="pycOtpBoxes" class="grid {{ $boxCount === 4 ? 'grid-cols-4 max-w-[240px]' : 'grid-cols-6 max-w-[340px]' }} gap-2 sm:gap-2.5 mx-auto">
                 @for($i = 1; $i <= $boxCount; $i++)
                     <input id="pycOtpDigit{{ $i }}"
-                           type="password"
+                           type="{{ ($hasPin ?? false) && ! ($hasAuthenticator ?? false) ? 'password' : 'text' }}"
+                           data-no-toggle
                            inputmode="numeric"
                            maxlength="1"
                            autocomplete="{{ $i === 1 ? 'one-time-code' : 'off' }}"

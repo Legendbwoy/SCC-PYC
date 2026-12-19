@@ -5,7 +5,7 @@
 
         function enhancePasswordInputs(root) {
             (root || document).querySelectorAll('input[type="password"]').forEach(function (input) {
-                if (input.dataset.pycPwEnhanced === '1' || input.hasAttribute('data-no-toggle')) return;
+                if (input.dataset.pycPwEnhanced === '1' || input.hasAttribute('data-no-toggle') || input.classList.contains('pyc-otp-digit')) return;
                 input.dataset.pycPwEnhanced = '1';
 
                 const wrapper = document.createElement('div');

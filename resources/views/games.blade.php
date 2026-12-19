@@ -2408,7 +2408,6 @@
                     document.getElementById('pycMpFinalRankText').textContent = `You scored ${mpScore} pts (${acc}%)`;
                     playSfx('fanfare');
                     if (window.pycLaunchConfetti) window.pycLaunchConfetti('pycGameConfetti', 3500);
-                    submitGameScore('trivia', mpScore, mpRoomQuestions.length * 15, acc);
                     mpPost(`/games/rooms/${mpRoomId}/progress`, {
                         score: mpScore, current_question: mpRoomQuestions.length, correct_count: mpCorrect, is_finished: true, guest_name: mpGuestName()
                     }).then(applyMpRoomState).catch(() => {});

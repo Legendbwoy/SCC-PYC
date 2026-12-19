@@ -2,11 +2,28 @@
     <div class="text-center mb-6">
         <h1 class="text-xl font-extrabold text-[#0B2545]">Two-Factor Authentication</h1>
         <p class="mt-1.5 text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-            Enter the 6-digit verification code from your authenticator app or an emergency recovery code.
+            @if(($hasSms ?? false) && ($hasAuthenticator ?? false))
+                Enter the 6-digit SMS code sent to <strong>{{ $maskedPhone ?? 'your phone' }}</strong> or from your authenticator app.
+            @elseif($hasSms ?? false)
+                Enter the 6-digit SMS verification code sent to <strong>{{ $maskedPhone ?? 'your registered phone' }}</strong>.
+            @else
+                Enter the 6-digit verification code from your authenticator app or an emergency recovery code.
+            @endif
         </p>
     </div>
 
-    <form id="pycTwoFactorForm" method="POST" action="{{ url('/two-factor-challenge') }}" class="space-y-5">
+    @if(session('status'))
+        <div class="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 text-center">
+            {{ session('status') }}
+        </div>
+    @endif
+    @if(session('warning'))
+        <div class="mb-4 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-semibold text-amber-900 text-center">
+            {{ session('warning') }}
+        </div>
+    @endif
+
+    <form id="pycTwoFactorForm" method="POST" action="{{ route('two-factor.sms.verify') }}" class="space-y-5">
         @csrf
         <input type="hidden" id="pycOtpCode" name="code" value="">
 
@@ -60,6 +77,15 @@
             </svg>
         </button>
     </form>
+
+    @if($hasSms ?? false)
+        <form method="POST" action="{{ route('two-factor.sms.resend') }}" class="mt-3 text-center">
+            @csrf
+            <button type="submit" class="text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
+                Didn&apos;t receive the SMS? Resend 6-digit code
+            </button>
+        </form>
+    @endif
 
     <script>
         (function () {

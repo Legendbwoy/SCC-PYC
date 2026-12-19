@@ -38,8 +38,11 @@
     }
 
     .pyc-digital-card {
-        background: linear-gradient(125deg, #092144 0%, #163C6E 42%, #7D6B32 76%, #B89335 100%);
-        @apply relative overflow-hidden rounded-2xl text-white shadow-[0_14px_32px_-10px_rgba(8,31,63,0.45)] ring-1 ring-white/15;
+        background-color: #FAF6EC;
+        background-image: url('/images/member-card-bg.jpg');
+        background-size: cover;
+        background-position: center;
+        @apply relative overflow-hidden rounded-2xl text-[#0B2545] shadow-[0_14px_32px_-10px_rgba(8,31,63,0.18)] ring-1 ring-amber-300/60;
     }
 
     .pyc-kpi-blue {

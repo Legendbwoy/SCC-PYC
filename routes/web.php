@@ -207,6 +207,13 @@ Route::get('/prayers', static function () {
 Route::get('/api/rosary/voices', [PublicRosaryAudioController::class, 'voices'])->name('rosary.voices');
 Route::post('/api/rosary/speak', [PublicRosaryAudioController::class, 'speak'])->name('rosary.speak');
 
+Route::post('/two-factor-challenge/sms', [\App\Http\Controllers\Auth\SmsTwoFactorChallengeController::class, 'verify'])
+    ->middleware(['guest', 'throttle:two-factor'])
+    ->name('two-factor.sms.verify');
+Route::post('/two-factor-challenge/resend-sms', [\App\Http\Controllers\Auth\SmsTwoFactorChallengeController::class, 'resend'])
+    ->middleware(['guest', 'throttle:3,1'])
+    ->name('two-factor.sms.resend');
+
 Route::get('/invitations/{token}', [MemberInvitationController::class, 'show'])
     ->name('invitations.show');
 Route::post('/invitations/{token}', [MemberInvitationController::class, 'store'])
@@ -216,6 +223,10 @@ Route::post('/invitations/{token}', [MemberInvitationController::class, 'store']
 Route::middleware(['auth', 'pyc.active'])->group(function (): void {
     Route::get('/profile/security', [SecurityProfileController::class, 'show'])
         ->name('profile.security');
+    Route::post('/profile/security/sms-2fa/enable', [SecurityProfileController::class, 'enableSmsTwoFactor'])
+        ->name('profile.security.sms-2fa.enable');
+    Route::post('/profile/security/sms-2fa/disable', [SecurityProfileController::class, 'disableSmsTwoFactor'])
+        ->name('profile.security.sms-2fa.disable');
     Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])
         ->middleware(['throttle:login', 'pyc.2fa'])
         ->name('profile.api-tokens.store');

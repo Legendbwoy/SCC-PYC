@@ -71,13 +71,10 @@
         <div class="lg:col-span-6 space-y-2.5">
             <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Digital Membership Card</h2>
             <div class="pyc-digital-card p-6 sm:p-7">
-                <div class="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#F5C542]/15 blur-2xl"></div>
-                <div class="pointer-events-none absolute -left-10 -bottom-14 h-44 w-44 rounded-full bg-sky-400/10 blur-2xl"></div>
-
                 <div class="relative flex flex-col sm:flex-row items-center sm:items-stretch gap-6">
                     <!-- Portrait + Status Pill -->
                     <div class="flex flex-col items-center justify-between gap-3 shrink-0">
-                        <div class="h-28 w-28 rounded-full p-1 bg-gradient-to-br from-[#F5C542] to-amber-200/70 shadow-lg">
+                        <div class="h-28 w-28 rounded-full p-1 bg-gradient-to-br from-[#F5C542] to-amber-500/80 shadow-lg">
                             @if($member?->photoUrl() || $user->avatarUrl())
                                 <img src="{{ $member?->photoUrl() ?? $user->avatarUrl() }}" alt="{{ $user->name }}" class="h-full w-full rounded-full object-cover">
                             @else
@@ -86,58 +83,38 @@
                                 </div>
                             @endif
                         </div>
-                        <span class="px-3.5 py-1 rounded-full bg-[#081F3F]/80 border border-[#F5C542]/60 text-[11px] font-bold text-[#F5C542] capitalize">
+                        <span class="px-3.5 py-1 rounded-full bg-[#081F3F] border border-[#F5C542]/70 text-[11px] font-bold text-[#F5C542] capitalize shadow-xs">
                             {{ $member?->status ?? 'Active' }} Member
                         </span>
                     </div>
 
                     <!-- Card Details -->
-                    <div class="flex-1 min-w-0 space-y-4 text-center sm:text-left">
+                    <div class="flex-1 min-w-0 space-y-3 text-center sm:text-left">
                         <div class="flex items-center justify-center sm:justify-start gap-2.5">
-                            <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                            <x-pyc-logo variant="light" subtitle="Church Youth Council" size="sm" />
                         </div>
 
                         <div>
-                            <p class="text-[11px] uppercase tracking-wider text-sky-200/80 font-semibold">Official Council Member Number</p>
-                            <p class="text-xl sm:text-2xl font-mono font-extrabold tracking-tight text-white mt-0.5">
+                            <p class="text-[11px] uppercase tracking-wider text-[#1E549F] font-extrabold">Official Member ID</p>
+                            <p class="text-xl sm:text-2xl font-mono font-extrabold tracking-tight text-[#0B2545] mt-0.5">
                                 {{ $member?->member_number ?? 'Portal Member' }}
+                            </p>
+                            <p class="text-xs font-bold text-slate-700 mt-1 truncate">
+                                {{ $member?->fullName() ?? $user->name }}
+                                <span class="text-slate-500 font-semibold">&bull; Joined {{ $member?->joined_at?->format('M Y') ?? ($member?->created_at?->format('M Y') ?? 'Active') }}</span>
                             </p>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 text-xs">
-                            @php
-                                $showCycLegacyId = $member?->legacy_youth_id && ! str_contains(strtoupper((string) $member->legacy_youth_id), 'PYC');
-                            @endphp
-                            @if($showCycLegacyId)
-                                <div>
-                                    <p class="text-sky-200/75 text-[11px]">CYC Youth ID</p>
-                                    <p class="font-mono font-bold text-white">{{ $member->legacy_youth_id }}</p>
-                                </div>
-                            @else
-                                <div>
-                                    <p class="text-sky-200/75 text-[11px]">Council ID</p>
-                                    <p class="font-mono font-bold text-white">{{ $member?->member_number ?? 'SCC-CYC' }}</p>
-                                </div>
-                            @endif
-                            <div>
-                                <p class="text-sky-200/75 text-[11px]">Joined Date</p>
-                                <p class="font-bold text-white">{{ $member?->joined_at?->format('M Y') ?? ($member?->created_at?->format('M Y') ?? 'Active') }}</p>
-                            </div>
-                        </div>
-
-                        <div>
-                            <p class="text-[11px] text-sky-200/75 mb-1.5">Church Ministries</p>
-                            <div class="flex flex-wrap justify-center sm:justify-start gap-1.5">
-                                @forelse($memberGroups->take(3) as $grp)
-                                    <span class="px-2.5 py-0.5 rounded-full bg-[#081F3F]/75 border border-white/15 text-[11px] font-semibold text-white">
-                                        {{ $grp->name }}
-                                    </span>
-                                @empty
-                                    <span class="px-2.5 py-0.5 rounded-full bg-[#081F3F]/75 border border-white/15 text-[11px] font-semibold text-sky-100">
-                                        General Youth Member
-                                    </span>
-                                @endforelse
-                            </div>
+                        <div class="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-0.5">
+                            @forelse($memberGroups->take(2) as $grp)
+                                <span class="px-2.5 py-0.5 rounded-full bg-[#0B2545]/90 border border-[#F5C542]/40 text-[11px] font-semibold text-white">
+                                    {{ $grp->name }}
+                                </span>
+                            @empty
+                                <span class="px-2.5 py-0.5 rounded-full bg-[#0B2545]/90 border border-[#F5C542]/40 text-[11px] font-semibold text-white">
+                                    General Youth Member
+                                </span>
+                            @endforelse
                         </div>
                     </div>
                 </div>

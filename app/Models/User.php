@@ -37,6 +37,8 @@ class User extends Authenticatable
         'password',
         'status',
         'must_change_password',
+        'sms_two_factor_enabled',
+        'two_factor_method',
         'last_login_at',
         'last_login_ip',
     ];
@@ -60,6 +62,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'sms_two_factor_enabled' => 'boolean',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
@@ -124,9 +127,31 @@ class User extends Authenticatable
         return $this->hasAnyRole($requiredRoles);
     }
 
-    public function hasConfirmedTwoFactorAuthentication(): bool
+    public function hasConfirmedAuthenticatorTwoFactor(): bool
     {
         return ! empty($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    public function resolvedTwoFactorPhone(): ?string
+    {
+        $phone = trim((string) ($this->phone ?? ''));
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        $memberPhone = trim((string) ($this->memberAccount?->member?->phone ?? ''));
+
+        return $memberPhone !== '' ? $memberPhone : null;
+    }
+
+    public function hasSmsTwoFactor(): bool
+    {
+        return (bool) ($this->sms_two_factor_enabled ?? false) && $this->resolvedTwoFactorPhone() !== null;
+    }
+
+    public function hasConfirmedTwoFactorAuthentication(): bool
+    {
+        return $this->hasConfirmedAuthenticatorTwoFactor() || $this->hasSmsTwoFactor();
     }
 
     public function primaryRoleName(): string

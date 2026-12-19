@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Actions\Fortify\RedirectIfTwoFactorAuthenticatable;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Notifications\Services\RecipientResolver;
+use App\Support\Security\SmsTwoFactorService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -17,7 +19,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -35,7 +36,18 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
         Fortify::loginView(static fn () => view('auth.login'));
-        Fortify::twoFactorChallengeView(static fn () => view('auth.two-factor-challenge'));
+        Fortify::twoFactorChallengeView(static function (Request $request) {
+            $userId = $request->session()->get('login.id');
+            /** @var User|null $challengedUser */
+            $challengedUser = $userId ? User::query()->with('memberAccount.member')->find($userId) : null;
+            $smsService = app(SmsTwoFactorService::class);
+
+            return view('auth.two-factor-challenge', [
+                'hasSms' => $challengedUser?->hasSmsTwoFactor() ?? false,
+                'hasAuthenticator' => $challengedUser?->hasConfirmedAuthenticatorTwoFactor() ?? false,
+                'maskedPhone' => $smsService->maskPhone($challengedUser?->resolvedTwoFactorPhone()),
+            ]);
+        });
         Fortify::requestPasswordResetLinkView(static fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(static fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::confirmPasswordView(static fn () => view('auth.confirm-password'));

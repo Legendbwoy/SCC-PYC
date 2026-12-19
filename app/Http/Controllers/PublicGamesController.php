@@ -274,13 +274,13 @@ class PublicGamesController extends Controller
 
         $members = FaithGameScore::query()
             ->select([
-                'player_name',
-                'society_name',
+                DB::raw('MAX(player_name) as player_name'),
+                DB::raw('MAX(society_name) as society_name'),
                 DB::raw('SUM(score) as total_points'),
                 DB::raw('COUNT(*) as games_played'),
                 DB::raw('ROUND(AVG(accuracy)) as avg_accuracy'),
             ])
-            ->groupBy('player_name', 'society_name')
+            ->groupBy(DB::raw("COALESCE(CONCAT('u_', user_id), LOWER(TRIM(player_name)))"))
             ->orderByDesc('total_points')
             ->limit(10)
             ->get()

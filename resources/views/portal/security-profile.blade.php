@@ -91,22 +91,28 @@
     @endif
 
     <!-- Two-Factor Authentication Card -->
-    <div class="pyc-card p-6 sm:p-7 space-y-5">
+    <div class="pyc-card p-6 sm:p-7 space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (Login OTP / Authenticator App)</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">Two-Factor Authentication (SMS OTP &amp; Authenticator App)</h2>
                 <p class="mt-1 text-xs sm:text-sm text-slate-600">
                     @if($user->requiresTwoFactor())
-                        Mandatory for all CYC executive and administrative officers (Google Authenticator, Microsoft Authenticator, Authy, or 1Password).
+                        Mandatory for all CYC executive and administrative officers. Use SMS OTP on your registered phone, an Authenticator App, or both.
                     @else
-                        Add an extra layer of protection to your CYC Member Portal account using an authenticator app.
+                        Protect your CYC Member Portal account using SMS OTP on your registered phone number (recommended) or an Authenticator App.
                     @endif
                 </p>
             </div>
 
-            @if($twoFactorConfirmed)
+            @if($smsTwoFactorEnabled || $twoFactorConfirmed)
                 <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                    Confirmed &amp; Active
+                    @if($smsTwoFactorEnabled && $twoFactorConfirmed)
+                        SMS OTP + Authenticator Active
+                    @elseif($smsTwoFactorEnabled)
+                        SMS OTP Active
+                    @else
+                        Authenticator Active
+                    @endif
                 </span>
             @elseif($twoFactorEnabled)
                 <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
@@ -119,11 +125,61 @@
             @endif
         </div>
 
+        <!-- Option 1 (Default / Recommended): SMS OTP -->
+        <div class="rounded-2xl border {{ $smsTwoFactorEnabled ? 'border-emerald-200 bg-emerald-50/40' : 'border-sky-200 bg-sky-50/40' }} p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-extrabold text-[#0B2545]">1. SMS One-Time Password (Default)</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-[#0F2D59] text-[#F5C542] text-[10px] font-extrabold uppercase">Recommended</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Receive a 6-digit login verification code via SMS on your registered phone number ({{ $maskedPhone ?? 'No phone maintained yet' }}).
+                    </p>
+                </div>
+                @if($smsTwoFactorEnabled)
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Enabled</span>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('profile.security.sms-2fa.enable') }}" class="flex flex-wrap items-end gap-3 pt-1">
+                @csrf
+                <label class="flex-1 min-w-[210px] text-xs font-semibold text-slate-700">
+                    Registered / Maintained Phone Number
+                    <input type="text" name="phone" value="{{ old('phone', $resolvedPhone) }}" placeholder="+233241234567" required class="pyc-input mt-1 bg-white font-mono">
+                </label>
+                <button type="submit" class="btn-pyc-primary py-2.5 px-4 text-xs">
+                    {{ $smsTwoFactorEnabled ? 'Update Phone & Keep SMS OTP' : 'Enable SMS OTP 2FA' }}
+                </button>
+            </form>
+
+            @if($smsTwoFactorEnabled)
+                <form method="POST" action="{{ route('profile.security.sms-2fa.disable') }}" class="pt-1">
+                    @csrf
+                    <button type="submit" class="text-xs font-bold text-rose-700 hover:underline cursor-pointer">
+                        Disable SMS OTP
+                    </button>
+                </form>
+            @endif
+        </div>
+
+        <!-- Option 2: Authenticator App (TOTP) -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-extrabold text-[#0B2545]">2. Authenticator App (Optional / Backup)</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Google Authenticator, Microsoft Authenticator, Authy, or 1Password.</p>
+                </div>
+                @if($twoFactorConfirmed)
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Enabled</span>
+                @endif
+            </div>
+
         @if(! $twoFactorEnabled)
             <form method="POST" action="{{ url('/user/two-factor-authentication') }}">
                 @csrf
-                <button type="submit" class="btn-pyc-primary">
-                    Enable Two-Factor Authentication
+                <button type="submit" class="btn-pyc-outline py-2 px-4 text-xs">
+                    Set Up Authenticator App
                 </button>
             </form>
         @else
@@ -193,10 +249,11 @@
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">
-                    Disable Two-Factor Authentication
+                    Disable Authenticator App
                 </button>
             </form>
         @endif
+        </div>
     </div>
 
     <!-- Profile Avatar Photo Card -->

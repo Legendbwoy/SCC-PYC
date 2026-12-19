@@ -411,7 +411,7 @@ function initPycAutoFilterForms() {
         if (!(form instanceof HTMLFormElement)) return;
         const method = (form.getAttribute('method') || 'GET').toUpperCase();
         if (method !== 'GET') return;
-        if (form.hasAttribute('data-no-auto-filter')) return;
+        if (form.hasAttribute('data-no-auto-filter') || form.hasAttribute('onsubmit')) return;
         if ((form.getAttribute('target') || '') === '_blank') return;
 
         const actionStr = form.getAttribute('action') || '';

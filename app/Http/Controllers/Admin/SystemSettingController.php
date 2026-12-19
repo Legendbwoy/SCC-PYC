@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
+use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Liturgical\CatholicPrayersCatalog;
 use App\Support\Liturgical\ScriptureTextService;
 use App\Support\Shared\Models\SystemSetting;
@@ -35,7 +36,7 @@ class SystemSettingController extends Controller
         );
 
         $parishRecordings = $this->parishRecordings();
-        $hasRosaryOpenAiKey = ! empty($this->settingService->get('rosary.openai_api_key'))
+        $hasRosaryOpenAiKey = GatewayCredential::hasSecret('rosary.openai_api_key')
             || ! empty(config('services.openai.key'))
             || ! empty(env('OPENAI_API_KEY'));
 
@@ -197,23 +198,9 @@ class SystemSettingController extends Controller
         $this->settingService->applyRuntimeConfig();
 
         if (! empty($validated['clear_rosary_openai_api_key'])) {
-            $this->settingService->set(
-                key: 'rosary.openai_api_key',
-                value: '',
-                group: 'rosary',
-                type: 'string',
-                isPublic: false,
-                actor: $actor,
-            );
+            GatewayCredential::setSecret('rosary.openai_api_key', '', $actor);
         } elseif (! empty($validated['rosary_openai_api_key'])) {
-            $this->settingService->set(
-                key: 'rosary.openai_api_key',
-                value: trim((string) $validated['rosary_openai_api_key']),
-                group: 'rosary',
-                type: 'string',
-                isPublic: false,
-                actor: $actor,
-            );
+            GatewayCredential::setSecret('rosary.openai_api_key', trim((string) $validated['rosary_openai_api_key']), $actor);
         }
 
         return redirect()

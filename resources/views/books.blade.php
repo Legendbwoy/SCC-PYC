@@ -675,7 +675,7 @@
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                     },
-                    body: JSON.stringify({ text: text.slice(0, 5800), voice: 'neural:ryan', lang: 'en', speed: pycGetBibleSpeed() }),
+                    body: JSON.stringify({ text: text.slice(0, 5800), voice: @json($bibleReaderVoice ?? 'neural:ryan'), lang: 'en', speed: pycGetBibleSpeed() }),
                 }).then(r => (r.ok ? r.json() : null)).catch(() => null);
             }
 

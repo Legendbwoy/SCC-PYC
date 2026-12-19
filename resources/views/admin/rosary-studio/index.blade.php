@@ -579,6 +579,24 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Bible Reader Voice</label>
+                        <select name="default_bible_voice" class="pyc-input py-2 text-xs bg-white">
+                            @foreach([
+                                'neural:ryan' => 'Natural Voice — Fr. Ryan (Male)',
+                                'neural:sonia' => 'Natural Voice — Sr. Sonia (Female)',
+                                'neural:guy' => 'Natural Voice — Brother Guy (Calm Male)',
+                                'neural:aria' => 'Natural Voice — Aria (Warm Female)',
+                                'studio:onyx' => 'Studio HD — Fr. Thomas / Onyx (Male)',
+                                'studio:nova' => 'Studio HD — Sr. Clara / Nova (Female)',
+                                'studio:echo' => 'Studio HD — Daniel / Echo (Male)',
+                                'studio:shimmer' => 'Studio HD — Mary / Shimmer (Female)',
+                                'studio:fable' => 'Studio HD — Cantor / Fable (Expressive)',
+                            ] as $vKey => $vLabel)
+                                <option value="{{ $vKey }}" @selected(($defaultBibleVoice ?? 'neural:ryan') === $vKey)>{{ $vLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Synthesis API Key</label>
                         <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
                                placeholder="{{ $hasRosaryOpenAiKey ? '•••••••••••••••• (leave blank to keep)' : 'sk-...' }}"

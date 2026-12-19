@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\JsonResponse;
@@ -291,7 +292,7 @@ class PublicRosaryAudioController extends Controller
 
     private function resolveOpenAiKey(): string
     {
-        $dbKey = trim((string) ($this->settingService->get('rosary.openai_api_key') ?? ''));
+        $dbKey = trim((string) GatewayCredential::getSecret('rosary.openai_api_key'));
         if ($dbKey !== '') {
             return $dbKey;
         }

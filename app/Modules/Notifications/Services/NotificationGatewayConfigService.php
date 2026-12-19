@@ -693,7 +693,7 @@ class NotificationGatewayConfigService
      */
     private function checkVoiceSynthesisHealth(): array
     {
-        $key = trim((string) ($this->settingService->get('rosary.openai_api_key')
+        $key = trim((string) (GatewayCredential::getSecret('rosary.openai_api_key')
             ?: config('services.openai.key', '')
             ?: env('OPENAI_API_KEY', '')));
 

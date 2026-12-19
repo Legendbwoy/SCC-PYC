@@ -16,7 +16,7 @@
 
 <!-- Faith Guide Drawer -->
 <div id="pycFaithGuideDrawer"
-     class="hidden flex-col fixed bottom-20 right-4 lg:bottom-20 lg:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[78vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+     class="hidden flex-col fixed bottom-16 right-3 sm:bottom-20 sm:right-6 z-50 w-[calc(100vw-1.5rem)] sm:w-[420px] max-h-[82vh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
     <!-- Header -->
     <div id="pycFaithGuideHeader" class="bg-[#0B2545] text-white px-5 py-3.5 border-b-2 border-[#F5C542] flex items-center justify-between gap-2 shrink-0 cursor-move select-none touch-none">
         <div>
@@ -62,7 +62,7 @@
         </div>
 
         <!-- Input -->
-        <form onsubmit="window.pycSubmitFaithGuide(event)" class="p-3 border-t border-slate-100 bg-white flex items-center gap-2 shrink-0">
+        <form method="POST" data-no-auto-filter data-no-loading onsubmit="window.pycSubmitFaithGuide(event)" class="p-3 border-t border-slate-100 bg-white flex items-center gap-2 shrink-0">
             <input type="text" id="pycFgInput" maxlength="400" placeholder="Ask a faith or apologetics question..."
                    class="pyc-input py-2 text-xs flex-1 bg-slate-50">
             <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs shrink-0">Ask</button>
@@ -78,7 +78,7 @@
         @if($canAddFaq)
             <details class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
                 <summary class="cursor-pointer font-extrabold text-[#1E549F] hover:underline">+ Add Parish / Youth Faith FAQ</summary>
-                <form onsubmit="window.pycStoreFgFaq(event)" class="space-y-2 pt-2">
+                <form method="POST" data-no-auto-filter data-no-loading onsubmit="window.pycStoreFgFaq(event)" class="space-y-2 pt-2">
                     <select id="pycFgNewCat" class="pyc-input py-1.5 text-xs bg-white">
                         <option value="Catholic Apologetics">Catholic Apologetics</option>
                         <option value="Faith Revival">Faith Revival</option>
@@ -250,7 +250,10 @@
         };
 
         window.pycSubmitFaithGuide = function (e) {
-            e.preventDefault();
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
             const input = document.getElementById('pycFgInput');
             const q = input?.value?.trim();
             if (!q) return;

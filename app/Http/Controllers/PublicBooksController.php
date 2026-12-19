@@ -56,6 +56,7 @@ class PublicBooksController extends Controller
             'initialChapterData' => $initialChapterData,
             'uploadedBooks' => $this->uploadedBooks(),
             'officialSources' => CatholicBooksCatalog::officialSources(),
+            'bibleReaderVoice' => (string) ($this->settingService->get('rosary.default_bible_voice') ?: 'neural:ryan'),
         ]);
     }
 

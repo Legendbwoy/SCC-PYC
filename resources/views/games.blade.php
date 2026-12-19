@@ -514,7 +514,7 @@
                                         </button>
                                     @endforeach
                                 </div>
-                                <form onsubmit="pycMpSendChat(event)" class="flex items-center gap-2 pt-1">
+                                <form method="POST" data-no-auto-filter data-no-loading onsubmit="pycMpSendChat(event)" class="flex items-center gap-2 pt-1">
                                     <input type="text" id="pycMpChatInput" maxlength="300" placeholder="Type a message..." class="pyc-input py-1.5 text-xs flex-1">
                                     <button type="submit" class="btn-pyc-primary py-1.5 px-3.5 text-xs">Send</button>
                                 </form>

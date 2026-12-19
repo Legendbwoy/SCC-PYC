@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Modules\Notifications\Models\GatewayCredential;
 use App\Support\Liturgical\CatholicApologeticsCatalog;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,39 @@ class FaithGuideController extends Controller
         ]);
 
         $question = trim(strip_tags((string) $validated['question']));
+        $lower = strtolower(trim((string) preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $question)));
+
+        if (in_array($lower, ['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening', 'peace', 'peace be with you', 'shalom', 'yo', 'hola'], true)) {
+            return response()->json([
+                'title' => 'Peace be with you!',
+                'category' => 'CYC Faith Guide',
+                'answer' => 'Hello and welcome! I am your St. Cecilia CYC Faith Guide. Ask me anything about Catholic teachings (Mary, Confession, the Eucharist, Saints, the 73-Book Bible, Purgatory, Faith & Works) or share how you are doing spiritually if you need prayerful encouragement!',
+                'scripture' => '1 Peter 3:15',
+                'ccc' => 'CCC 1-3',
+                'related' => array_map(
+                    static fn (array $item): array => [
+                        'id' => $item['id'],
+                        'question' => $item['question'],
+                        'category' => $item['category'],
+                    ],
+                    array_slice(CatholicApologeticsCatalog::all($this->settingService), 0, 3)
+                ),
+                'ai_assisted' => false,
+            ]);
+        }
+
+        if (in_array($lower, ['thanks', 'thank you', 'amen', 'god bless', 'god bless you', 'ok', 'okay'], true)) {
+            return response()->json([
+                'title' => 'God bless you!',
+                'category' => 'CYC Faith Guide',
+                'answer' => 'Amen! May St. Cecilia pray for you and keep your heart joyful in Christ. Feel free to ask another question anytime.',
+                'scripture' => 'Numbers 6:24-26',
+                'ccc' => '',
+                'related' => [],
+                'ai_assisted' => false,
+            ]);
+        }
+
         $search = CatholicApologeticsCatalog::search($question, $this->settingService);
         $best = $search['best'];
         $related = array_map(
@@ -44,7 +78,7 @@ class FaithGuideController extends Controller
         );
 
         // Optional AI synthesis when an OpenAI key is configured in Admin Settings or .env
-        $apiKey = trim((string) ($this->settingService->get('rosary.openai_api_key')
+        $apiKey = trim((string) (GatewayCredential::getSecret('rosary.openai_api_key')
             ?: config('services.openai.key')
             ?: env('OPENAI_API_KEY', '')));
 

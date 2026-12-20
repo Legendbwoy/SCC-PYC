@@ -24,7 +24,7 @@
         }
     </style>
 </head>
-<body class="min-h-full font-sans antialiased text-slate-900 bg-[#FAF8F3] overflow-x-hidden pb-20 lg:pb-0">
+<body class="min-h-full font-sans antialiased text-slate-900 bg-[#FAF8F3] overflow-x-clip pb-20 lg:pb-0">
 @php
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();
@@ -59,7 +59,7 @@
         : 0;
 @endphp
 
-<div class="min-h-screen flex overflow-x-hidden">
+<div class="min-h-screen flex overflow-x-clip">
     <!-- Mobile Sidebar Backdrop -->
     <div id="pycSidebarBackdrop"
          onclick="document.getElementById('pycSidebar').classList.add('-translate-x-full'); this.classList.add('hidden');"
@@ -384,7 +384,7 @@
     </aside>
 
     <!-- Main Right Workspace -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+    <div class="flex-1 flex flex-col min-w-0 overflow-x-clip">
         <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
         @if($isExecutive)
             <header class="sticky top-0 z-30 bg-[#0B2545]/88 backdrop-blur-xl text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">

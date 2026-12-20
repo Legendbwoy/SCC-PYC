@@ -188,7 +188,10 @@ html.dark .pyc-input {
 }
 
 html.dark .text-slate-900,
-html.dark .text-slate-800 {
+html.dark .text-slate-800,
+html.dark .text-\[\#0B2545\],
+html.dark .text-\[\#0F2D59\],
+html.dark .text-\[\#081F3F\] {
     color: #F1F5F9 !important;
 }
 
@@ -197,11 +200,87 @@ html.dark .text-slate-600 {
     color: #CBD5E1 !important;
 }
 
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+    color: #94A3B8 !important;
+}
+
+html.dark .text-\[\#1E549F\],
+html.dark .text-\[\#16407B\] {
+    color: #93C5FD !important;
+}
+
+html.dark .bg-\[\#F5C542\] .text-\[\#081F3F\],
+html.dark .bg-\[\#F5C542\].text-\[\#081F3F\],
+html.dark .bg-amber-400.text-\[\#081F3F\],
+html.dark .bg-amber-100.text-amber-900 {
+    color: #081F3F !important;
+}
+
+html.dark .bg-white\/95,
+html.dark .bg-white\/92,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/60 {
+    background-color: rgba(15, 30, 54, 0.88) !important;
+    color: #E2E8F0 !important;
+}
+
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/70,
-html.dark .bg-slate-50\/60 {
-    background-color: rgba(30, 41, 59, 0.55) !important;
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/90,
+html.dark .bg-slate-100\/80 {
+    background-color: rgba(30, 41, 59, 0.65) !important;
+    color: #E2E8F0 !important;
+}
+
+html.dark a.bg-white,
+html.dark button.bg-white,
+html.dark span.bg-white {
+    background-color: #162844 !important;
+    color: #F1F5F9 !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/80 {
+    background-color: rgba(30, 58, 138, 0.35) !important;
+    border-color: rgba(96, 165, 250, 0.3) !important;
+    color: #BAE6FD !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/80,
+html.dark .bg-emerald-50\/70 {
+    background-color: rgba(6, 78, 59, 0.4) !important;
+    border-color: rgba(52, 211, 153, 0.3) !important;
+    color: #A7F3D0 !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-50\/80 {
+    background-color: rgba(120, 53, 15, 0.35) !important;
+    border-color: rgba(251, 191, 36, 0.3) !important;
+    color: #FDE68A !important;
+}
+
+html.dark .bg-purple-50 {
+    background-color: rgba(88, 28, 135, 0.35) !important;
+    border-color: rgba(192, 132, 252, 0.3) !important;
+    color: #E9D5FF !important;
+}
+
+html.dark .bg-rose-50 {
+    background-color: rgba(136, 19, 55, 0.35) !important;
+    border-color: rgba(251, 113, 133, 0.3) !important;
+    color: #FECDD3 !important;
 }
 
 html.dark .divide-slate-100 > :not(:last-child),

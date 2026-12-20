@@ -176,7 +176,7 @@
                     @endif
                 </p>
             </div>
-            @if($managedUser->hasActiveTwoFactor() || ! empty($managedUser->two_factor_secret) || ! empty($managedUser->two_factor_pin_hash) || $managedUser->sms_two_factor_enabled)
+            @if($managedUser->hasConfirmedTwoFactorAuthentication() || ! empty($managedUser->two_factor_secret) || ! empty($managedUser->two_factor_pin_hash) || $managedUser->sms_two_factor_enabled)
                 <form method="POST"
                       action="{{ route('admin.users.reset-two-factor', $managedUser) }}"
                       data-swal-confirm="Nullify and reset all 2FA settings (Authenticator, PIN &amp; Recovery Codes) for {{ $managedUser->name }}?"

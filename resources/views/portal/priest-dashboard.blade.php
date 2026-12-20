@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Priest Portal',
     'heading' => 'Priest Pastoral Portal',
-    'subheading' => 'Acknowledge youth prayer intentions, offer pastoral blessings, and connect in spiritual direction.',
+    'subheading' => 'Prayer intentions & pastoral chat.',
 ])
     <!-- Top KPI Strip -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

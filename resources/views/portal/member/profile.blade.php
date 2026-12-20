@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'My Profile',
-    'heading' => 'My Member Profile & Onboarding Data',
-    'subheading' => 'Review your official St. Cecilia CYC registration details and submit updates across any onboarding field (effected upon Admin / Secretary approval).',
+    'heading' => 'My Profile',
+    'subheading' => 'Personal details & onboarding info.',
 ])
     @if($member === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">

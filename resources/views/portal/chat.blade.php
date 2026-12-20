@@ -1,23 +1,30 @@
 @component('layouts.app', [
-    'title' => 'Fellowship & Priest Chat',
-    'heading' => 'Fellowship & Priest Chat',
-    'subheading' => 'Connect privately with Parish Priests or fellow CYC members — with live online status, voice notes, attachments & full history.',
+    'title' => 'Priest & Youth Chat',
+    'heading' => 'Priest & Youth Chat',
+    'subheading' => '',
+    'fullScreenApp' => true,
 ])
     @if(! $tablesReady)
         <div class="pyc-card p-6 text-xs text-amber-800 bg-amber-50/80 border-amber-200">
             Chat database tables are not migrated yet. Run <code>php artisan migrate</code> to activate this feature.
         </div>
     @else
-        <div class="pyc-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[70vh] lg:h-[76vh]">
+        <div id="pycChatAppShell" class="pyc-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-7.75rem)] lg:h-[calc(100dvh-5.5rem)] rounded-2xl sm:rounded-3xl shadow-xl border border-white/80">
             <!-- Left Pane: Conversations + Priests + Members Directory -->
-            <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex flex-col bg-white/60 {{ $mobileShowThread ? 'hidden lg:flex' : 'flex' }}">
-                <div class="p-3.5 border-b border-slate-200/70 space-y-2.5">
+            <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex flex-col bg-white/75 backdrop-blur-md min-h-0 {{ $mobileShowThread ? 'hidden lg:flex' : 'flex' }}">
+                <div class="p-3 border-b border-slate-200/70 space-y-2.5 shrink-0">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0F2D59]">Directory &amp; Chats</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700">
-                            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span id="pycChatOnlineCount">{{ $onlineUsersCount }}</span> Online
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-[#0B2545]">Messages</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700">
+                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="pycChatOnlineCount">{{ $onlineUsersCount }}</span> online
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                            <a href="{{ route('prayer-wall.index') }}" class="px-2 py-1 rounded-lg bg-slate-100 text-[#0F2D59] hover:bg-slate-200/70" title="Prayer Wall">Prayers</a>
+                            <a href="{{ route('dashboard') }}" class="px-2 py-1 rounded-lg bg-slate-100 text-[#0F2D59] hover:bg-slate-200/70" title="Portal Home">Home</a>
+                        </div>
                     </div>
                     <div class="grid grid-cols-3 gap-1 rounded-xl bg-slate-100/90 p-1 text-[11px] font-extrabold">
                         <button type="button" data-chat-tab="threads" onclick="pycSwitchChatTab('threads')"
@@ -148,38 +155,63 @@
             </div>
 
             <!-- Right Pane: Active Thread -->
-            <div class="lg:col-span-8 flex flex-col bg-slate-50/40 {{ $mobileShowThread ? 'flex' : 'hidden lg:flex' }}">
+            <div class="lg:col-span-8 flex flex-col bg-gradient-to-b from-slate-50/70 to-white/70 min-h-0 {{ $mobileShowThread ? 'flex' : 'hidden lg:flex' }}">
                 @if($activeConversation)
                     @php
                         $activeOther = $activeConversation->otherParticipant($user);
                         $activeOtherIsPriest = $activeOther && $activeOther->isPriest();
                         $activeOtherOnline = $activeOther && $activeOther->isOnline();
+                        $otherInitials = collect(preg_split('/\s+/', trim((string) ($activeOther?->name ?? 'C'))) ?: ['C'])
+                            ->take(2)
+                            ->map(static fn ($w): string => strtoupper(substr($w, 0, 1)))
+                            ->implode('');
                     @endphp
                     <!-- Thread Header -->
-                    <div class="px-4 py-3 border-b border-slate-200/80 bg-white/85 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <a href="{{ route('chat.index', ['new' => 1]) }}"
-                               class="lg:hidden px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-700">
-                                &larr; Back
-                            </a>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
+                    <div class="px-3 sm:px-4 py-2.5 border-b border-slate-200/80 bg-white/90 backdrop-blur-md shrink-0 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <a href="{{ route('chat.index', ['new' => 1]) }}"
+                                   class="lg:hidden p-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 shrink-0"
+                                   aria-label="Back to Chats">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                                </a>
+                                <div class="relative h-9 w-9 rounded-full bg-gradient-to-br from-[#0F2D59] to-[#1E549F] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                                    {{ $otherInitials }}
                                     <span id="pycActiveOtherDot"
-                                          class="h-2.5 w-2.5 rounded-full shrink-0 {{ $activeOtherOnline ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
-                                    <h3 class="text-sm font-extrabold text-[#0B2545] truncate">{{ $activeOther?->name ?? 'Conversation' }}</h3>
-                                    @if($activeOtherIsPriest)
-                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">Priest</span>
-                                    @endif
+                                          class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white {{ $activeOtherOnline ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
                                 </div>
-                                <p id="pycActiveOtherPresence" class="text-[11px] font-semibold {{ $activeOtherOnline ? 'text-emerald-600' : 'text-slate-500' }} pl-4.5">
-                                    {{ $activeOther?->presenceLabel() ?? 'Offline' }}
-                                </p>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <h3 class="text-xs sm:text-sm font-extrabold text-[#0B2545] truncate">{{ $activeOther?->name ?? 'Conversation' }}</h3>
+                                        @if($activeOtherIsPriest)
+                                            <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase shrink-0">Priest</span>
+                                        @endif
+                                    </div>
+                                    <p id="pycActiveOtherPresence" class="text-[10px] sm:text-[11px] font-semibold {{ $activeOtherOnline ? 'text-emerald-600' : 'text-slate-500' }}">
+                                        {{ $activeOther?->presenceLabel() ?? 'Offline' }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="document.getElementById('pycThreadSearchWrap').classList.toggle('hidden'); document.getElementById('pycThreadSearchInput').focus();"
+                                        title="Search chat history"
+                                        class="p-2 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-600 hover:text-[#0F2D59] hover:bg-slate-100 cursor-pointer">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                                </button>
+                                <button type="button" onclick="pycToggleChatFullscreen()"
+                                        title="Toggle Fullscreen"
+                                        class="p-2 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-600 hover:text-[#0F2D59] hover:bg-slate-100 cursor-pointer">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+                                </button>
                             </div>
                         </div>
 
-                        <input type="search" id="pycThreadSearchInput" oninput="pycFilterThreadMessages()"
-                               placeholder="Search chat history..."
-                               class="pyc-input py-1 text-[11px] w-full sm:w-44">
+                        <div id="pycThreadSearchWrap" class="hidden">
+                            <input type="search" id="pycThreadSearchInput" oninput="pycFilterThreadMessages()"
+                                   placeholder="Search chat history..."
+                                   class="pyc-input py-1.5 text-xs w-full">
+                        </div>
                     </div>
 
                     <!-- Messages Stream -->
@@ -187,7 +219,7 @@
                          data-conv-id="{{ $activeConversation->id }}"
                          data-first-id="{{ (int) ($messages->first()?->id ?? 0) }}"
                          data-last-id="{{ (int) ($messages->last()?->id ?? 0) }}"
-                         class="flex-1 overflow-y-auto p-4 space-y-3 max-h-[52vh] lg:max-h-none">
+                         class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5">
                         @if($hasOlderMessages)
                             <div id="pycLoadOlderWrap" class="text-center pb-2">
                                 <button type="button" id="pycLoadOlderBtn" onclick="pycLoadOlderMessages()"
@@ -214,10 +246,11 @@
                             @endif
 
                             <div id="pyc-msg-{{ $msg->id }}"
+                                 tabindex="0"
                                  data-msg-row
                                  data-msg-id="{{ $msg->id }}"
                                  data-msg-text="{{ strtolower($isDeleted ? '' : $msg->body.' '.$msg->attachment_name) }}"
-                                 class="group flex flex-col {{ $mine ? 'items-end' : 'items-start' }}">
+                                 class="group flex flex-col focus:outline-none {{ $mine ? 'items-end' : 'items-start' }}">
                                 <div class="max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs {{ $mine ? 'bg-[#0F2D59] text-white rounded-br-sm' : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-sm' }}">
                                     @if($reply)
                                         <div class="mb-2 rounded-xl px-2.5 py-1.5 text-[11px] border-l-2 {{ $mine ? 'bg-white/10 border-[#F5C542] text-blue-100' : 'bg-slate-100 border-[#0F2D59] text-slate-600' }}">
@@ -288,7 +321,7 @@
                                             @endforeach
                                         </div>
 
-                                        <div class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition flex items-center gap-1">
+                                        <div class="hidden group-hover:flex group-focus-within:flex items-center gap-1 bg-white/95 border border-slate-200 rounded-full px-1.5 py-0.5 shadow-xs">
                                             @foreach($allowedReactions as $emoji)
                                                 <button type="button" onclick="pycReactMessage({{ $msg->id }}, @js($emoji))"
                                                         class="px-1 py-0.5 rounded hover:bg-slate-200/70 text-[11px] cursor-pointer">{{ $emoji }}</button>
@@ -403,6 +436,16 @@
         (function () {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const allowedReactions = {!! json_encode($allowedReactions ?? ['❤️', '🙏', '👍', '😂', '✝️']) !!};
+
+            window.pycToggleChatFullscreen = function () {
+                const shell = document.getElementById('pycChatAppShell');
+                if (!shell) return;
+                if (!document.fullscreenElement) {
+                    shell.requestFullscreen?.().catch(function () {});
+                } else {
+                    document.exitFullscreen?.().catch(function () {});
+                }
+            };
 
             window.pycSwitchChatTab = function (tab) {
                 document.querySelectorAll('.pyc-chat-panel').forEach(function (el) {
@@ -631,7 +674,7 @@
                     bar.appendChild(reactBox);
 
                     const actions = document.createElement('div');
-                    actions.className = 'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition flex items-center gap-1';
+                    actions.className = 'hidden group-hover:flex group-focus-within:flex items-center gap-1 bg-white/95 border border-slate-200 rounded-full px-1.5 py-0.5 shadow-xs';
                     allowedReactions.forEach(function (em) {
                         const eb = document.createElement('button');
                         eb.type = 'button';

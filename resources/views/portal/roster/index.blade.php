@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Liturgical & Society Duty Roster',
-    'heading' => 'Liturgical & Society Duty Roster',
-    'subheading' => 'Schedule KNOLTA altar servers (Thurifer, Cross Bearer, Candle Bearers), Lectors, Choir, and Ushers for Sunday/Weekday Masses and Events, with In-App, SMS & Email alerts.',
+    'heading' => 'Liturgical Duty Roster',
+    'subheading' => 'Mass & event duty schedules.',
 ])
     @if(!empty($myUpcomingDuties) && $myUpcomingDuties->isNotEmpty())
         <div class="pyc-card border-t-[3px] border-t-[#F5C542] p-5 space-y-3">

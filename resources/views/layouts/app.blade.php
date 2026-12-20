@@ -673,21 +673,23 @@
         @endif
 
         <!-- Page Workspace Canvas -->
-        <main class="flex-1 min-w-0 px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 sm:py-7 lg:pb-8 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
-            <!-- Prominent Page Title & Subtitle (Matching Reference Mockups) -->
-            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-                <div class="min-w-0">
-                    <h1 class="text-xl sm:text-[1.75rem] font-extrabold tracking-tight text-slate-900 leading-tight">
-                        {{ $heading ?? ($title ?? 'Dashboard') }}
-                    </h1>
-                    @if(!empty($subheading))
-                        <p class="text-sm text-slate-500 mt-1">{{ $subheading }}</p>
+        <main class="{{ !empty($fullScreenApp) ? 'flex-1 min-w-0 p-2 sm:p-4 lg:p-5 w-full mx-auto flex flex-col' : 'flex-1 min-w-0 px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 sm:py-7 lg:pb-8 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6' }}">
+            @if(empty($fullScreenApp))
+                <!-- Prominent Page Title & Subtitle (Matching Reference Mockups) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                    <div class="min-w-0">
+                        <h1 class="text-xl sm:text-[1.75rem] font-extrabold tracking-tight text-slate-900 leading-tight">
+                            {{ $heading ?? ($title ?? 'Dashboard') }}
+                        </h1>
+                        @if(!empty($subheading))
+                            <p class="text-sm text-slate-500 mt-1">{{ $subheading }}</p>
+                        @endif
+                    </div>
+                    @if(!empty($headerActions))
+                        <div>{{ $headerActions }}</div>
                     @endif
                 </div>
-                @if(!empty($headerActions))
-                    <div>{{ $headerActions }}</div>
-                @endif
-            </div>
+            @endif
 
             @if (session('status'))
                 <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-800 flex items-center gap-2.5">
@@ -927,7 +929,9 @@
     <x-pyc-command-palette />
     <x-pyc-rosary-loader overlay />
     <x-pyc-password-toggle />
-    <x-pyc-faith-chatbot />
+    @if(empty($fullScreenApp))
+        <x-pyc-faith-chatbot />
+    @endif
     @if($isExecutive)
         <x-pyc-idle-timeout-modal />
     @endif

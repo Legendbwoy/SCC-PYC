@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Youth Talent Directory',
-    'heading' => 'CYC Youth Talent & Skills Directory',
-    'subheading' => 'Discover skills, creatives, tutors, professionals, and mentors within St. Cecilia Church Youth Council.',
+    'heading' => 'Youth Talent Directory',
+    'subheading' => 'Skills & talents across CYC.',
 ])
     <!-- Search & Filter Bar -->
     <div class="pyc-card p-4 sm:p-5">

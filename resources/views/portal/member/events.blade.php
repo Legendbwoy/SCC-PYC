@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Church Youth Events',
-    'heading' => 'Church Youth Events',
-    'subheading' => 'Register for St. Cecilia Church Youth Council retreats, fellowships, and outreach programs.',
+    'heading' => 'Youth Events',
+    'subheading' => 'Upcoming events & registrations.',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         @forelse($events as $ev)

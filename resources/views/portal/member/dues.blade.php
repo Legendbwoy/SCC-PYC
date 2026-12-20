@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'My Dues & Statement',
-    'heading' => 'My Dues & Contributions Statement',
-    'subheading' => 'Personal statement of monthly youth dues (GHS 10.00 / month), campaign obligations, allocations, and balances.',
+    'heading' => 'My Dues',
+    'subheading' => 'Monthly dues & contribution statement.',
 ])
     @if($member === null || $statement === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">

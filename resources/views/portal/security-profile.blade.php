@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Security & Settings',
-    'heading' => 'Account Settings & Two-Factor Authentication',
-    'subheading' => 'Manage your profile information, strong password, and TOTP authenticator security.',
+    'heading' => 'Security & Settings',
+    'subheading' => 'Password & 2FA PIN security.',
 ])
     @if($user->must_change_password)
         <div class="rounded-2xl bg-amber-50 border-2 border-amber-400 p-6 sm:p-7 shadow-sm space-y-4">

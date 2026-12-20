@@ -1,7 +1,7 @@
 @component('layouts.app', [
     'title' => 'Youth Prayer Wall',
     'heading' => 'Youth Prayer Wall',
-    'subheading' => 'Share your prayer intentions and stand in faith with fellow St. Cecilia youth.',
+    'subheading' => 'Prayer intentions & Priest blessings.',
 ])
     @if(! $tablesReady)
         <div class="pyc-card p-6 text-xs text-amber-800 bg-amber-50/80 border-amber-200">

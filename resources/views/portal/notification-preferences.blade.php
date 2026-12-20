@@ -6,8 +6,8 @@
     'title' => $canManageComms ? 'Notification Preferences & Inbox' : 'Notifications Inbox',
     'heading' => $canManageComms ? 'Notification Preferences & Inbox' : 'Notifications Inbox',
     'subheading' => $canManageComms
-        ? 'Admin-controlled communique channels and recent portal alerts.'
-        : 'View your recent church youth portal notifications and announcements.',
+        ? 'Notification channels & inbox.'
+        : 'Your alerts & announcements.',
 ])
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         @if($canManageComms)

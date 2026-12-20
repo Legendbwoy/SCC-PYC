@@ -6,8 +6,8 @@
     'title' => 'Payment & Dues',
     'heading' => 'Payment & Dues',
     'subheading' => $gwConfigured
-        ? "Manage your contributions, pay securely via {$gwLabel}, and preview or download your official CYC receipts."
-        : 'Manage your contributions, view payment status (cash payments active; online payments coming soon), and download official CYC receipts.',
+        ? "Pay via {$gwLabel} & download receipts."
+        : 'Cash payments & official receipts.',
 ])
     @if($member === null)
         <div class="pyc-card p-8 text-center text-sm text-slate-500">

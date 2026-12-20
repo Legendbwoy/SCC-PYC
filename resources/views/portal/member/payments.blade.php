@@ -100,11 +100,8 @@
                     </form>
                 @else
                     <div class="pt-3 border-t border-slate-100">
-                        <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 space-y-1.5">
-                            <p class="text-sm font-extrabold text-amber-950">Online Payment &mdash; Coming Soon...</p>
-                            <p class="text-xs text-amber-900 leading-relaxed">
-                                No online payment API is active right now. Please make <strong>Cash Payments</strong> directly through the Financial Secretary or Treasurer. Once approved, your official CYC receipt will appear below.
-                            </p>
+                        <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-900 leading-relaxed">
+                            <strong class="font-extrabold">Online Payments Coming Soon</strong> &mdash; Pay in cash through the Financial Secretary or Treasurer to receive your official CYC receipt below.
                         </div>
                     </div>
                 @endif
@@ -132,7 +129,7 @@
                             </div>
                             <div>
                                 <p class="text-sm font-extrabold text-slate-800">Online Payment <span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">Coming Soon...</span></p>
-                                <p class="text-xs text-slate-500">Digital MoMo &amp; Card checkout is not yet active.</p>
+                                <p class="text-xs text-slate-500">MoMo &amp; Card payments coming soon.</p>
                             </div>
                         </div>
                     @endif
@@ -143,7 +140,7 @@
                         </div>
                         <div>
                             <p class="text-sm font-extrabold text-slate-900">Church Cash Collection <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">Active</span></p>
-                            <p class="text-xs text-slate-600">Recorded by Financial Secretary / Treasurer &bull; Independent Maker-Checker Approval</p>
+                            <p class="text-xs text-slate-600">Pay via Financial Secretary or Treasurer.</p>
                         </div>
                     </div>
                 </div>

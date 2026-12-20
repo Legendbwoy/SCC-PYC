@@ -387,7 +387,7 @@
     <div class="flex-1 flex flex-col min-w-0 overflow-x-clip">
         <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
         @if($isExecutive)
-            <header class="sticky top-0 z-30 bg-[#0B2545]/88 backdrop-blur-xl text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
+            <header class="fixed top-0 left-0 lg:left-64 right-0 z-30 bg-[#0B2545]/92 backdrop-blur-xl text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
@@ -543,7 +543,7 @@
                 </div>
             </header>
         @else
-            <header class="pyc-member-header sticky top-0 z-30 bg-white/75 backdrop-blur-xl border-b border-white/60 ring-1 ring-slate-900/[0.04] px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+            <header class="pyc-member-header fixed top-0 left-0 lg:left-64 right-0 z-30 bg-white/85 backdrop-blur-xl border-b border-white/60 ring-1 ring-slate-900/[0.04] px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
@@ -673,7 +673,7 @@
         @endif
 
         <!-- Page Workspace Canvas -->
-        <main class="{{ !empty($fullScreenApp) ? 'flex-1 min-w-0 p-2 sm:p-4 lg:p-5 w-full mx-auto flex flex-col' : 'flex-1 min-w-0 px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 sm:py-7 lg:pb-8 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6' }}">
+        <main class="{{ !empty($fullScreenApp) ? 'flex-1 min-w-0 pt-16 sm:pt-18 px-2 pb-2 sm:px-4 sm:pb-4 lg:px-5 lg:pb-5 w-full mx-auto flex flex-col' : 'flex-1 min-w-0 px-3.5 sm:px-6 lg:px-8 pt-18 sm:pt-22 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6' }}">
             @if(empty($fullScreenApp))
                 <!-- Prominent Page Title & Subtitle (Matching Reference Mockups) -->
                 <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">

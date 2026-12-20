@@ -417,7 +417,22 @@ class EventsPortalController extends Controller
 
         if (! $registration) {
             if ($selectedEventId === null) {
-                return $this->scannerResponse($request, false, 'Select an event first when checking in by Member Number or non-standard code.', 422);
+                $todayAccra = now('Africa/Accra');
+                $autoEvent = PycEvent::query()
+                    ->where('status', 'published')
+                    ->whereDate('starts_at', $todayAccra->toDateString())
+                    ->orderBy('starts_at')
+                    ->first();
+
+                if (! $autoEvent && PycEvent::query()->where('status', 'published')->count() === 1) {
+                    $autoEvent = PycEvent::query()->where('status', 'published')->first();
+                }
+
+                if ($autoEvent) {
+                    $selectedEventId = $autoEvent->id;
+                } else {
+                    return $this->scannerResponse($request, false, 'Select an event first when checking in by Member Number or non-standard code.', 422);
+                }
             }
 
             $event = PycEvent::query()->with(['registrations.member', 'registrations.event', 'registrations.recorder'])->findOrFail($selectedEventId);

@@ -19,6 +19,7 @@ class Payment extends Model
     protected $fillable = [
         'reference',
         'member_id',
+        'is_anonymous',
         'amount_pesewas',
         'currency',
         'method',
@@ -39,6 +40,7 @@ class Payment extends Model
     protected function casts(): array
     {
         return [
+            'is_anonymous' => 'boolean',
             'amount_pesewas' => 'integer',
             'requested_allocations' => 'array',
             'approved_at' => 'datetime',

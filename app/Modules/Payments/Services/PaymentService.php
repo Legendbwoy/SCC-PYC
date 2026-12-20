@@ -258,7 +258,7 @@ class PaymentService
      * @param  list<array{obligation_id: int, amount_pesewas: int}>  $requestedAllocations
      */
     public function recordCashPayment(
-        Member $member,
+        ?Member $member,
         int $amountPesewas,
         User $recorder,
         ?string $notes = null,
@@ -272,12 +272,15 @@ class PaymentService
             throw new InvalidArgumentException('Cash payment amount must be greater than zero pesewas.');
         }
 
-        $payment = DB::transaction(function () use ($member, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
+        $isAnonymous = $member === null;
+
+        $payment = DB::transaction(function () use ($member, $isAnonymous, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
             $reference = $this->referenceGenerator->next(ReferenceType::Payment);
 
             $created = Payment::query()->create([
                 'reference' => $reference,
-                'member_id' => $member->id,
+                'member_id' => $member?->id,
+                'is_anonymous' => $isAnonymous,
                 'amount_pesewas' => $amountPesewas,
                 'currency' => 'GHS',
                 'method' => 'cash',
@@ -291,7 +294,7 @@ class PaymentService
             $this->auditLogger->log(
                 event: 'payments.cash_recorded',
                 category: 'finance',
-                description: "Recorded manual cash payment [{$created->reference}] ({$created->amountMoney()->format()}) awaiting independent approval.",
+                description: 'Recorded '.($isAnonymous ? 'anonymous ' : 'manual ')."cash payment [{$created->reference}] ({$created->amountMoney()->format()}) awaiting independent approval.",
                 auditable: $created,
                 actor: $recorder,
             );
@@ -299,28 +302,30 @@ class PaymentService
             return $created;
         });
 
-        $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
-            idempotencyKey: "cash_payment_pending:{$payment->id}",
-            templateCode: 'cash_payment_pending',
-            recipient: new NotificationRecipient(
-                userId: $member->account?->user_id,
-                memberId: (int) $member->id,
-                name: $member->fullName(),
-                email: $member->email,
-                phone: $member->phone,
-            ),
-            variables: [
-                'member_name' => $member->first_name,
-                'amount' => $payment->amountMoney()->formattedAmount(),
-                'payment_reference' => $payment->reference,
-            ],
-            channels: ['sms', 'email'],
-            eventName: 'payments.cash_recorded',
-            relatedType: $payment->getMorphClass(),
-            relatedId: (int) $payment->id,
-            initiatedByUserId: (int) $recorder->id,
-            failSafely: true,
-        ));
+        if ($member !== null) {
+            $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
+                idempotencyKey: "cash_payment_pending:{$payment->id}",
+                templateCode: 'cash_payment_pending',
+                recipient: new NotificationRecipient(
+                    userId: $member->account?->user_id,
+                    memberId: (int) $member->id,
+                    name: $member->fullName(),
+                    email: $member->email,
+                    phone: $member->phone,
+                ),
+                variables: [
+                    'member_name' => $member->first_name,
+                    'amount' => $payment->amountMoney()->formattedAmount(),
+                    'payment_reference' => $payment->reference,
+                ],
+                channels: ['sms', 'email'],
+                eventName: 'payments.cash_recorded',
+                relatedType: $payment->getMorphClass(),
+                relatedId: (int) $payment->id,
+                initiatedByUserId: (int) $recorder->id,
+                failSafely: true,
+            ));
+        }
 
         try {
             $verifiers = User::query()
@@ -329,10 +334,11 @@ class PaymentService
                 ->permission(PycPermission::PaymentsVerifyManual->value)
                 ->get();
 
+            $donorLabel = $member?->fullName() ?? 'Anonymous Donor';
             foreach ($verifiers as $verifier) {
                 $verifier->notify(new PortalAlertNotification(
                     title: "Payment Verification Required ({$payment->reference})",
-                    message: "{$recorder->name} recorded a manual cash payment of {$payment->amountMoney()->format()} for {$member->fullName()} awaiting independent verification.",
+                    message: "{$recorder->name} recorded a manual cash payment of {$payment->amountMoney()->format()} for {$donorLabel} awaiting independent verification.",
                     category: 'finance',
                     templateCode: 'cash_payment_pending',
                 ));
@@ -800,6 +806,47 @@ class PaymentService
 
     private function allocatePostAndReceipt(Payment $lockedPayment, string $debitAssetAccountCode, ?User $actor): Receipt
     {
+        if ($lockedPayment->member_id === null || $lockedPayment->is_anonymous) {
+            $journal = $this->postingService->post(
+                sourceType: 'payment',
+                sourceId: (int) $lockedPayment->id,
+                entryDate: now(),
+                narration: "Anonymous contribution {$lockedPayment->reference}",
+                lines: [
+                    new JournalLineData(
+                        accountCode: $debitAssetAccountCode,
+                        debitPesewas: $lockedPayment->amount_pesewas,
+                        description: "Anonymous payment {$lockedPayment->reference} ({$lockedPayment->method})"
+                    ),
+                    new JournalLineData(
+                        accountCode: '4000',
+                        creditPesewas: $lockedPayment->amount_pesewas,
+                        description: "Anonymous contribution income ({$lockedPayment->reference})"
+                    ),
+                ],
+                actor: $actor,
+                idempotencyKey: "payment:post:{$lockedPayment->id}",
+            );
+
+            $lockedPayment->update([
+                'payment_status' => 'posted',
+                'posted_at' => now(),
+                'journal_entry_id' => $journal->id,
+            ]);
+
+            $receipt = $this->receiptService->issueOnceForPostedPayment($lockedPayment);
+
+            $this->auditLogger->log(
+                event: 'payments.posted_and_receipted',
+                category: 'finance',
+                description: "Posted anonymous payment [{$lockedPayment->reference}] via journal [{$journal->journal_number}] and issued receipt [{$receipt->receipt_number}].",
+                auditable: $lockedPayment,
+                actor: $actor,
+            );
+
+            return $receipt;
+        }
+
         /** @var list<array{obligation_id: int, amount_pesewas: int}> $explicit */
         $explicit = is_array($lockedPayment->requested_allocations) ? $lockedPayment->requested_allocations : [];
 

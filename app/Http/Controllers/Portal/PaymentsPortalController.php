@@ -78,27 +78,38 @@ class PaymentsPortalController extends Controller
         $recorder = $request->user();
 
         $validated = $request->validate([
-            'member_id' => ['required', 'integer', 'exists:members,id'],
+            'is_anonymous' => ['nullable', 'boolean'],
+            'member_id' => ['nullable', 'required_unless:is_anonymous,1', 'integer', 'exists:members,id'],
             'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $member = Member::query()->findOrFail((int) $validated['member_id']);
+        $isAnonymous = $request->boolean('is_anonymous');
+        $member = $isAnonymous ? null : Member::query()->findOrFail((int) $validated['member_id']);
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
-        $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
-        if ($money->pesewas < $limits['min_pesewas']) {
+        if ($money->pesewas <= 0) {
             return redirect()
                 ->back()
                 ->withInput()
-                ->withErrors(['amount_ghs' => "Amount ({$money->format()}) is below the minimum payment of {$limits['min_money']->format()} ({$limits['label']}). Members may pay the minimum or more."]);
+                ->withErrors(['amount_ghs' => 'Payment amount must be greater than GHS 0.00.']);
         }
 
-        if ($limits['max_cash_pesewas'] > 0 && $money->pesewas > $limits['max_cash_pesewas']) {
-            return redirect()
-                ->back()
-                ->withInput()
-                ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the {$limits['max_cash_money']->format()} limit ({$limits['label']})."]);
+        if (! $isAnonymous) {
+            $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
+            if ($money->pesewas < $limits['min_pesewas']) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(['amount_ghs' => "Amount ({$money->format()}) is below the minimum payment of {$limits['min_money']->format()} ({$limits['label']}). Members may pay the minimum or more."]);
+            }
+
+            if ($limits['max_cash_pesewas'] > 0 && $money->pesewas > $limits['max_cash_pesewas']) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the {$limits['max_cash_money']->format()} limit ({$limits['label']})."]);
+            }
         }
 
         $payment = $this->paymentService->recordCashPayment(

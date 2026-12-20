@@ -36,7 +36,13 @@
                       data-swal-confirm-text="Yes, Record Cash"
                       data-swal-variant="primary">
                     @csrf
-                    <select name="member_id" required class="pyc-input py-2 text-xs bg-white">
+                    <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="pycCashAnonymousToggle" name="is_anonymous" value="1"
+                               onchange="const s = document.getElementById('pycCashMemberSelect'); s.disabled = this.checked; s.required = !this.checked; if(this.checked) s.value='';"
+                               class="rounded border-slate-300 text-[#0F2D59]">
+                        <span>Anonymous / Non-Member Payment</span>
+                    </label>
+                    <select id="pycCashMemberSelect" name="member_id" required class="pyc-input py-2 text-xs bg-white disabled:opacity-50">
                         <option value="">— Select Approved Member —</option>
                         @foreach($activeMembers as $m)
                             <option value="{{ $m->id }}">{{ $m->member_number }} — {{ $m->fullName() }}</option>
@@ -89,7 +95,7 @@
                     <div class="p-4 rounded-xl bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div>
                             <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
-                            <p class="text-slate-600">Member: {{ $pendingCash->member?->fullName() }} ({{ $pendingCash->member?->member_number }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
+                            <p class="text-slate-600">Member: {{ $pendingCash->member?->fullName() ?? 'Anonymous Donor' }} ({{ $pendingCash->member?->member_number ?? 'ANONYMOUS' }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
                         </div>
                         <div class="flex items-center gap-2">
                             @if(auth()->user()->can('payments.approve') && (int) auth()->id() !== (int) $pendingCash->recorded_by)
@@ -145,7 +151,7 @@
                 <div data-pyc-filter-item class="p-4 space-y-2 text-xs">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-bold text-slate-900 truncate">{{ $pay->member?->fullName() }}</p>
+                            <p class="font-bold text-slate-900 truncate">{{ $pay->member?->fullName() ?? 'Anonymous Donor' }}</p>
                             <p class="font-mono text-[11px] text-[#1E549F] truncate">{{ $pay->reference }}</p>
                         </div>
                         <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $pay->amountMoney()->format() }}</span>
@@ -190,8 +196,8 @@
                         <tr data-pyc-filter-item class="hover:bg-slate-50/60">
                             <td class="px-5 py-3.5 font-mono text-xs font-bold text-[#1E549F]">{{ $pay->reference }}</td>
                             <td class="px-5 py-3.5 text-xs">
-                                <p class="font-bold text-slate-900">{{ $pay->member?->fullName() }}</p>
-                                <p class="font-mono text-slate-500">{{ $pay->member?->member_number }}</p>
+                                <p class="font-bold text-slate-900">{{ $pay->member?->fullName() ?? 'Anonymous Donor' }}</p>
+                                <p class="font-mono text-slate-500">{{ $pay->member?->member_number ?? 'ANONYMOUS' }}</p>
                             </td>
                             <td class="px-5 py-3.5 uppercase text-xs font-bold text-slate-700">{{ $pay->method }}</td>
                             <td class="px-5 py-3.5 text-right font-mono text-xs font-bold text-slate-900">{{ $pay->amountMoney()->format() }}</td>

@@ -50,6 +50,60 @@ class SecretSantaEntry extends Model
         return ! self::isVotingOpen();
     }
 
+    public static function normalizePhone(?string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $raw) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '00233')) {
+            $digits = substr($digits, 2);
+        }
+
+        if (strlen($digits) === 13 && str_starts_with($digits, '2330')) {
+            return '233'.substr($digits, 4);
+        }
+
+        if (strlen($digits) === 10 && str_starts_with($digits, '0')) {
+            return '233'.substr($digits, 1);
+        }
+
+        if (strlen($digits) === 9) {
+            return '233'.$digits;
+        }
+
+        return $digits;
+    }
+
+    /**
+     * All equivalent phone_normalized variants (+233, 0, +2330) for matching legacy/guest entries.
+     *
+     * @return list<string>
+     */
+    public static function phoneVariants(?string $raw): array
+    {
+        $canonical = self::normalizePhone($raw);
+        if ($canonical === '') {
+            return [];
+        }
+
+        $variants = [$canonical];
+        $rawDigits = preg_replace('/\D+/', '', (string) $raw) ?? '';
+        if ($rawDigits !== '') {
+            $variants[] = $rawDigits;
+        }
+
+        if (strlen($canonical) === 12 && str_starts_with($canonical, '233')) {
+            $local9 = substr($canonical, 3);
+            $variants[] = '0'.$local9;
+            $variants[] = '2330'.$local9;
+            $variants[] = $local9;
+        }
+
+        return array_values(array_unique(array_filter($variants, static fn (string $v): bool => strlen($v) >= 7)));
+    }
+
     public function ensureQrCode(): string
     {
         if (! empty($this->qr_code)) {

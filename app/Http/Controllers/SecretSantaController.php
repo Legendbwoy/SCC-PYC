@@ -79,15 +79,38 @@ class SecretSantaController extends Controller
             'phone' => ['required', 'string', 'min:7', 'max:30'],
         ]);
 
-        $normalized = $this->normalizePhone($validated['phone']);
+        $normalized = SecretSantaEntry::normalizePhone($validated['phone']);
         if (strlen($normalized) < 7) {
             return response()->json(['message' => 'Please enter a valid phone number.'], 422);
         }
 
+        $variants = SecretSantaEntry::phoneVariants($validated['phone']);
+        $authUser = $request->user();
+        if ($authUser !== null) {
+            $authUser->loadMissing('memberAccount.member');
+            $variants = array_values(array_unique(array_merge(
+                $variants,
+                SecretSantaEntry::phoneVariants($authUser->phone),
+                SecretSantaEntry::phoneVariants($authUser->memberAccount?->member?->phone),
+                SecretSantaEntry::phoneVariants($authUser->memberAccount?->member?->whatsapp_phone),
+            )));
+        }
+
         $existing = SecretSantaEntry::query()
             ->with('assignedEntry:id,full_name,chosen_number')
-            ->where('phone_normalized', $normalized)
+            ->where(function ($q) use ($variants, $authUser): void {
+                if ($variants !== []) {
+                    $q->whereIn('phone_normalized', $variants);
+                }
+                if ($authUser !== null) {
+                    $q->orWhere('user_id', $authUser->id);
+                }
+            })
             ->first();
+
+        if ($existing && $authUser !== null && $existing->user_id === null) {
+            $existing->forceFill(['user_id' => $authUser->id])->save();
+        }
 
         if ($existing) {
             if ($existing->assignedEntry !== null) {
@@ -141,9 +164,21 @@ class SecretSantaController extends Controller
             'chosen_number' => ['required', 'integer', 'min:1', 'max:9999'],
         ]);
 
-        $normalized = $this->normalizePhone($validated['phone']);
+        $normalized = SecretSantaEntry::normalizePhone($validated['phone']);
         if (strlen($normalized) < 7) {
             return response()->json(['message' => 'Please enter a valid phone number.'], 422);
+        }
+
+        $variants = SecretSantaEntry::phoneVariants($validated['phone']);
+        $authUser = $request->user();
+        if ($authUser !== null) {
+            $authUser->loadMissing('memberAccount.member');
+            $variants = array_values(array_unique(array_merge(
+                $variants,
+                SecretSantaEntry::phoneVariants($authUser->phone),
+                SecretSantaEntry::phoneVariants($authUser->memberAccount?->member?->phone),
+                SecretSantaEntry::phoneVariants($authUser->memberAccount?->member?->whatsapp_phone),
+            )));
         }
 
         $chosenNumber = (int) $validated['chosen_number'];
@@ -152,14 +187,25 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Please enter your full name.'], 422);
         }
 
-        $result = DB::transaction(function () use ($request, $normalized, $validated, $cleanName, $chosenNumber): array {
+        $result = DB::transaction(function () use ($authUser, $normalized, $variants, $validated, $cleanName, $chosenNumber): array {
             $existing = SecretSantaEntry::query()
                 ->with('assignedEntry:id,full_name,chosen_number')
-                ->where('phone_normalized', $normalized)
+                ->where(function ($q) use ($variants, $authUser): void {
+                    if ($variants !== []) {
+                        $q->whereIn('phone_normalized', $variants);
+                    }
+                    if ($authUser !== null) {
+                        $q->orWhere('user_id', $authUser->id);
+                    }
+                })
                 ->lockForUpdate()
                 ->first();
 
             if ($existing) {
+                if ($authUser !== null && $existing->user_id === null) {
+                    $existing->forceFill(['user_id' => $authUser->id])->save();
+                }
+
                 return ['duplicate' => true, 'entry' => $existing];
             }
 
@@ -173,7 +219,7 @@ class SecretSantaController extends Controller
             }
 
             $entry = SecretSantaEntry::query()->create([
-                'user_id' => $request->user()?->id,
+                'user_id' => $authUser?->id,
                 'phone_normalized' => $normalized,
                 'phone_display' => trim((string) $validated['phone']),
                 'full_name' => $cleanName,
@@ -426,11 +472,6 @@ class SecretSantaController extends Controller
 
     private function normalizePhone(string $raw): string
     {
-        $digits = preg_replace('/\D+/', '', $raw) ?? '';
-        if (strlen($digits) === 10 && str_starts_with($digits, '0')) {
-            return '233'.substr($digits, 1);
-        }
-
-        return $digits;
+        return SecretSantaEntry::normalizePhone($raw);
     }
 }

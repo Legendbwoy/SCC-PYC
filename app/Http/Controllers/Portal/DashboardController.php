@@ -172,20 +172,25 @@ class DashboardController extends Controller
 
             $secretSantaEntry = null;
             if (\Illuminate\Support\Facades\Schema::hasTable('secret_santa_entries')) {
-                $rawPhoneDigits = preg_replace('/\D+/', '', (string) ($memberRecord?->phone ?? $user->phone ?? '')) ?? '';
-                $normalizedPhone = (strlen($rawPhoneDigits) === 10 && str_starts_with($rawPhoneDigits, '0'))
-                    ? '233'.substr($rawPhoneDigits, 1)
-                    : $rawPhoneDigits;
+                $phoneVariants = array_values(array_unique(array_merge(
+                    \App\Models\SecretSantaEntry::phoneVariants($memberRecord?->phone),
+                    \App\Models\SecretSantaEntry::phoneVariants($memberRecord?->whatsapp_phone),
+                    \App\Models\SecretSantaEntry::phoneVariants($user->phone),
+                )));
 
                 $secretSantaEntry = \App\Models\SecretSantaEntry::query()
                     ->with('assignedEntry:id,full_name,chosen_number')
-                    ->where(function ($q) use ($user, $normalizedPhone): void {
+                    ->where(function ($q) use ($user, $phoneVariants): void {
                         $q->where('user_id', $user->id);
-                        if (strlen($normalizedPhone) >= 7) {
-                            $q->orWhere('phone_normalized', $normalizedPhone);
+                        if ($phoneVariants !== []) {
+                            $q->orWhereIn('phone_normalized', $phoneVariants);
                         }
                     })
                     ->first();
+
+                if ($secretSantaEntry && $secretSantaEntry->user_id === null) {
+                    $secretSantaEntry->forceFill(['user_id' => $user->id])->save();
+                }
             }
 
             return view('portal.member-dashboard', [

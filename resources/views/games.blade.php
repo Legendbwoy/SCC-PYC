@@ -211,16 +211,39 @@
                         </div>
                     </div>
 
-                    <div id="pycTriviaSummary" class="hidden rounded-2xl bg-gradient-to-br from-[#0B2545] to-[#16407B] text-white p-6 text-center space-y-3 pyc-anim-pop">
-                        <p class="text-xs font-extrabold uppercase tracking-wider text-[#F5C542]">Round Complete</p>
-                        <h3 id="pycTriviaFinalScore" class="text-3xl font-extrabold"></h3>
-                        <p id="pycTriviaFinalNote" class="text-xs text-sky-100"></p>
-                        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                            <button type="button" onclick="pycShareScore('Bible & Catholic Trivia', document.getElementById('pycTriviaFinalScore').textContent)"
-                                    class="rounded-full bg-white/15 hover:bg-white/25 border border-white/25 px-5 py-2 text-xs font-bold text-white cursor-pointer transition">
-                                Share Score
-                            </button>
-                            <button type="button" onclick="pycStartTrivia()" class="btn-pyc-gold px-6 py-2 text-xs">Play Another Round</button>
+                    <div id="pycTriviaSummary" class="hidden rounded-2xl bg-gradient-to-br from-[#0B2545] to-[#16407B] text-white p-6 space-y-5 pyc-anim-pop">
+                        <div class="text-center space-y-3">
+                            <p class="text-xs font-extrabold uppercase tracking-wider text-[#F5C542]">Round Complete</p>
+                            <h3 id="pycTriviaFinalScore" class="text-3xl font-extrabold"></h3>
+                            <p id="pycTriviaFinalNote" class="text-xs text-sky-100"></p>
+                            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                <button type="button" onclick="pycShareScore('Bible & Catholic Trivia', document.getElementById('pycTriviaFinalScore').textContent)"
+                                        class="rounded-full bg-white/15 hover:bg-white/25 border border-white/25 px-5 py-2 text-xs font-bold text-white cursor-pointer transition">
+                                    Share Score
+                                </button>
+                                <button type="button" onclick="pycStartTrivia()" class="btn-pyc-gold px-6 py-2 text-xs">Play Another Round</button>
+                            </div>
+                        </div>
+
+                        <!-- Post-Quiz Answer Review -->
+                        <div class="rounded-2xl bg-white/95 text-slate-800 p-4 sm:p-5 space-y-3 text-left">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                                <div>
+                                    <h4 class="text-sm font-extrabold text-[#0B2545]">Quiz Answer Review</h4>
+                                    <p id="pycTriviaReviewStats" class="text-[11px] text-slate-500"></p>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                                    <button type="button" data-review-filter="all" onclick="pycRenderTriviaReview('all')"
+                                            class="pyc-review-filter px-3 py-1 rounded-full bg-[#0F2D59] text-white cursor-pointer">
+                                        All
+                                    </button>
+                                    <button type="button" data-review-filter="wrong" onclick="pycRenderTriviaReview('wrong')"
+                                            class="pyc-review-filter px-3 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                                        Wrong Only
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="pycTriviaReviewList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
                         </div>
                     </div>
                 </section>
@@ -358,8 +381,17 @@
                         </span>
                     </div>
 
-                    <div class="space-y-4">
-                        <p class="text-xs text-slate-600">Tap the scrambled words below in the correct order to rebuild today's Bible verse:</p>
+                    <div id="pycScrambleCompletedBox" class="{{ !empty($dailyVerseCompletedToday) ? '' : 'hidden' }} rounded-2xl border border-emerald-200 bg-emerald-50/80 p-6 text-center space-y-2.5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">
+                            &#10003; Completed for Today
+                        </span>
+                        <p class="text-sm sm:text-base font-serif font-bold text-[#0B2545] leading-relaxed">&ldquo;{{ $dailyVerse['text'] }}&rdquo;</p>
+                        <p class="text-xs font-extrabold text-[#1E549F]">&mdash; {{ $dailyVerse['reference'] }}</p>
+                        <p class="text-[11px] text-slate-500 pt-1">You have completed today&apos;s Daily Word. Come back tomorrow for a new Scripture challenge!</p>
+                    </div>
+
+                    <div id="pycScrambleActiveBox" class="{{ !empty($dailyVerseCompletedToday) ? 'hidden' : '' }} space-y-4">
+                        <p class="text-xs text-slate-600">Tap the scrambled words below to assemble today&apos;s Bible verse in line with its meaning:</p>
                         <div id="pycScrambleAnswer" class="min-h-[72px] rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 flex flex-wrap gap-2 items-center"></div>
                         <div id="pycScramblePool" class="flex flex-wrap gap-2"></div>
                         <div id="pycScrambleFeedback" class="hidden rounded-2xl border p-4 text-xs font-semibold pyc-anim-pop"></div>
@@ -910,6 +942,9 @@
             const VESTMENT_BANK = @json($liturgicalMatches);
             const MASS_SEQUENCES = @json($massSequences);
             const DAILY_VERSE = @json($dailyVerse);
+            const DAILY_VERSE_COMPLETED = @json((bool) ($dailyVerseCompletedToday ?? false));
+            const DAILY_DATE_KEY = @json($dailyDateKey ?? date('Y-m-d'));
+            const CURRENT_USER_ID = @json(auth()->id());
             const SCORE_ENDPOINT = @json(route('games.score'));
             const CSRF_TOKEN = @json(csrf_token());
 
@@ -1332,6 +1367,7 @@
                 triviaQueue = picked;
                 addSeenTriviaIds(picked.map(q => q.id));
                 triviaIdx = 0; triviaScore = 0; triviaStreak = 0; triviaCorrectCount = 0; trivia5050Used = false;
+                window.pycTriviaReviewLog = [];
                 const b50 = document.getElementById('pycTrivia5050Btn');
                 if (b50) { b50.disabled = false; b50.classList.remove('opacity-40', 'hidden'); b50.textContent = '50/50 Lifeline'; }
                 const pBtn = document.getElementById('pycTriviaPauseBtn');
@@ -1421,6 +1457,19 @@
                     else if (btn === clickedBtn) btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-900');
                 });
 
+                const qObj = triviaQueue[triviaIdx] || {};
+                const correctOpt = indexedOpts.find((o) => o.isCorrect);
+                window.pycTriviaReviewLog = window.pycTriviaReviewLog || [];
+                window.pycTriviaReviewLog.push({
+                    num: triviaIdx + 1,
+                    question: qObj.question || '',
+                    category: qObj.category || '',
+                    selected: timedOut ? 'Time expired (no answer)' : (clickedBtn?.textContent || ''),
+                    correct: correctOpt ? correctOpt.label : '',
+                    isCorrect: !!isCorrect,
+                    note: note || '',
+                });
+
                 const fb = document.getElementById('pycTriviaFeedback');
                 fb.classList.remove('hidden');
                 if (isCorrect) {
@@ -1461,6 +1510,7 @@
                     const acc = Math.round((triviaCorrectCount / triviaQueue.length) * 100);
                     document.getElementById('pycTriviaFinalScore').textContent = `${triviaScore} Points (${acc}%)`;
                     document.getElementById('pycTriviaFinalNote').textContent = `You answered ${triviaCorrectCount} of ${triviaQueue.length} questions correctly.`;
+                    window.pycRenderTriviaReview('all');
                     if (acc >= 70) {
                         unlockBadge('trivia_scholar');
                         playSfx('fanfare');
@@ -1470,6 +1520,50 @@
                     return;
                 }
                 renderTriviaQuestion();
+            };
+
+            window.pycRenderTriviaReview = function (filterMode = 'all') {
+                const log = window.pycTriviaReviewLog || [];
+                const listEl = document.getElementById('pycTriviaReviewList');
+                const statsEl = document.getElementById('pycTriviaReviewStats');
+                if (!listEl) return;
+
+                const wrongCount = log.filter((item) => !item.isCorrect).length;
+                const rightCount = log.length - wrongCount;
+                if (statsEl) {
+                    statsEl.textContent = `${rightCount} Correct • ${wrongCount} Wrong`;
+                }
+
+                document.querySelectorAll('.pyc-review-filter').forEach((btn) => {
+                    const active = btn.getAttribute('data-review-filter') === filterMode;
+                    btn.className = 'pyc-review-filter px-3 py-1 rounded-full cursor-pointer ' + (active
+                        ? 'bg-[#0F2D59] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+                });
+
+                const items = filterMode === 'wrong' ? log.filter((item) => !item.isCorrect) : log;
+                if (items.length === 0) {
+                    listEl.innerHTML = `<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center text-xs font-bold text-emerald-800">Perfect round! You didn't miss any questions.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = items.map((item) => `
+                    <div class="rounded-xl border p-3.5 space-y-1.5 ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/60'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Q${item.num} &bull; ${escapeHtml(item.category)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${item.isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${item.isCorrect ? '✓ Correct' : '✕ Wrong'}
+                            </span>
+                        </div>
+                        <p class="text-xs font-extrabold text-[#0B2545]">${escapeHtml(item.question)}</p>
+                        ${item.isCorrect
+                            ? `<p class="text-[11px] font-semibold text-emerald-800">Your Answer: ${escapeHtml(item.selected)}</p>`
+                            : `<p class="text-[11px] font-semibold text-rose-700">Your Answer: ${escapeHtml(item.selected)}</p>
+                               <p class="text-[11px] font-extrabold text-emerald-800">Correct Answer: ${escapeHtml(item.correct)}</p>`
+                        }
+                        ${item.note ? `<p class="text-[11px] text-slate-600 leading-relaxed">${escapeHtml(item.note)}</p>` : ''}
+                    </div>
+                `).join('');
             };
 
             // ---------------- GAME 2: WHO AM I ----------------
@@ -1724,9 +1818,27 @@
 
             // ---------------- GAME 5: DAILY SCRIPTURE SCRAMBLE ----------------
             const scrambleTargetWords = String(DAILY_VERSE.text || '').trim().split(/\s+/);
-            let scramblePool = [], scramblePicked = [], scrambleSolved = false;
+            let scramblePool = [], scramblePicked = [], scrambleSolved = DAILY_VERSE_COMPLETED;
+            const dailyStorageKey = CURRENT_USER_ID ? `pyc-daily-verse-done-${DAILY_DATE_KEY}-${CURRENT_USER_ID}` : null;
+
+            function closeDailyVerseForMember() {
+                if (!CURRENT_USER_ID) return;
+                try { if (dailyStorageKey) localStorage.setItem(dailyStorageKey, '1'); } catch (_) {}
+                document.getElementById('pycScrambleActiveBox')?.classList.add('hidden');
+                document.getElementById('pycScrambleCompletedBox')?.classList.remove('hidden');
+            }
+
+            if (CURRENT_USER_ID) {
+                try {
+                    if (DAILY_VERSE_COMPLETED || (dailyStorageKey && localStorage.getItem(dailyStorageKey) === '1')) {
+                        scrambleSolved = true;
+                        closeDailyVerseForMember();
+                    }
+                } catch (_) {}
+            }
 
             window.pycResetScramble = function () {
+                if (scrambleSolved && CURRENT_USER_ID) return;
                 scrambleSolved = false;
                 scramblePicked = [];
                 scramblePool = shuffle(scrambleTargetWords.map((word, id) => ({ id, word })));
@@ -1774,13 +1886,57 @@
                 });
             }
 
+            function normalizeVerseTokens(words) {
+                return words
+                    .map((w) => String(w || '').toLowerCase().replace(/[^a-z0-9']/g, ''))
+                    .filter((w) => w.length > 0);
+            }
+
+            function isVerseMeaningAligned(pickedWords, targetWords) {
+                if (pickedWords.length < targetWords.length) return false;
+                const a = normalizeVerseTokens(pickedWords);
+                const b = normalizeVerseTokens(targetWords);
+                if (a.length === 0 || b.length === 0) return false;
+                if (a.join(' ') === b.join(' ')) return true;
+                if (b.length <= 3) return a.join(' ') === b.join(' ');
+
+                // Count matching consecutive 2-word phrases (bigrams) so valid clause rearrangements pass
+                const targetBigrams = new Set();
+                for (let i = 0; i < b.length - 1; i++) {
+                    targetBigrams.add(`${b[i]} ${b[i + 1]}`);
+                }
+                let bigramHits = 0;
+                for (let i = 0; i < a.length - 1; i++) {
+                    if (targetBigrams.has(`${a[i]} ${a[i + 1]}`)) bigramHits++;
+                }
+                const bigramRatio = bigramHits / Math.max(1, targetBigrams.size);
+
+                // Also verify overall word order closeness (Kendall-style position delta)
+                let closePositions = 0;
+                a.forEach((tok, idx) => {
+                    const targetIdx = b.indexOf(tok);
+                    if (targetIdx !== -1 && Math.abs(targetIdx - idx) <= Math.max(2, Math.floor(b.length * 0.25))) {
+                        closePositions++;
+                    }
+                });
+                const orderRatio = closePositions / b.length;
+
+                return bigramRatio >= 0.65 && orderRatio >= 0.65;
+            }
+
             window.pycCheckScramble = function () {
                 const fb = document.getElementById('pycScrambleFeedback');
                 fb.classList.remove('hidden');
-                const attempt = scramblePicked.map(t => t.word).join(' ').toLowerCase();
-                const expected = scrambleTargetWords.join(' ').toLowerCase();
 
-                if (attempt === expected) {
+                if (scramblePicked.length < scrambleTargetWords.length) {
+                    fb.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-900 pyc-anim-pop';
+                    fb.textContent = `Please place all ${scrambleTargetWords.length} words before checking.`;
+                    playSfx('wrong');
+                    return;
+                }
+
+                const pickedWords = scramblePicked.map(t => t.word);
+                if (isVerseMeaningAligned(pickedWords, scrambleTargetWords)) {
                     scrambleSolved = true;
                     fb.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900 pyc-anim-pop';
                     fb.textContent = `Amen! You solved today's verse (${DAILY_VERSE.reference})! +25 pts`;
@@ -1788,9 +1944,12 @@
                     playSfx('fanfare');
                     if (window.pycLaunchConfetti) window.pycLaunchConfetti('pycGameConfetti', 3500);
                     submitGameScore('daily_verse', 25, 25, 100);
+                    if (CURRENT_USER_ID) {
+                        setTimeout(closeDailyVerseForMember, 1400);
+                    }
                 } else {
                     fb.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-semibold text-amber-900 pyc-anim-pop';
-                    fb.textContent = 'Not quite in order yet — tap placed words to return them and try again!';
+                    fb.textContent = 'Meaning is not quite aligned with the verse yet — tap placed words to rearrange and try again!';
                     playSfx('wrong');
                 }
             };

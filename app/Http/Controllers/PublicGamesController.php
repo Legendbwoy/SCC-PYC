@@ -32,9 +32,17 @@ class PublicGamesController extends Controller
         /** @var User|null $user */
         $user = $request->user();
         $userSociety = null;
+        $dailyVerseCompletedToday = false;
         if ($user !== null) {
             $user->loadMissing('memberAccount.member.groups:id,name');
             $userSociety = $user->memberAccount?->member?->groups?->first()?->name;
+            if ($this->scoresTableReady()) {
+                $dailyVerseCompletedToday = FaithGameScore::query()
+                    ->where('user_id', $user->id)
+                    ->where('game_type', 'daily_verse')
+                    ->where('played_at', '>=', $today->startOfDay())
+                    ->exists();
+            }
         }
 
         return view('games', [
@@ -47,6 +55,8 @@ class PublicGamesController extends Controller
             'massSequences' => FaithGamesCatalog::massOrderSequences(),
             'dailyVerse' => $dailyVerse,
             'dailyDateLabel' => $today->format('D, M j, Y'),
+            'dailyDateKey' => $today->toDateString(),
+            'dailyVerseCompletedToday' => $dailyVerseCompletedToday,
             'userSociety' => $userSociety,
             'canManageQuestions' => $user?->isExecutiveOfficer() ?? false,
             'leaderboard' => $this->leaderboardData(),
@@ -243,6 +253,22 @@ class PublicGamesController extends Controller
             $memberId = $member?->id;
             $societyName = $member?->groups?->first()?->name;
             $playerName = $user->name;
+
+            if ($validated['game_type'] === 'daily_verse') {
+                $todayStart = CarbonImmutable::now('Africa/Accra')->startOfDay();
+                $alreadyDone = FaithGameScore::query()
+                    ->where('user_id', $user->id)
+                    ->where('game_type', 'daily_verse')
+                    ->where('played_at', '>=', $todayStart)
+                    ->exists();
+                if ($alreadyDone) {
+                    return response()->json([
+                        'saved' => false,
+                        'already_completed' => true,
+                        'leaderboard' => $this->leaderboardData(),
+                    ]);
+                }
+            }
         }
 
         FaithGameScore::query()->create([

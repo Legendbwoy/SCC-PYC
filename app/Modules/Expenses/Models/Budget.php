@@ -6,7 +6,7 @@ namespace App\Modules\Expenses\Models;
 
 use App\Models\User;
 use App\Modules\Events\Models\PycEvent;
-use App\Support\Finance\Money;
+use App\Support\Shared\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;

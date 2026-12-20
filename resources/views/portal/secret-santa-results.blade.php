@@ -57,6 +57,7 @@
                         <th class="px-4 py-3 text-left font-bold">Gifting To (Recipient)</th>
                         <th class="px-4 py-3 text-left font-bold">Status</th>
                         <th class="px-4 py-3 text-left font-bold">Drawn At</th>
+                        <th class="px-4 py-3 text-right font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -91,10 +92,23 @@
                             <td class="px-4 py-3 text-slate-500">
                                 {{ $entry->drawn_at?->timezone('Africa/Accra')->format('d M Y, g:i A') ?? '—' }}
                             </td>
+                            <td class="px-4 py-3 text-right">
+                                <form method="POST" action="{{ route('secret-santa.results.destroy', $entry) }}"
+                                      data-swal-confirm="Remove {{ $entry->full_name }} (#{{ $entry->chosen_number }}) from Secret Santa? Their number and any matched card will become available again."
+                                      data-swal-title="Revert & Remove Entry"
+                                      data-swal-variant="danger">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100 cursor-pointer">
+                                        Revert / Remove
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-xs text-slate-400">
+                            <td colspan="7" class="px-4 py-10 text-center text-xs text-slate-400">
                                 No Secret Santa participants yet.
                             </td>
                         </tr>

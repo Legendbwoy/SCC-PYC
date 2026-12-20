@@ -169,6 +169,7 @@ Route::post('/secret-santa/draw', [\App\Http\Controllers\SecretSantaController::
 Route::post('/secret-santa/receipt-code', [\App\Http\Controllers\SecretSantaController::class, 'revealQrByNumber'])->middleware('throttle:30,1')->name('secret-santa.receipt-code');
 Route::post('/secret-santa/scan-receipt', [\App\Http\Controllers\SecretSantaController::class, 'scanReceipt'])->middleware('throttle:30,1')->name('secret-santa.scan-receipt');
 Route::get('/secret-santa/results', [\App\Http\Controllers\SecretSantaController::class, 'results'])->middleware('auth')->name('secret-santa.results');
+Route::delete('/secret-santa/results/{entry}', [\App\Http\Controllers\SecretSantaController::class, 'destroyEntry'])->middleware('auth')->name('secret-santa.results.destroy');
 Route::get('/api/games/trivia-bank', [PublicGamesController::class, 'triviaBank'])->middleware('throttle:30,1')->name('games.trivia-bank');
 Route::post('/games/score', [PublicGamesController::class, 'storeScore'])->middleware('throttle:20,1')->name('games.score');
 Route::get('/api/faith-guide/faqs', [FaithGuideController::class, 'faqs'])->name('faith-guide.faqs');

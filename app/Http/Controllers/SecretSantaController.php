@@ -8,6 +8,7 @@ use App\Models\SecretSantaEntry;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -40,6 +41,26 @@ class SecretSantaController extends Controller
             'pendingCount' => max(0, $totalCount - $drawnCount),
             'isVotingOpen' => SecretSantaEntry::isVotingOpen(),
         ]);
+    }
+
+    public function destroyEntry(Request $request, SecretSantaEntry $entry): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->isExecutiveOfficer(), 403);
+
+        $label = "{$entry->full_name} (#{$entry->chosen_number})";
+
+        SecretSantaEntry::query()
+            ->where('assigned_entry_id', $entry->id)
+            ->update([
+                'assigned_entry_id' => null,
+                'drawn_at' => null,
+            ]);
+
+        $entry->delete();
+
+        return back()->with('status', "Removed Secret Santa entry for {$label}. Any paired card is now available again.");
     }
 
     public function lookup(Request $request): JsonResponse

@@ -223,7 +223,7 @@ class UserManagementController extends Controller
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'sms_two_factor_enabled' => false,
-            'two_factor_method' => null,
+            'two_factor_method' => 'sms',
             'two_factor_pin_hash' => null,
             'two_factor_pin_length' => null,
         ])->save();

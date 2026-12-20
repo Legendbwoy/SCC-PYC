@@ -97,12 +97,24 @@ class DirectChatController extends Controller
                 ->get(['id', 'name', 'email', 'last_seen_at']);
 
             $priestIds = $priests->pluck('id')->all();
+            $executiveRoles = PycRole::executiveRoleNames();
+
+            $conversations = $conversations
+                ->filter(static fn (DirectConversation $conv): bool => ! ($conv->otherParticipant($user)?->isExecutiveOfficer() ?? false))
+                ->values();
+
+            if ($activeConversation instanceof DirectConversation && ($activeConversation->otherParticipant($user)?->isExecutiveOfficer() ?? false)) {
+                $activeConversation = null;
+                $messages = collect();
+                $hasOlderMessages = false;
+            }
 
             $members = User::query()
                 ->with('roles:id,name')
                 ->where('status', 'active')
                 ->where('id', '!=', $user->id)
                 ->when($priestIds !== [], fn ($q) => $q->whereNotIn('id', $priestIds))
+                ->whereDoesntHave('roles', static fn ($q) => $q->whereIn('name', $executiveRoles))
                 ->orderByRaw('CASE WHEN last_seen_at >= ? THEN 0 ELSE 1 END', [now()->subMinutes(2)])
                 ->orderBy('name')
                 ->limit(150)
@@ -113,6 +125,7 @@ class DirectChatController extends Controller
                     ->where('status', 'active')
                     ->where('id', '!=', $user->id)
                     ->where('last_seen_at', '>=', now()->subMinutes(2))
+                    ->whereDoesntHave('roles', static fn ($q) => $q->whereIn('name', $executiveRoles))
                     ->count();
             }
         }
@@ -151,6 +164,10 @@ class DirectChatController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
+        if ($recipient->isExecutiveOfficer()) {
+            return back()->withErrors(['chat' => 'Executive officer accounts are not available in chat.']);
+        }
+
         $conversation = DirectConversation::findOrCreateBetween((int) $user->id, (int) $recipient->id);
 
         return redirect()->route('chat.index', ['conversation' => $conversation->id]);
@@ -166,10 +183,12 @@ class DirectChatController extends Controller
                 ->where('id', $user->id)
                 ->update(['last_seen_at' => now()]);
 
+            $executiveRoles = PycRole::executiveRoleNames();
             $onlineIds = User::query()
                 ->where('status', 'active')
                 ->where('id', '!=', $user->id)
                 ->where('last_seen_at', '>=', now()->subMinutes(2))
+                ->whereDoesntHave('roles', static fn ($q) => $q->whereIn('name', $executiveRoles))
                 ->pluck('id')
                 ->map(static fn ($id): int => (int) $id)
                 ->all();

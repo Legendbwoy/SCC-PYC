@@ -148,7 +148,12 @@ class DashboardController extends Controller
                 ? \App\Models\FaithGameScore::query()->where('user_id', $user->id)->where('created_at', '>=', $monthStart)->count()
                 : 0;
             $myEventsAttended = $memberRecord
-                ? \App\Modules\Events\Models\EventRegistration::query()->where('member_id', $memberRecord->id)->where('attendance_status', 'checked_in')->count()
+                ? \App\Modules\Events\Models\EventRegistration::query()
+                    ->where('member_id', $memberRecord->id)
+                    ->where(static function ($q): void {
+                        $q->where('status', 'attended')->orWhereNotNull('attended_at');
+                    })
+                    ->count()
                 : 0;
             $myPrayersOffered = \Illuminate\Support\Facades\Schema::hasTable('prayer_intention_reactions')
                 ? \App\Models\PrayerIntentionReaction::query()->where('user_id', $user->id)->count()

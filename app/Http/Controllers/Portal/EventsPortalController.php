@@ -263,11 +263,19 @@ class EventsPortalController extends Controller
         });
 
         if (! $registration) {
-            if ($request->expectsJson()) {
-                return response()->json(['ok' => false, 'message' => 'No active registration found for this pass or member number.'], 404);
+            if (($windowError = $this->checkInWindowError($event)) !== null) {
+                return $this->backOrJsonError($request, $windowError, 422);
             }
 
-            return back()->withErrors(['code' => 'No active registration found for this pass or member number.']);
+            $registration = $this->findOrCreateWalkInRegistration($event, $rawCode);
+        }
+
+        if (! $registration) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'No active registration or CYC member found for this pass or member number.'], 404);
+            }
+
+            return back()->withErrors(['code' => 'No active registration or CYC member found for this pass or member number.']);
         }
 
         if (($windowError = $this->checkInWindowError($event)) !== null) {
@@ -425,10 +433,18 @@ class EventsPortalController extends Controller
 
                 return strtoupper((string) ($reg->member?->member_number ?? '')) === $rawCode;
             });
+
+            if (! $registration) {
+                if (($windowError = $this->checkInWindowError($event)) !== null) {
+                    return $this->scannerResponse($request, false, $windowError, 422);
+                }
+
+                $registration = $this->findOrCreateWalkInRegistration($event, $rawCode);
+            }
         }
 
         if (! $registration) {
-            return $this->scannerResponse($request, false, 'No active registration found for this QR pass or member number.', 404);
+            return $this->scannerResponse($request, false, 'No active registration or CYC member found for this QR pass or member number.', 404);
         }
 
         if ($registration->status === 'cancelled') {
@@ -518,5 +534,48 @@ class EventsPortalController extends Controller
         }
 
         return null;
+    }
+
+    private function findOrCreateWalkInRegistration(PycEvent $event, string $rawCode): ?EventRegistration
+    {
+        $candidates = [$rawCode];
+        if (str_starts_with($rawCode, 'CYC-')) {
+            $candidates[] = 'PYC-'.substr($rawCode, 4);
+        } elseif (str_starts_with($rawCode, 'PYC-')) {
+            $candidates[] = 'CYC-'.substr($rawCode, 4);
+        }
+
+        $member = \App\Modules\Membership\Models\Member::query()
+            ->whereIn('member_number', $candidates)
+            ->where('status', 'active')
+            ->first();
+
+        if (! $member) {
+            return null;
+        }
+
+        $registration = EventRegistration::query()->updateOrCreate(
+            [
+                'event_id' => $event->id,
+                'member_id' => $member->id,
+            ],
+            [
+                'status' => 'registered',
+                'registered_at' => now(),
+                'cancelled_at' => null,
+                'cancellation_reason' => null,
+            ]
+        );
+
+        return $registration->load(['member', 'event', 'recorder']);
+    }
+
+    private function backOrJsonError(Request $request, string $message, int $status = 422): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => false, 'message' => $message], $status);
+        }
+
+        return back()->withErrors(['code' => $message]);
     }
 }

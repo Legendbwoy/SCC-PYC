@@ -2,9 +2,19 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0F2D59">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SCC-CYC">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/cyc-app-icon-180.png">
     <link rel="manifest" href="/manifest.webmanifest">
+    <script>
+        if (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true) {
+            window.location.replace('/dashboard');
+        }
+    </script>
     <title>{{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (CYC)' }}</title>
     @if(!empty($pycBranding['favicon_url']))
         <link rel="icon" href="{{ $pycBranding['favicon_url'] }}">
@@ -1288,6 +1298,7 @@
             })();
         </script>
     @endif
+    <x-pyc-pwa-install />
     <x-pyc-faith-chatbot />
     <x-pyc-whats-new-modal />
 </body>

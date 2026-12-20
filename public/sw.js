@@ -1,5 +1,11 @@
-const CACHE_NAME = 'scc-cyc-games-v1';
-const PRECACHE_URLS = ['/games', '/manifest.webmanifest'];
+const CACHE_NAME = 'scc-cyc-app-v2026-12-20-2';
+const PRECACHE_URLS = [
+  '/games',
+  '/manifest.webmanifest',
+  '/images/cyc-app-icon-180.png',
+  '/images/cyc-app-icon-192.png',
+  '/images/cyc-app-icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

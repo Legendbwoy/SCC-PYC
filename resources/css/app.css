@@ -346,6 +346,25 @@ html.dark .bg-sky-100.text-\[\#0F2D59\] {
     color: #0F2D59 !important;
 }
 
+/* Native Mobile App Feel (iOS & Android Standalone PWA) */
+html, body {
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+}
+
+a, button, input, select, textarea {
+    touch-action: manipulation;
+}
+
+@media (display-mode: standalone) {
+    header.fixed {
+        padding-top: max(0.625rem, env(safe-area-inset-top));
+    }
+    nav.fixed.bottom-2\.5 {
+        bottom: max(0.625rem, env(safe-area-inset-bottom));
+    }
+}
+
 html.dark .divide-slate-100 > :not(:last-child),
 html.dark .divide-slate-200 > :not(:last-child),
 html.dark .divide-slate-200\/80 > :not(:last-child),

@@ -2,9 +2,14 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-[#F3F6FB]">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0F2D59">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SCC-CYC">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/cyc-app-icon-180.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <title>{{ $title ?? 'Portal' }} — {{ $pycBranding['short_name'] ?? 'SCC-CYC' }}</title>
     <script>
@@ -1261,25 +1266,9 @@
                     }
                 } catch (_) {}
             };
-
-            let deferredPwaPrompt = null;
-            const pwaBtn = document.getElementById('pycPwaInstallBtn');
-            window.addEventListener('beforeinstallprompt', function (e) {
-                e.preventDefault();
-                deferredPwaPrompt = e;
-                if (pwaBtn) pwaBtn.classList.remove('hidden');
-            });
-            if (pwaBtn) {
-                pwaBtn.addEventListener('click', async function () {
-                    if (!deferredPwaPrompt) return;
-                    deferredPwaPrompt.prompt();
-                    await deferredPwaPrompt.userChoice;
-                    deferredPwaPrompt = null;
-                    pwaBtn.classList.add('hidden');
-                });
-            }
         })();
     </script>
+    <x-pyc-pwa-install />
     <x-pyc-whats-new-modal />
 </body>
 </html>

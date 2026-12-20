@@ -293,8 +293,17 @@
                                                 <button type="button" onclick="pycReactMessage({{ $msg->id }}, @js($emoji))"
                                                         class="px-1 py-0.5 rounded hover:bg-slate-200/70 text-[11px] cursor-pointer">{{ $emoji }}</button>
                                             @endforeach
+                                            @php
+                                                $replySenderName = $msg->sender?->name ?? 'Member';
+                                                $replySnippetText = $msg->audio_path
+                                                    ? 'Voice Note'
+                                                    : ($msg->attachment_name ?: mb_strimwidth((string) $msg->body, 0, 60, '...'));
+                                            @endphp
                                             <button type="button"
-                                                    onclick="pycSetReply({{ $msg->id }}, @js($msg->sender?->name ?? 'Member'), @js($msg->audio_path ? 'Voice Note' : ($msg->attachment_name ?: mb_strimwidth($msg->body, 0, 60, '...'))))"
+                                                    data-reply-id="{{ $msg->id }}"
+                                                    data-reply-sender="{{ $replySenderName }}"
+                                                    data-reply-snippet="{{ $replySnippetText }}"
+                                                    onclick="pycSetReply(this.dataset.replyId, this.dataset.replySender, this.dataset.replySnippet)"
                                                     class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:bg-slate-200/70 cursor-pointer">
                                                 Reply
                                             </button>
@@ -393,7 +402,7 @@
     <script>
         (function () {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const allowedReactions = @json($allowedReactions ?? ['❤️', '🙏', '👍', '😂', '✝️']);
+            const allowedReactions = {!! json_encode($allowedReactions ?? ['❤️', '🙏', '👍', '😂', '✝️']) !!};
 
             window.pycSwitchChatTab = function (tab) {
                 document.querySelectorAll('.pyc-chat-panel').forEach(function (el) {

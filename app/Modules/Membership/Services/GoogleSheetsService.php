@@ -239,9 +239,15 @@ class GoogleSheetsService implements GoogleSheetsClientInterface
     private function resolveServiceAccountAccessToken(): ?string
     {
         $jsonPath = trim((string) config('pyc.membership.google_sheets.service_account_json_path', ''));
-        $rawJson = ($jsonPath !== '' && is_file($jsonPath))
-            ? (string) file_get_contents($jsonPath)
-            : GatewayCredential::getSecret('google_sheets.service_account_json');
+        $envJson = trim((string) config('pyc.membership.google_sheets.service_account_json', ''));
+
+        if ($jsonPath !== '' && is_file($jsonPath)) {
+            $rawJson = (string) file_get_contents($jsonPath);
+        } elseif ($envJson !== '') {
+            $rawJson = $envJson;
+        } else {
+            $rawJson = GatewayCredential::getSecret('google_sheets.service_account_json');
+        }
 
         if ($rawJson === '') {
             return null;

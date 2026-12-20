@@ -51,6 +51,7 @@ return [
             'spreadsheet_id' => env('GOOGLE_SHEETS_SPREADSHEET_ID', '1stbgkded9TQGHdLtLw2Qf7FB3QHCaSti0vRsCAvJtOU'),
             'sheet_range' => env('GOOGLE_SHEETS_RANGE', 'Form Responses 1!A1:AZ5000'),
             'service_account_json_path' => env('GOOGLE_SERVICE_ACCOUNT_JSON_PATH', ''),
+            'service_account_json' => env('GOOGLE_SERVICE_ACCOUNT_JSON', ''),
             'api_key' => env('GOOGLE_SHEETS_API_KEY', ''),
             'default_field_mapping' => [
                 'external_response_id' => ['Response ID', 'response_id', 'Submission ID'],

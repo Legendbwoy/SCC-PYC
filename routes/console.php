@@ -11,7 +11,8 @@ Artisan::command('inspire', function (): void {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('pyc:sync-google-members')
-    ->everyFifteenMinutes()
+    ->hourly()
+    ->timezone('Africa/Accra')
     ->withoutOverlapping();
 
 Schedule::command('pyc:generate-monthly-dues')

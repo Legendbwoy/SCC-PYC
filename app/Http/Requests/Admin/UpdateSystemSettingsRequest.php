@@ -62,6 +62,8 @@ class UpdateSystemSettingsRequest extends FormRequest
             'default_bible_translation' => ['nullable', 'string', 'in:dra,kjv,nkjv,nlt,niv,esv,web,asv'],
             'rosary_openai_api_key' => ['nullable', 'string', 'max:255'],
             'clear_rosary_openai_api_key' => ['nullable', 'boolean'],
+            'google_sheets_service_account_json' => ['nullable', 'string', 'max:16000'],
+            'clear_google_sheets_service_account_json' => ['nullable', 'boolean'],
         ];
     }
 }

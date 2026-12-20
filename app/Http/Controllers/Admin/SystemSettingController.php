@@ -41,12 +41,17 @@ class SystemSettingController extends Controller
             || ! empty(config('services.openai.key'))
             || ! empty(env('OPENAI_API_KEY'));
 
+        $hasGoogleSheetsServiceAccount = GatewayCredential::hasSecret('google_sheets.service_account_json')
+            || ! empty(config('pyc.membership.google_sheets.service_account_json'))
+            || (! empty(config('pyc.membership.google_sheets.service_account_json_path')) && is_file((string) config('pyc.membership.google_sheets.service_account_json_path')));
+
         return view('admin.settings.index', [
             'branding' => $this->settingService->branding(),
             'monthlyDues' => $monthlyDues,
             'rosaryCorePrayers' => CatholicPrayersCatalog::rosaryCorePrayers(),
             'parishRecordings' => $parishRecordings,
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
+            'hasGoogleSheetsServiceAccount' => $hasGoogleSheetsServiceAccount,
             'preEventCheckinMinutes' => (int) ($this->settingService->get('events.pre_event_checkin_minutes') ?? 60),
             'bibleVersions' => ScriptureTextService::availableVersions(),
             'paymentTierRules' => app(PaymentLimitsResolver::class)->configuredRules(),
@@ -257,6 +262,19 @@ class SystemSettingController extends Controller
             GatewayCredential::setSecret('rosary.openai_api_key', '', $actor);
         } elseif (! empty($validated['rosary_openai_api_key'])) {
             GatewayCredential::setSecret('rosary.openai_api_key', trim((string) $validated['rosary_openai_api_key']), $actor);
+        }
+
+        if (! empty($validated['clear_google_sheets_service_account_json'])) {
+            GatewayCredential::setSecret('google_sheets.service_account_json', '', $actor);
+            \Illuminate\Support\Facades\Cache::forget('pyc.integrations.google_sheets.access_token');
+        } elseif (! empty($validated['google_sheets_service_account_json'])) {
+            $rawJson = trim((string) $validated['google_sheets_service_account_json']);
+            $decoded = json_decode($rawJson, true);
+            if (! is_array($decoded) || empty($decoded['client_email']) || empty($decoded['private_key'])) {
+                return back()->withInput()->withErrors(['google_sheets_service_account_json' => 'Invalid Google Service Account JSON. Please paste the full JSON downloaded from Google Cloud Console.']);
+            }
+            GatewayCredential::setSecret('google_sheets.service_account_json', $rawJson, $actor);
+            \Illuminate\Support\Facades\Cache::forget('pyc.integrations.google_sheets.access_token');
         }
 
         return redirect()

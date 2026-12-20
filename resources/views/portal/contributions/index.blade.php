@@ -73,8 +73,9 @@
                         <input type="text" name="title" required placeholder="Youth Week Harvest Levy 2026" class="pyc-input py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (GHS)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Minimum / Target Amount (GHS)</label>
                         <input type="text" name="amount_ghs" required placeholder="20.00" class="pyc-input py-2 font-mono">
+                        <p class="mt-0.5 text-[10px] text-slate-400">Members pay at least this minimum and can contribute more.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Frequency</label>
@@ -115,9 +116,12 @@
                     <thead class="bg-slate-50/80 uppercase text-slate-500">
                         <tr>
                             <th class="px-5 py-3 text-left font-semibold">Campaign</th>
-                            <th class="px-5 py-3 text-left font-semibold">Rate</th>
+                            <th class="px-5 py-3 text-left font-semibold">Rate / Min</th>
                             <th class="px-5 py-3 text-left font-semibold">Effective</th>
                             <th class="px-5 py-3 text-right font-semibold">Obligations</th>
+                            @can('dues.generate')
+                                <th class="px-5 py-3 text-right font-semibold">Action</th>
+                            @endcan
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -130,6 +134,24 @@
                                 <td class="px-5 py-3 font-mono font-bold text-[#0F2D59]">{{ $camp->amountMoney()->format() }}</td>
                                 <td class="px-5 py-3 text-slate-600">{{ $camp->effective_from->format('d M Y') }}</td>
                                 <td class="px-5 py-3 text-right font-mono font-semibold">{{ number_format($camp->obligations_count) }}</td>
+                                @can('dues.generate')
+                                    <td class="px-5 py-3 text-right">
+                                        <button type="button"
+                                                onclick="pycOpenEditCampaign(@js([
+                                                    'id' => $camp->id,
+                                                    'title' => $camp->title,
+                                                    'amount_ghs' => number_format($camp->amount_pesewas / 100, 2, '.', ''),
+                                                    'effective_from' => $camp->effective_from?->toDateString(),
+                                                    'effective_to' => $camp->effective_to?->toDateString(),
+                                                    'status' => $camp->status ?? 'active',
+                                                    'allow_partial_payments' => (bool) $camp->allow_partial_payments,
+                                                    'allow_advance_payments' => (bool) $camp->allow_advance_payments,
+                                                ]))"
+                                                class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[#0F2D59] text-[11px] font-bold hover:bg-slate-50 cursor-pointer">
+                                            Edit
+                                        </button>
+                                    </td>
+                                @endcan
                             </tr>
                         @endforeach
                     </tbody>
@@ -171,4 +193,79 @@
             </div>
         </div>
     </div>
+    @can('dues.generate')
+        <div id="pycEditCampaignModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+            <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 bg-[#0F2D59] text-white border-b-2 border-[#F5C542] flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold">Edit Payment / Campaign</h3>
+                    <button type="button" onclick="document.getElementById('pycEditCampaignModal').classList.add('hidden'); document.getElementById('pycEditCampaignModal').classList.remove('flex');"
+                            class="text-sky-200 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+                </div>
+                <form id="pycEditCampaignForm" method="POST" action="" class="p-5 space-y-3 text-xs">
+                    @csrf
+                    @method('PUT')
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Campaign / Payment Name *</label>
+                        <input type="text" id="pycEditCampTitle" name="title" required maxlength="160" class="pyc-input py-2 text-xs">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Minimum / Rate (GHS) *</label>
+                            <input type="text" id="pycEditCampAmount" name="amount_ghs" required class="pyc-input py-2 text-xs font-mono">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Status *</label>
+                            <select id="pycEditCampStatus" name="status" class="pyc-input py-2 text-xs bg-white">
+                                <option value="active">Active</option>
+                                <option value="paused">Paused</option>
+                                <option value="closed">Closed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Effective From *</label>
+                            <input type="date" id="pycEditCampFrom" name="effective_from" required class="pyc-input py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Effective To</label>
+                            <input type="date" id="pycEditCampTo" name="effective_to" class="pyc-input py-2 text-xs">
+                        </div>
+                    </div>
+                    <div class="space-y-1.5 pt-1">
+                        <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="pycEditCampPartial" name="allow_partial_payments" value="1" class="rounded border-slate-300 text-[#0F2D59]">
+                            <span>Allow partial payments</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="pycEditCampAdvance" name="allow_advance_payments" value="1" class="rounded border-slate-300 text-[#0F2D59]">
+                            <span>Allow advance payments (more than minimum)</span>
+                        </label>
+                    </div>
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="document.getElementById('pycEditCampaignModal').classList.add('hidden'); document.getElementById('pycEditCampaignModal').classList.remove('flex');"
+                                class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold cursor-pointer">Cancel</button>
+                        <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            window.pycOpenEditCampaign = function (camp) {
+                const modal = document.getElementById('pycEditCampaignModal');
+                const form = document.getElementById('pycEditCampaignForm');
+                if (!modal || !form || !camp) return;
+                form.action = '/contributions/campaigns/' + camp.id;
+                document.getElementById('pycEditCampTitle').value = camp.title || '';
+                document.getElementById('pycEditCampAmount').value = camp.amount_ghs || '0.00';
+                document.getElementById('pycEditCampStatus').value = camp.status || 'active';
+                document.getElementById('pycEditCampFrom').value = camp.effective_from || '';
+                document.getElementById('pycEditCampTo').value = camp.effective_to || '';
+                document.getElementById('pycEditCampPartial').checked = !!camp.allow_partial_payments;
+                document.getElementById('pycEditCampAdvance').checked = !!camp.allow_advance_payments;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            };
+        </script>
+    @endcan
 @endcomponent

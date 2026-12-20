@@ -203,6 +203,8 @@ class MemberSelfServiceController extends Controller
             'paystackMode' => $onlineGateway['mode'],
             'onlineGateway' => $onlineGateway,
             'paystackService' => $this->paystackService,
+            'paymentLimits' => app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member),
+            'minimumPayment' => app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member)['min_money'],
         ]);
     }
 
@@ -229,9 +231,10 @@ class MemberSelfServiceController extends Controller
         ]);
 
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
-        if ($money->pesewas < 100 || $money->pesewas > 5000000) {
+        $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
+        if ($money->pesewas < $limits['min_pesewas'] || $money->pesewas > $limits['max_online_pesewas']) {
             return back()
-                ->withErrors(['amount_ghs' => 'Please enter an amount between GHS 1.00 and GHS 50,000.00.'])
+                ->withErrors(['amount_ghs' => "Please enter an amount between {$limits['min_money']->format()} and {$limits['max_online_money']->format()} ({$limits['label']})."])
                 ->withInput();
         }
 

@@ -69,7 +69,13 @@
                             </div>
                             <input id="amount_ghs" type="text" name="amount_ghs" required value="{{ old('amount_ghs', $defaultPayAmount) }}"
                                    inputmode="decimal" class="pyc-input font-mono text-base font-bold">
-                            <p class="mt-1 text-[11px] text-slate-500">Supports partial arrears payments, specific campaign selections, and multi-month advance dues.</p>
+                            <p class="mt-1 text-[11px] text-slate-500">
+                                Minimum: <strong>{{ isset($minimumPayment) ? $minimumPayment->format() : 'GHS 1.00' }}</strong>
+                                @if(!empty($paymentLimits['label']) && $paymentLimits['label'] !== 'Standard')
+                                    <span class="text-[#1E549F] font-semibold">({{ $paymentLimits['label'] }})</span>
+                                @endif
+                                &mdash; you can pay more if you wish.
+                            </p>
                         </div>
 
                         @if(isset($unpaidObligations) && $unpaidObligations->isNotEmpty())

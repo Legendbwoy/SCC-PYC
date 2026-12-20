@@ -392,6 +392,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/obligations', [ContributionsController::class, 'obligations'])->name('obligations');
             Route::post('/dues/generate', [ContributionsController::class, 'generateDues'])->name('dues.generate');
             Route::post('/campaigns', [ContributionsController::class, 'storeCampaign'])->name('campaigns.store');
+            Route::put('/campaigns/{campaign}', [ContributionsController::class, 'updateCampaign'])->name('campaigns.update');
             Route::post('/obligations/{obligation}/adjust', [ContributionsController::class, 'adjustObligation'])
                 ->name('obligations.adjust');
         });

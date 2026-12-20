@@ -58,10 +58,13 @@ class PaymentsPortalController extends Controller
 
         $postedTotal = (int) Payment::query()->where('payment_status', 'posted')->sum('amount_pesewas');
 
+        $minimumPaymentPesewas = max(100, (int) (app(\App\Support\Shared\SystemSettingService::class)->get('finance.minimum_payment_pesewas') ?? 100));
+
         return view('portal.payments.index', [
             'payments' => $query->paginate(20)->withQueryString(),
             'awaitingApproval' => $awaitingApproval,
             'postedTotal' => Money::fromPesewas($postedTotal),
+            'minimumPayment' => Money::fromPesewas($minimumPaymentPesewas, 'GHS'),
             'activeMembers' => Member::query()->where('status', 'active')->orderBy('first_name')->get(),
             'settlements' => Settlement::query()->latest('id')->limit(10)->get(),
             'filters' => ['status' => $status, 'method' => $method],
@@ -83,14 +86,19 @@ class PaymentsPortalController extends Controller
         $member = Member::query()->findOrFail((int) $validated['member_id']);
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
-        $maxSingleCashPesewas = (int) config('pyc.finance.max_single_cash_pesewas', 100000);
-        if ($maxSingleCashPesewas > 0 && $money->pesewas > $maxSingleCashPesewas) {
-            $maxMoney = Money::fromPesewas($maxSingleCashPesewas, 'GHS');
-
+        $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
+        if ($money->pesewas < $limits['min_pesewas']) {
             return redirect()
                 ->back()
                 ->withInput()
-                ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the configured {$maxMoney->format()} limit."]);
+                ->withErrors(['amount_ghs' => "Amount ({$money->format()}) is below the minimum payment of {$limits['min_money']->format()} ({$limits['label']}). Members may pay the minimum or more."]);
+        }
+
+        if ($limits['max_cash_pesewas'] > 0 && $money->pesewas > $limits['max_cash_pesewas']) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the {$limits['max_cash_money']->format()} limit ({$limits['label']})."]);
         }
 
         $payment = $this->paymentService->recordCashPayment(

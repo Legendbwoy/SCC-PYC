@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateSystemSettingsRequest;
 use App\Models\User;
 use App\Modules\Notifications\Models\GatewayCredential;
+use App\Support\Finance\PaymentLimitsResolver;
 use App\Support\Liturgical\CatholicPrayersCatalog;
 use App\Support\Liturgical\ScriptureTextService;
 use App\Support\Shared\Models\SystemSetting;
@@ -48,9 +49,12 @@ class SystemSettingController extends Controller
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
             'preEventCheckinMinutes' => (int) ($this->settingService->get('events.pre_event_checkin_minutes') ?? 60),
             'bibleVersions' => ScriptureTextService::availableVersions(),
+            'paymentTierRules' => app(PaymentLimitsResolver::class)->configuredRules(),
             'operational' => [
                 'monthly_dues_ghs' => round(((int) config('pyc.finance.monthly_dues_pesewas', 1000)) / 100, 2),
+                'minimum_payment_ghs' => round(((int) ($this->settingService->get('finance.minimum_payment_pesewas') ?? 100)) / 100, 2),
                 'max_single_cash_ghs' => round(((int) config('pyc.finance.max_single_cash_pesewas', 100000)) / 100, 2),
+                'max_online_payment_ghs' => round(((int) ($this->settingService->get('finance.max_online_payment_pesewas') ?? 5000000)) / 100, 2),
                 'allow_partial_payments' => (bool) config('pyc.finance.allow_partial_payments', true),
                 'allow_advance_payments' => (bool) config('pyc.finance.allow_advance_payments', true),
                 'invitation_ttl_hours' => (int) config('pyc.membership.invitation_ttl_hours', 72),
@@ -128,12 +132,64 @@ class SystemSettingController extends Controller
             );
         }
 
+        if (array_key_exists('minimum_payment_ghs', $validated) && $validated['minimum_payment_ghs'] !== null) {
+            $this->settingService->set(
+                key: 'finance.minimum_payment_pesewas',
+                value: (string) ((int) round(((float) $validated['minimum_payment_ghs']) * 100)),
+                group: 'finance',
+                type: 'integer',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
         if (array_key_exists('max_single_cash_ghs', $validated) && $validated['max_single_cash_ghs'] !== null) {
             $this->settingService->set(
                 key: 'finance.max_single_cash_pesewas',
                 value: (string) ((int) round(((float) $validated['max_single_cash_ghs']) * 100)),
                 group: 'finance',
                 type: 'integer',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        if (array_key_exists('max_online_payment_ghs', $validated) && $validated['max_online_payment_ghs'] !== null) {
+            $this->settingService->set(
+                key: 'finance.max_online_payment_pesewas',
+                value: (string) ((int) round(((float) $validated['max_online_payment_ghs']) * 100)),
+                group: 'finance',
+                type: 'integer',
+                isPublic: false,
+                actor: $actor,
+            );
+        }
+
+        if (array_key_exists('payment_tiers', $validated)) {
+            $cleanTiers = [];
+            foreach (($validated['payment_tiers'] ?? []) as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $label = trim((string) ($row['label'] ?? ''));
+                if ($label === '') {
+                    continue;
+                }
+                $cleanTiers[] = [
+                    'label' => $label,
+                    'employment_match' => (string) ($row['employment_match'] ?? 'any'),
+                    'min_age' => isset($row['min_age']) && $row['min_age'] !== '' ? (int) $row['min_age'] : null,
+                    'max_age' => isset($row['max_age']) && $row['max_age'] !== '' ? (int) $row['max_age'] : null,
+                    'min_payment_ghs' => round((float) ($row['min_payment_ghs'] ?? 1), 2),
+                    'max_cash_ghs' => round((float) ($row['max_cash_ghs'] ?? 1000), 2),
+                    'max_online_ghs' => round((float) ($row['max_online_ghs'] ?? 50000), 2),
+                ];
+            }
+            $this->settingService->set(
+                key: PaymentLimitsResolver::SETTING_KEY,
+                value: json_encode($cleanTiers, JSON_THROW_ON_ERROR),
+                group: 'finance',
+                type: 'json',
                 isPublic: false,
                 actor: $actor,
             );

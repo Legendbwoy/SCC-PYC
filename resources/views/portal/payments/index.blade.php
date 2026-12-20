@@ -20,7 +20,14 @@
 
         @can('payments.record_cash')
             <div class="pyc-card p-6">
-                <h2 class="text-sm font-extrabold text-slate-900 mb-3">Record Manual Cash Payment</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-extrabold text-slate-900">Record Manual Cash Payment</h2>
+                    @isset($minimumPayment)
+                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-[#0F2D59]">
+                            Min: {{ $minimumPayment->format() }} (can pay more)
+                        </span>
+                    @endisset
+                </div>
                 <form method="POST"
                       action="{{ route('payments.cash.store') }}"
                       class="space-y-3"

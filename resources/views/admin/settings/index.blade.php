@@ -167,9 +167,22 @@
                                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-700">Minimum Payment / Contribution (GHS)</label>
+                            <input type="number" step="0.01" min="0" max="10000" name="minimum_payment_ghs"
+                                   value="{{ old('minimum_payment_ghs', $operational['minimum_payment_ghs'] ?? 1) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                            <p class="mt-0.5 text-[10px] text-slate-400">Members must pay at least this minimum and can pay more.</p>
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700">Max Single Cash Receipt (GHS)</label>
                             <input type="number" step="0.01" min="1" max="100000" name="max_single_cash_ghs"
                                    value="{{ old('max_single_cash_ghs', $operational['max_single_cash_ghs'] ?? 1000) }}"
+                                   class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700">Max Online Payment (GHS)</label>
+                            <input type="number" step="0.01" min="1" max="500000" name="max_online_payment_ghs"
+                                   value="{{ old('max_online_payment_ghs', $operational['max_online_payment_ghs'] ?? 50000) }}"
                                    class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono">
                         </div>
                         <div>
@@ -207,6 +220,112 @@
                             </select>
                         </div>
                     </div>
+
+                    <!-- Age & Working Class Payment Limits -->
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-[#0B2545]">Payment Limits by Age &amp; Working Class</p>
+                                <p class="text-[11px] text-slate-500">First matching rule overrides the global Minimum, Max Cash, and Max Online limits for a member.</p>
+                            </div>
+                            <button type="button" onclick="pycAddPaymentTierRow()"
+                                    class="px-3 py-1.5 rounded-xl bg-[#0F2D59] text-[#F5C542] text-[11px] font-extrabold hover:bg-[#1E549F] cursor-pointer">
+                                + Add Tier Rule
+                            </button>
+                        </div>
+
+                        <div id="pycPaymentTiersList" class="space-y-2">
+                            @forelse(($paymentTierRules ?? []) as $tIdx => $tier)
+                                <div class="pyc-tier-row grid grid-cols-2 sm:grid-cols-7 gap-2 items-end bg-white p-2.5 rounded-xl border border-slate-200 text-[11px]">
+                                    <div class="col-span-2 sm:col-span-2">
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Tier Label</label>
+                                        <input type="text" name="payment_tiers[{{ $tIdx }}][label]" value="{{ $tier['label'] }}" placeholder="e.g. Working Class" class="pyc-input py-1.5 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Class</label>
+                                        <select name="payment_tiers[{{ $tIdx }}][employment_match]" class="pyc-input py-1.5 text-xs bg-white">
+                                            <option value="any" @selected($tier['employment_match'] === 'any')>Any</option>
+                                            <option value="working" @selected($tier['employment_match'] === 'working')>Working</option>
+                                            <option value="student" @selected($tier['employment_match'] === 'student')>Student</option>
+                                            <option value="unemployed" @selected($tier['employment_match'] === 'unemployed')>Unemployed</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Age (Min-Max)</label>
+                                        <div class="flex gap-1">
+                                            <input type="number" min="0" max="120" name="payment_tiers[{{ $tIdx }}][min_age]" value="{{ $tier['min_age'] }}" placeholder="Min" class="pyc-input py-1.5 text-xs w-1/2">
+                                            <input type="number" min="0" max="120" name="payment_tiers[{{ $tIdx }}][max_age]" value="{{ $tier['max_age'] }}" placeholder="Max" class="pyc-input py-1.5 text-xs w-1/2">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Min (GHS)</label>
+                                        <input type="number" step="0.01" min="0" name="payment_tiers[{{ $tIdx }}][min_payment_ghs]" value="{{ $tier['min_payment_ghs'] }}" class="pyc-input py-1.5 text-xs font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Max Cash</label>
+                                        <input type="number" step="0.01" min="1" name="payment_tiers[{{ $tIdx }}][max_cash_ghs]" value="{{ $tier['max_cash_ghs'] }}" class="pyc-input py-1.5 text-xs font-mono">
+                                    </div>
+                                    <div class="flex items-end gap-1">
+                                        <div class="flex-1">
+                                            <label class="block font-semibold text-slate-600 mb-0.5">Max Online</label>
+                                            <input type="number" step="0.01" min="1" name="payment_tiers[{{ $tIdx }}][max_online_ghs]" value="{{ $tier['max_online_ghs'] }}" class="pyc-input py-1.5 text-xs font-mono">
+                                        </div>
+                                        <button type="button" onclick="this.closest('.pyc-tier-row').remove()" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100 cursor-pointer">&times;</button>
+                                    </div>
+                                </div>
+                            @empty
+                                <p id="pycNoTiersHint" class="text-[11px] text-slate-400">No age/working-class overrides configured yet. Click <strong>+ Add Tier Rule</strong> to add one.</p>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <script>
+                        window.pycAddPaymentTierRow = function () {
+                            document.getElementById('pycNoTiersHint')?.remove();
+                            const list = document.getElementById('pycPaymentTiersList');
+                            const idx = list.querySelectorAll('.pyc-tier-row').length + Date.now();
+                            const row = document.createElement('div');
+                            row.className = 'pyc-tier-row grid grid-cols-2 sm:grid-cols-7 gap-2 items-end bg-white p-2.5 rounded-xl border border-slate-200 text-[11px]';
+                            row.innerHTML = `
+                                <div class="col-span-2 sm:col-span-2">
+                                    <label class="block font-semibold text-slate-600 mb-0.5">Tier Label</label>
+                                    <input type="text" name="payment_tiers[${idx}][label]" placeholder="e.g. Working Class (25+)" class="pyc-input py-1.5 text-xs">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-0.5">Class</label>
+                                    <select name="payment_tiers[${idx}][employment_match]" class="pyc-input py-1.5 text-xs bg-white">
+                                        <option value="any">Any</option>
+                                        <option value="working">Working</option>
+                                        <option value="student">Student</option>
+                                        <option value="unemployed">Unemployed</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-0.5">Age (Min-Max)</label>
+                                    <div class="flex gap-1">
+                                        <input type="number" min="0" max="120" name="payment_tiers[${idx}][min_age]" placeholder="Min" class="pyc-input py-1.5 text-xs w-1/2">
+                                        <input type="number" min="0" max="120" name="payment_tiers[${idx}][max_age]" placeholder="Max" class="pyc-input py-1.5 text-xs w-1/2">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-0.5">Min (GHS)</label>
+                                    <input type="number" step="0.01" min="0" name="payment_tiers[${idx}][min_payment_ghs]" value="10.00" class="pyc-input py-1.5 text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-0.5">Max Cash</label>
+                                    <input type="number" step="0.01" min="1" name="payment_tiers[${idx}][max_cash_ghs]" value="1000.00" class="pyc-input py-1.5 text-xs font-mono">
+                                </div>
+                                <div class="flex items-end gap-1">
+                                    <div class="flex-1">
+                                        <label class="block font-semibold text-slate-600 mb-0.5">Max Online</label>
+                                        <input type="number" step="0.01" min="1" name="payment_tiers[${idx}][max_online_ghs]" value="50000.00" class="pyc-input py-1.5 text-xs font-mono">
+                                    </div>
+                                    <button type="button" onclick="this.closest('.pyc-tier-row').remove()" class="px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100 cursor-pointer">&times;</button>
+                                </div>
+                            `;
+                            list.appendChild(row);
+                        };
+                    </script>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
                         <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">

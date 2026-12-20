@@ -149,6 +149,40 @@ class ContributionsController extends Controller
             ->with('status', "Campaign '{$campaign->title}' ({$money->format()}) created.");
     }
 
+    public function updateCampaign(Request $request, ContributionCampaign $campaign): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->can(PycPermission::DuesGenerate->value) || $request->user()?->can(PycPermission::DuesAdjust->value),
+            403
+        );
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'effective_from' => ['required', 'date'],
+            'effective_to' => ['nullable', 'date', 'after_or_equal:effective_from'],
+            'status' => ['required', 'string', Rule::in(['active', 'paused', 'closed'])],
+            'allow_partial_payments' => ['nullable', 'boolean'],
+            'allow_advance_payments' => ['nullable', 'boolean'],
+        ]);
+
+        $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
+
+        $campaign->update([
+            'title' => trim($validated['title']),
+            'amount_pesewas' => $money->pesewas,
+            'effective_from' => $validated['effective_from'],
+            'effective_to' => $validated['effective_to'] ?? null,
+            'status' => $validated['status'],
+            'allow_partial_payments' => $request->boolean('allow_partial_payments'),
+            'allow_advance_payments' => $request->boolean('allow_advance_payments'),
+        ]);
+
+        return redirect()
+            ->route('contributions.index')
+            ->with('status', "Updated '{$campaign->title}' ({$money->format()}).");
+    }
+
     public function adjustObligation(Request $request, MemberObligation $obligation): RedirectResponse
     {
         Gate::authorize('adjust', $obligation);

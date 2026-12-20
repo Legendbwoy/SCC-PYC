@@ -35,6 +35,13 @@
             const hadController = !!navigator.serviceWorker.controller;
             navigator.serviceWorker.addEventListener('controllerchange', function () {
                 if (refreshing || !hadController) return;
+                const santaModal = document.getElementById('pycSecretSantaModal');
+                const santaOpen = santaModal && !santaModal.classList.contains('hidden');
+                const activeTag = (document.activeElement?.tagName || '').toUpperCase();
+                const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+                if (santaOpen || isTyping) {
+                    return;
+                }
                 refreshing = true;
                 window.location.reload();
             });

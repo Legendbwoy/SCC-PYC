@@ -120,7 +120,7 @@
             <div id="pycSantaError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
 
             <!-- STEP 1: Phone Number -->
-            <form id="pycSantaStep1" class="{{ $santaVotingOpen ? '' : 'hidden' }} space-y-4">
+            <form id="pycSantaStep1" onsubmit="return false;" class="{{ $santaVotingOpen ? '' : 'hidden' }} space-y-4">
                 <div class="rounded-2xl bg-gradient-to-br from-rose-50 to-emerald-50/70 border border-amber-200/80 p-4 space-y-2">
                     <p class="text-xs font-extrabold text-[#7F1D1D]">Step 1 of 3 &bull; Verify Your Phone Number</p>
                     <p class="text-xs text-slate-600">Enter your phone number to prevent duplicate entries or view your drawn Secret Santa.</p>
@@ -139,7 +139,7 @@
             </form>
 
             <!-- STEP 2: Full Name & Choose Available Number -->
-            <form id="pycSantaStep2" class="hidden space-y-4">
+            <form id="pycSantaStep2" onsubmit="return false;" class="hidden space-y-4">
                 <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 space-y-1">
                     <p class="text-xs font-extrabold text-[#14532D]">Step 2 of 3 &bull; Your Name &amp; Lucky Number</p>
                     <p class="text-xs text-slate-600">Enter your full name and pick one available number below.</p>
@@ -149,6 +149,7 @@
                     <label for="pycSantaFullName" class="block text-xs font-bold text-slate-700 mb-1.5">Full Name *</label>
                     <input type="text" id="pycSantaFullName" required value="{{ $santaUserName }}"
                            placeholder="Enter your full name"
+                           onkeydown="if (event.key === 'Enter') { event.preventDefault(); document.getElementById('pycSantaNumbersGrid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }"
                            class="pyc-input text-sm">
                 </div>
 

@@ -242,6 +242,21 @@
                                             </button>
                                         </form>
                                     </details>
+                                    @if($managedUser->hasActiveTwoFactor() || ! empty($managedUser->two_factor_secret) || ! empty($managedUser->two_factor_pin_hash) || $managedUser->sms_two_factor_enabled)
+                                        <form method="POST"
+                                              action="{{ route('admin.users.reset-two-factor', $managedUser) }}"
+                                              class="mt-1.5"
+                                              data-swal-confirm="Nullify and reset 2FA (Authenticator, PIN &amp; Recovery Codes) for {{ $managedUser->name }}?"
+                                              data-swal-title="Reset User 2FA"
+                                              data-swal-confirm-text="Yes, Nullify 2FA"
+                                              data-swal-variant="danger">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 hover:underline cursor-pointer">
+                                                <x-pyc-icon name="shield" class="h-3 w-3" />
+                                                <span>Reset / Nullify 2FA</span>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

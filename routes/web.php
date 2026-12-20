@@ -522,6 +522,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
             Route::patch('/users/{user}/details', [UserManagementController::class, 'updateDetails'])->name('users.update-details');
             Route::post('/users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('users.reset-password');
+            Route::post('/users/{user}/reset-two-factor', [UserManagementController::class, 'resetTwoFactor'])->name('users.reset-two-factor');
 
             Route::get('/roles', [RolePermissionController::class, 'index'])->name('roles.index');
             Route::post('/roles', [RolePermissionController::class, 'store'])->name('roles.store');

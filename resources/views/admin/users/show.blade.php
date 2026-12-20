@@ -159,6 +159,38 @@
                 </button>
             </form>
         </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Two-Factor Authentication (2FA)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Status:
+                    @if($managedUser->hasConfirmedAuthenticatorTwoFactor())
+                        <span class="font-bold text-emerald-700">Authenticator App Active</span>
+                    @elseif($managedUser->hasPinTwoFactor())
+                        <span class="font-bold text-emerald-700">{{ $managedUser->two_factor_pin_length }}-Digit Security PIN Active</span>
+                    @elseif(! empty($managedUser->two_factor_secret))
+                        <span class="font-bold text-amber-700">Pending Setup</span>
+                    @else
+                        <span class="font-semibold text-slate-500">Not Configured</span>
+                    @endif
+                </p>
+            </div>
+            @if($managedUser->hasActiveTwoFactor() || ! empty($managedUser->two_factor_secret) || ! empty($managedUser->two_factor_pin_hash) || $managedUser->sms_two_factor_enabled)
+                <form method="POST"
+                      action="{{ route('admin.users.reset-two-factor', $managedUser) }}"
+                      data-swal-confirm="Nullify and reset all 2FA settings (Authenticator, PIN &amp; Recovery Codes) for {{ $managedUser->name }}?"
+                      data-swal-title="Reset User 2FA"
+                      data-swal-confirm-text="Yes, Nullify 2FA"
+                      data-swal-variant="danger">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 cursor-pointer">
+                        <x-pyc-icon name="shield" class="h-3.5 w-3.5" />
+                        <span>Reset / Nullify 2FA</span>
+                    </button>
+                </form>
+            @endif
+        </div>
     </div>
 
     <!-- Edit User & Member Details on Their Behalf -->

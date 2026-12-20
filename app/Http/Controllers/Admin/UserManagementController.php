@@ -211,6 +211,34 @@ class UserManagementController extends Controller
             ]);
     }
 
+    public function resetTwoFactor(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('update', $user);
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+            'sms_two_factor_enabled' => false,
+            'two_factor_method' => null,
+            'two_factor_pin_hash' => null,
+            'two_factor_pin_length' => null,
+        ])->save();
+
+        $this->auditLogger->log(
+            event: 'users.two_factor_reset',
+            category: 'users',
+            description: "Administrator nullified/reset 2FA (Authenticator, PIN & SMS) for [{$user->email}].",
+            auditable: $user,
+            actor: $actor,
+        );
+
+        return back()->with('status', "Nullified & reset 2FA for {$user->name} ({$user->email}).");
+    }
+
     public function show(User $user): View
     {
         Gate::authorize('viewAny', User::class);

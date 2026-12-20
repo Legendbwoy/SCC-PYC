@@ -105,7 +105,7 @@
                             </p>
                         </div>
 
-                        <div class="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-0.5">
+                        <div class="flex flex-wrap justify-center sm:justify-start items-center gap-1.5 pt-0.5">
                             @forelse($memberGroups->take(2) as $grp)
                                 <span class="px-2.5 py-0.5 rounded-full bg-[#0B2545]/90 border border-[#F5C542]/40 text-[11px] font-semibold text-white">
                                     {{ $grp->name }}
@@ -115,11 +115,45 @@
                                     General Youth Member
                                 </span>
                             @endforelse
+                            @if($member?->member_number)
+                                <button type="button" onclick="pycOpenMemberQrPass()"
+                                        class="px-2.5 py-0.5 rounded-full bg-[#F5C542] text-[#0B2545] text-[11px] font-extrabold hover:bg-amber-300 transition cursor-pointer inline-flex items-center gap-1 shadow-xs">
+                                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z"/></svg>
+                                    <span>My QR Pass</span>
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        @if($member?->member_number)
+            <script>
+                window.pycOpenMemberQrPass = function () {
+                    const code = @json($member->member_number);
+                    const name = @json($member->fullName());
+                    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(code)}`;
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            title: 'CYC Digital QR Pass',
+                            html: `
+                                <div class="space-y-3 text-center">
+                                    <div class="mx-auto w-52 h-52 rounded-2xl border border-slate-200 bg-white p-2 flex items-center justify-center">
+                                        <img src="${qrUrl}" alt="CYC Member QR" class="w-full h-full object-contain">
+                                    </div>
+                                    <p class="font-extrabold text-[#0B2545] text-sm">${name}</p>
+                                    <p class="font-mono font-bold text-[#1E549F] text-xs">${code}</p>
+                                    <p class="text-[11px] text-slate-500">Show this QR code at CYC meetings, fellowships, or events for quick check-in.</p>
+                                </div>
+                            `,
+                            confirmButtonText: 'Close',
+                            confirmButtonColor: '#0F2D59',
+                        });
+                    }
+                };
+            </script>
+        @endif
 
         <!-- Itemized Dues Statement & Online Checkout -->
         @php
@@ -397,6 +431,67 @@
                 <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                     <div class="h-full rounded-full bg-gradient-to-r from-[#0F2D59] to-[#F5C542]" style="width: {{ $profileCompletion }}%"></div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Youth Engagement Row: Faith Activity & Monthly Society Cup -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 pyc-card p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Spiritual &amp; Fellowship Pulse</p>
+                    <h2 class="text-base font-extrabold text-slate-900">My Monthly Faith Activity</h2>
+                </div>
+                <a href="{{ route('prayer-wall.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Prayer Wall &rarr;</a>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="rounded-2xl bg-sky-50/70 border border-sky-100 p-3">
+                    <p class="text-2xl font-extrabold text-[#0F2D59]">{{ $myQuizRounds ?? 0 }}</p>
+                    <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Quiz Rounds</p>
+                </div>
+                <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-3">
+                    <p class="text-2xl font-extrabold text-emerald-700">{{ $myEventsAttended ?? 0 }}</p>
+                    <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Events Checked In</p>
+                </div>
+                <div class="rounded-2xl bg-amber-50/70 border border-amber-100 p-3">
+                    <p class="text-2xl font-extrabold text-amber-800">{{ $myPrayersOffered ?? 0 }}</p>
+                    <p class="text-[11px] font-semibold text-slate-600 mt-0.5">Prayers Offered</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+                <a href="{{ route('prayer-wall.index') }}" class="btn-pyc-outline py-1.5 px-3 text-xs">Pray for Someone</a>
+                <a href="{{ route('games.index') }}" class="btn-pyc-primary py-1.5 px-3 text-xs">Play Faith Quiz</a>
+                <a href="{{ route('books') }}" class="btn-pyc-outline py-1.5 px-3 text-xs">Hymnal &amp; Bible</a>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 pyc-card p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">{{ now()->format('F Y') }} Standings</p>
+                    <h2 class="text-base font-extrabold text-slate-900">Monthly Society Cup</h2>
+                </div>
+                <a href="{{ route('games.index') }}" class="text-xs font-bold text-[#1E549F] hover:underline">Full Board &rarr;</a>
+            </div>
+            @php $cupMax = max(1, (int) ($societyCup?->max('total_points') ?? 1)); @endphp
+            <div class="space-y-2.5 text-xs">
+                @forelse($societyCup ?? [] as $idx => $soc)
+                    @php
+                        $pct = min(100, max(8, (int) round(((int) $soc->total_points / $cupMax) * 100)));
+                    @endphp
+                    <div class="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-slate-900 truncate">#{{ $idx + 1 }} {{ $soc->society_name }}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono font-bold shrink-0">{{ number_format((int) $soc->total_points) }} pts</span>
+                        </div>
+                        <div class="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden">
+                            <div class="h-full rounded-full bg-gradient-to-r from-[#0F2D59] to-[#F5C542]" style="width: {{ $pct }}%"></div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400 py-4 text-center">Play Faith Games &amp; Quizzes this month to earn points for your society!</p>
+                @endforelse
             </div>
         </div>
     </div>

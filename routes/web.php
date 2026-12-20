@@ -256,6 +256,24 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::post('/readings/reflection', [PublicReadingsController::class, 'saveReflection'])
             ->name('readings.reflection.save');
 
+        // Youth Prayer Wall
+        Route::get('/prayer-wall', [\App\Http\Controllers\Portal\PrayerWallController::class, 'index'])
+            ->name('prayer-wall.index');
+        Route::post('/prayer-wall', [\App\Http\Controllers\Portal\PrayerWallController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('prayer-wall.store');
+        Route::post('/prayer-wall/{intention}/pray', [\App\Http\Controllers\Portal\PrayerWallController::class, 'pray'])
+            ->middleware('throttle:60,1')
+            ->name('prayer-wall.pray');
+        Route::post('/prayer-wall/{intention}/answered', [\App\Http\Controllers\Portal\PrayerWallController::class, 'markAnswered'])
+            ->name('prayer-wall.answered');
+        Route::delete('/prayer-wall/{intention}', [\App\Http\Controllers\Portal\PrayerWallController::class, 'destroy'])
+            ->name('prayer-wall.destroy');
+
+        // CYC Youth Talent & Skills Directory
+        Route::get('/talent-directory', [\App\Http\Controllers\Portal\TalentDirectoryController::class, 'index'])
+            ->name('talent-directory.index');
+
         // Liturgical Duty & Ministry Roster
         Route::get('/roster', [LiturgicalRosterController::class, 'index'])
             ->name('roster.index');
@@ -460,7 +478,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
             Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+            Route::get('/users/{user}', [UserManagementController::class, 'show'])->name('users.show');
             Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+            Route::patch('/users/{user}/details', [UserManagementController::class, 'updateDetails'])->name('users.update-details');
             Route::post('/users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('users.reset-password');
 
             Route::get('/roles', [RolePermissionController::class, 'index'])->name('roles.index');

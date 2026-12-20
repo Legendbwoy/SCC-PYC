@@ -228,6 +228,20 @@
                 <span>Games &amp; Quizzes</span>
             </a>
 
+            <!-- Youth Prayer Wall -->
+            <a href="{{ route('prayer-wall.index') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('prayer-wall.*') ? $navActive : $navIdle }}">
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
+                <span>Prayer Wall</span>
+            </a>
+
+            <!-- CYC Youth Talent Directory -->
+            <a href="{{ route('talent-directory.index') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('talent-directory.*') ? $navActive : $navIdle }}">
+                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"/></svg>
+                <span>Talent Directory</span>
+            </a>
+
             <!-- Notifications & Preferences -->
             <a href="{{ route('profile.notifications') }}"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('profile.notifications*') ? $navActive : $navIdle }}">
@@ -326,6 +340,10 @@
                         <span>Logout</span>
                     </button>
                 </form>
+                <button type="button" id="pycPwaInstallBtn" class="hidden mt-1.5 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-[#F5C542]/15 border border-[#F5C542]/40 text-xs font-bold text-[#F5C542] hover:bg-[#F5C542]/25 transition cursor-pointer">
+                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                    <span>Install CYC App</span>
+                </button>
             </div>
         </div>
     </aside>
@@ -334,7 +352,7 @@
     <div class="flex-1 flex flex-col min-w-0 overflow-x-hidden">
         <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
         @if($isExecutive)
-            <header class="sticky top-0 z-30 bg-[#0B2545] text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
+            <header class="sticky top-0 z-30 bg-[#0B2545]/88 backdrop-blur-xl text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
@@ -490,7 +508,7 @@
                 </div>
             </header>
         @else
-            <header class="pyc-member-header sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
+            <header class="pyc-member-header sticky top-0 z-30 bg-white/75 backdrop-blur-xl border-b border-white/60 ring-1 ring-slate-900/[0.04] px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
                     <button type="button"
                             onclick="document.getElementById('pycSidebar').classList.remove('-translate-x-full'); document.getElementById('pycSidebarBackdrop').classList.remove('hidden');"
@@ -754,8 +772,8 @@
     </div>
 </div>
 
-<!-- Mobile Bottom Navigation Bar (Dark Navy Matching Reference Template) -->
-<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#081F3F] border-t border-white/10 px-3 py-2 flex items-center justify-around text-[11px] font-semibold text-sky-200/80">
+<!-- Floating Glassmorphic Mobile Bottom Navigation Dock -->
+<nav class="lg:hidden fixed bottom-2.5 inset-x-3 z-30 rounded-2xl bg-[#081F3F]/88 backdrop-blur-xl border border-white/15 shadow-[0_12px_32px_rgba(8,31,63,0.42)] px-2.5 py-2 flex items-center justify-around text-[11px] font-semibold text-sky-200/85">
     <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('dashboard') ? 'text-[#F5C542]' : '' }}">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
         <span>Home</span>
@@ -986,10 +1004,13 @@
         })();
     </script>
 
-    <!-- Mobile App Tap-to-View Row Detail Sheet -->
-    <div id="pycMobileDetailSheet" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs">
-        <div class="pyc-mobile-sheet-card w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[86vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+    <!-- Mobile App Tap-to-View Row Detail Sheet (Glassmorphic) -->
+    <div id="pycMobileDetailSheet" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-sm">
+        <div class="pyc-mobile-sheet-card w-full sm:max-w-lg bg-white/88 backdrop-blur-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/70 ring-1 ring-slate-900/[0.06] max-h-[86vh] flex flex-col overflow-hidden">
+            <div class="sm:hidden pt-2.5 pb-0.5 flex justify-center">
+                <span class="h-1 w-10 rounded-full bg-slate-300/80"></span>
+            </div>
+            <div class="px-5 py-3.5 border-b border-slate-200/60 flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#1E549F]">Record Details</p>
                     <h3 id="pycMobileDetailTitle" class="text-sm font-extrabold text-[#0B2545] truncate">Details</h3>
@@ -1183,7 +1204,25 @@
                     }
                 } catch (_) {}
             };
+
+            let deferredPwaPrompt = null;
+            const pwaBtn = document.getElementById('pycPwaInstallBtn');
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferredPwaPrompt = e;
+                if (pwaBtn) pwaBtn.classList.remove('hidden');
+            });
+            if (pwaBtn) {
+                pwaBtn.addEventListener('click', async function () {
+                    if (!deferredPwaPrompt) return;
+                    deferredPwaPrompt.prompt();
+                    await deferredPwaPrompt.userChoice;
+                    deferredPwaPrompt = null;
+                    pwaBtn.classList.add('hidden');
+                });
+            }
         })();
     </script>
+    <x-pyc-whats-new-modal />
 </body>
 </html>

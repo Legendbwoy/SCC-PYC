@@ -92,7 +92,7 @@ class MemberSelfServiceController extends Controller
         $photo = $request->file('photo');
 
         try {
-            $changeReq = $this->profileChangeService->submitRequest(
+            $result = $this->profileChangeService->submitRequest(
                 member: $member,
                 input: $request->except(['_token', '_method', 'photo']),
                 photo: $photo,
@@ -102,11 +102,20 @@ class MemberSelfServiceController extends Controller
             return back()->withErrors(['profile' => $e->getMessage()])->withInput();
         }
 
-        $changedCount = count((array) $changeReq->changed_fields);
+        $instantCount = count($result['instant_fields']);
+        $criticalCount = count($result['critical_fields']);
+
+        if ($instantCount > 0 && $criticalCount > 0) {
+            $msg = "Saved {$instantCount} personal profile field(s) immediately, and submitted {$criticalCount} critical ministry/sacrament update(s) for Admin / Secretary approval.";
+        } elseif ($instantCount > 0) {
+            $msg = "Your profile details ({$instantCount} field(s)) have been updated immediately.";
+        } else {
+            $msg = "Your critical ministry/sacrament update request ({$criticalCount} field(s)) has been submitted for Admin / Secretary approval.";
+        }
 
         return redirect()
             ->route('member.profile')
-            ->with('status', "Your profile update request ({$changedCount} field(s)) has been submitted and will take effect after Admin / Secretary approval.");
+            ->with('status', $msg);
     }
 
     public function cancelProfileChange(Request $request, MemberProfileChangeRequest $changeRequest): RedirectResponse

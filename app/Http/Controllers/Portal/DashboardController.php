@@ -85,6 +85,28 @@ class DashboardController extends Controller
                 ]
             );
 
+            $monthStart = now('Africa/Accra')->startOfMonth();
+            $myQuizRounds = \Illuminate\Support\Facades\Schema::hasTable('faith_game_scores')
+                ? \App\Models\FaithGameScore::query()->where('user_id', $user->id)->where('created_at', '>=', $monthStart)->count()
+                : 0;
+            $myEventsAttended = $memberRecord
+                ? \App\Modules\Events\Models\EventRegistration::query()->where('member_id', $memberRecord->id)->where('attendance_status', 'checked_in')->count()
+                : 0;
+            $myPrayersOffered = \Illuminate\Support\Facades\Schema::hasTable('prayer_intention_reactions')
+                ? \App\Models\PrayerIntentionReaction::query()->where('user_id', $user->id)->count()
+                : 0;
+            $societyCup = \Illuminate\Support\Facades\Schema::hasTable('faith_game_scores')
+                ? \App\Models\FaithGameScore::query()
+                    ->whereNotNull('society_name')
+                    ->where('society_name', '!=', '')
+                    ->where('created_at', '>=', $monthStart)
+                    ->selectRaw('society_name, SUM(score) as total_points')
+                    ->groupBy('society_name')
+                    ->orderByDesc('total_points')
+                    ->limit(4)
+                    ->get()
+                : collect();
+
             return view('portal.member-dashboard', [
                 'user' => $user,
                 'member' => $memberRecord,
@@ -97,6 +119,10 @@ class DashboardController extends Controller
                 'unreadNotificationsCount' => $unreadNotificationsCount,
                 'notificationPreference' => $notificationPreference,
                 'onlineGateway' => app(\App\Modules\Payments\Services\PaymentService::class)->activeOnlineGateway(),
+                'myQuizRounds' => $myQuizRounds,
+                'myEventsAttended' => $myEventsAttended,
+                'myPrayersOffered' => $myPrayersOffered,
+                'societyCup' => $societyCup,
             ]);
         }
 

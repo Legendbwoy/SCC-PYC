@@ -335,7 +335,7 @@
                 </div>
 
                 <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                    @foreach(['ALL' => 'All Hymns', 'Entrance' => 'Entrance', 'Offertory' => 'Offertory', 'Communion' => 'Communion', 'Adoration & Benediction' => 'Adoration & Benediction', 'Marian' => 'Marian', 'Recessional & Youth' => 'Recessional & Youth'] as $catKey => $catLabel)
+                    @foreach(['ALL' => 'All Hymns', 'Entrance' => 'Entrance', 'Mass Parts' => 'Mass Parts', 'Offertory' => 'Offertory', 'Communion' => 'Communion', 'Adoration & Benediction' => 'Adoration & Benediction', 'Marian' => 'Marian', 'Advent & Christmas' => 'Advent & Christmas', 'Lent & Holy Week' => 'Lent & Holy Week', 'Easter & Pentecost' => 'Easter & Pentecost', 'Recessional & Youth' => 'Recessional & Youth', 'Ghanaian Local' => 'Ghanaian Local'] as $catKey => $catLabel)
                         <button type="button" data-hymn-cat="{{ $catKey }}" onclick="pycSetHymnCategory(@js($catKey))"
                                 class="px-3 py-1 rounded-full cursor-pointer {{ $catKey === 'ALL' ? 'bg-[#0F2D59] text-white' : 'bg-slate-100 text-slate-600 hover:text-[#0B2545]' }}">
                             {{ $catLabel }}
@@ -363,11 +363,16 @@
                                     <label class="block font-semibold text-slate-700 mb-1">Liturgical Part *</label>
                                     <select name="category" required class="pyc-input py-1.5 text-xs bg-white">
                                         <option value="Entrance">Entrance</option>
+                                        <option value="Mass Parts">Mass Parts</option>
                                         <option value="Offertory">Offertory</option>
                                         <option value="Communion">Communion</option>
                                         <option value="Adoration & Benediction">Adoration &amp; Benediction</option>
                                         <option value="Marian">Marian</option>
+                                        <option value="Advent & Christmas">Advent &amp; Christmas</option>
+                                        <option value="Lent & Holy Week">Lent &amp; Holy Week</option>
+                                        <option value="Easter & Pentecost">Easter &amp; Pentecost</option>
                                         <option value="Recessional & Youth">Recessional &amp; Youth</option>
+                                        <option value="Ghanaian Local">Ghanaian Local</option>
                                     </select>
                                 </div>
                                 <div class="sm:col-span-3">

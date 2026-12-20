@@ -10,13 +10,16 @@ use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Support\Audit\AuditLogger;
+use App\Support\Media\MediaManagementService;
 use App\Support\Security\PycRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 class UserManagementController extends Controller
@@ -199,13 +202,124 @@ class UserManagementController extends Controller
             actor: $actor,
         );
 
-        return redirect()
-            ->route('admin.users.index')
+        return back()
             ->with('status', "Temporary password reset for {$user->name} ({$user->email}). User will be prompted to change it on next sign-in.")
             ->with('temp_password_flash', [
                 'name' => $user->name,
                 'email' => $user->email,
                 'password' => $tempPassword,
             ]);
+    }
+
+    public function show(User $user): View
+    {
+        Gate::authorize('viewAny', User::class);
+
+        $user->loadMissing(['roles', 'memberAccount.member.groups']);
+
+        return view('admin.users.show', [
+            'managedUser' => $user,
+            'member' => $user->memberAccount?->member,
+            'roles' => Role::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function updateDetails(Request $request, User $user, MediaManagementService $mediaService): RedirectResponse
+    {
+        Gate::authorize('update', $user);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $user->loadMissing('memberAccount.member');
+        $member = $user->memberAccount?->member;
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'role' => ['required', 'string', 'exists:roles,name'],
+            'status' => ['required', 'in:active,suspended'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'first_name' => ['nullable', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'preferred_name' => ['nullable', 'string', 'max:100'],
+            'gender' => ['nullable', 'string', 'max:24'],
+            'marital_status' => ['nullable', 'string', 'max:32'],
+            'employment_status' => ['nullable', 'string', 'max:190'],
+            'occupation' => ['nullable', 'string', 'max:220'],
+            'institution_or_workplace' => ['nullable', 'string', 'max:190'],
+            'parish_tenure' => ['nullable', 'string', 'max:80'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'whatsapp_phone' => ['nullable', 'string', 'max:32'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:150'],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        if ((int) $actor->getKey() === (int) $user->getKey() && $validated['status'] !== 'active') {
+            return back()->withErrors(['status' => 'You cannot suspend your own active administrator account.']);
+        }
+        if ((int) $actor->getKey() === (int) $user->getKey() && $validated['role'] !== PycRole::SuperAdministrator->value) {
+            return back()->withErrors(['role' => 'You cannot remove your own Super Administrator role.']);
+        }
+
+        /** @var UploadedFile|null $photo */
+        $photo = $request->file('photo');
+        $newAvatarPath = null;
+        if ($photo !== null) {
+            $mediaService->updateUserAvatar($user, $photo, $actor);
+            $newAvatarPath = $user->fresh()?->avatar_path;
+        }
+
+        DB::transaction(function () use ($user, $member, $validated, $newAvatarPath, $actor): void {
+            $user->update([
+                'name' => trim((string) $validated['name']),
+                'email' => strtolower(trim((string) $validated['email'])),
+                'phone' => $validated['phone'] ?: null,
+                'status' => $validated['status'],
+            ]);
+            $user->syncRoles([$validated['role']]);
+
+            if ($member !== null) {
+                $memberUpdates = array_filter([
+                    'first_name' => $validated['first_name'] ?? null,
+                    'middle_name' => $validated['middle_name'] ?? null,
+                    'last_name' => $validated['last_name'] ?? null,
+                    'preferred_name' => $validated['preferred_name'] ?? null,
+                    'gender' => $validated['gender'] ?? null,
+                    'marital_status' => $validated['marital_status'] ?? null,
+                    'employment_status' => $validated['employment_status'] ?? null,
+                    'occupation' => $validated['occupation'] ?? null,
+                    'institution_or_workplace' => $validated['institution_or_workplace'] ?? null,
+                    'parish_tenure' => $validated['parish_tenure'] ?? null,
+                    'address' => $validated['address'] ?? null,
+                    'phone' => $validated['phone'] ?? null,
+                    'whatsapp_phone' => $validated['whatsapp_phone'] ?? null,
+                    'email' => strtolower(trim((string) $validated['email'])),
+                    'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
+                    'emergency_contact_phone' => $validated['emergency_contact_phone'] ?? null,
+                ], static fn ($v) => $v !== null);
+
+                if ($newAvatarPath !== null) {
+                    $memberUpdates['photo_path'] = $newAvatarPath;
+                }
+
+                if ($memberUpdates !== []) {
+                    $member->update($memberUpdates);
+                }
+            }
+
+            $this->auditLogger->log(
+                event: 'users.details_updated_by_admin',
+                category: 'users',
+                description: "Administrator updated user & member details on behalf of [{$user->email}].",
+                auditable: $user,
+                actor: $actor,
+            );
+        });
+
+        return redirect()
+            ->route('admin.users.show', $user)
+            ->with('status', "Updated account and profile details for {$user->name}.");
     }
 }

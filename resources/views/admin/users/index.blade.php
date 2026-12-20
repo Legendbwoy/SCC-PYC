@@ -140,7 +140,9 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse($users as $managedUser)
                             @php
-                                $userSocieties = $managedUser->memberAccount?->member?->groups ?? collect();
+                                $userMember = $managedUser->memberAccount?->member;
+                                $userSocieties = $userMember?->groups ?? collect();
+                                $userPhoto = $managedUser->avatarUrl() ?: $userMember?->photoUrl();
                                 $nameParts = preg_split('/\s+/', trim((string) $managedUser->name)) ?: [];
                                 $initials = strtoupper(substr((string) ($nameParts[0] ?? 'U'), 0, 1).substr((string) ($nameParts[1] ?? ($nameParts[0] ?? '')), 0, 1));
                                 $avatarPalettes = [
@@ -154,11 +156,19 @@
                             <tr class="hover:bg-slate-50/70 transition-colors">
                                 <td class="px-5 py-3.5">
                                     <div class="flex items-start gap-3">
-                                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold tracking-tight {{ $avatarCls }}">
-                                            {{ $initials }}
-                                        </span>
+                                        <a href="{{ route('admin.users.show', $managedUser) }}" class="shrink-0 group">
+                                            @if($userPhoto)
+                                                <img src="{{ $userPhoto }}" alt="{{ $managedUser->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-slate-200 group-hover:ring-[#1E549F] transition">
+                                            @else
+                                                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold tracking-tight {{ $avatarCls }} group-hover:ring-2 group-hover:ring-[#1E549F] transition">
+                                                    {{ $initials }}
+                                                </span>
+                                            @endif
+                                        </a>
                                         <div class="min-w-0">
-                                            <p class="font-bold text-slate-900">{{ $managedUser->name }}</p>
+                                            <a href="{{ route('admin.users.show', $managedUser) }}" class="font-bold text-slate-900 hover:text-[#1E549F] hover:underline">
+                                                {{ $managedUser->name }}
+                                            </a>
                                             <p class="text-xs text-slate-500">{{ $managedUser->email }}</p>
                                             @if($managedUser->phone)
                                                 <p class="text-xs text-slate-400">{{ $managedUser->phone }}</p>

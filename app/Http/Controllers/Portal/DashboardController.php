@@ -170,6 +170,24 @@ class DashboardController extends Controller
                     ->get()
                 : collect();
 
+            $secretSantaEntry = null;
+            if (\Illuminate\Support\Facades\Schema::hasTable('secret_santa_entries')) {
+                $rawPhoneDigits = preg_replace('/\D+/', '', (string) ($memberRecord?->phone ?? $user->phone ?? '')) ?? '';
+                $normalizedPhone = (strlen($rawPhoneDigits) === 10 && str_starts_with($rawPhoneDigits, '0'))
+                    ? '233'.substr($rawPhoneDigits, 1)
+                    : $rawPhoneDigits;
+
+                $secretSantaEntry = \App\Models\SecretSantaEntry::query()
+                    ->with('assignedEntry:id,full_name,chosen_number')
+                    ->where(function ($q) use ($user, $normalizedPhone): void {
+                        $q->where('user_id', $user->id);
+                        if (strlen($normalizedPhone) >= 7) {
+                            $q->orWhere('phone_normalized', $normalizedPhone);
+                        }
+                    })
+                    ->first();
+            }
+
             return view('portal.member-dashboard', [
                 'user' => $user,
                 'member' => $memberRecord,
@@ -186,6 +204,7 @@ class DashboardController extends Controller
                 'myEventsAttended' => $myEventsAttended,
                 'myPrayersOffered' => $myPrayersOffered,
                 'societyCup' => $societyCup,
+                'secretSantaEntry' => $secretSantaEntry,
             ]);
         }
 

@@ -163,6 +163,12 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/books/hymns/{id}', [PublicBooksController::class, 'destroyHymn'])->name('books.hymns.destroy');
 });
 Route::get('/games', [PublicGamesController::class, 'index'])->name('games.index');
+Route::post('/secret-santa/lookup', [\App\Http\Controllers\SecretSantaController::class, 'lookup'])->middleware('throttle:30,1')->name('secret-santa.lookup');
+Route::post('/secret-santa/register', [\App\Http\Controllers\SecretSantaController::class, 'register'])->middleware('throttle:20,1')->name('secret-santa.register');
+Route::post('/secret-santa/draw', [\App\Http\Controllers\SecretSantaController::class, 'draw'])->middleware('throttle:20,1')->name('secret-santa.draw');
+Route::post('/secret-santa/receipt-code', [\App\Http\Controllers\SecretSantaController::class, 'revealQrByNumber'])->middleware('throttle:30,1')->name('secret-santa.receipt-code');
+Route::post('/secret-santa/scan-receipt', [\App\Http\Controllers\SecretSantaController::class, 'scanReceipt'])->middleware('throttle:30,1')->name('secret-santa.scan-receipt');
+Route::get('/secret-santa/results', [\App\Http\Controllers\SecretSantaController::class, 'results'])->middleware('auth')->name('secret-santa.results');
 Route::get('/api/games/trivia-bank', [PublicGamesController::class, 'triviaBank'])->middleware('throttle:30,1')->name('games.trivia-bank');
 Route::post('/games/score', [PublicGamesController::class, 'storeScore'])->middleware('throttle:20,1')->name('games.score');
 Route::get('/api/faith-guide/faqs', [FaithGuideController::class, 'faqs'])->name('faith-guide.faqs');

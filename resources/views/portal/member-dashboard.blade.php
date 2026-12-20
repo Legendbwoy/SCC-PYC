@@ -48,6 +48,48 @@
         </div>
     @endslot
 
+    <!-- Secret Santa Assignment Banner -->
+    <div class="rounded-2xl bg-gradient-to-r from-[#7F1D1D] via-[#B91C1C] to-[#14532D] text-white border-2 border-[#F5C542] p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
+        @if(!empty($secretSantaEntry) && $secretSantaEntry->assignedEntry)
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="h-11 w-11 rounded-2xl bg-[#F5C542] text-[#081F3F] text-xl flex items-center justify-center shrink-0">&#127873;</div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">CYC Secret Santa &bull; Your Number #{{ $secretSantaEntry->chosen_number }}</p>
+                    <p class="text-sm sm:text-base font-extrabold text-white truncate">
+                        You are gifting: <span class="text-[#F5C542]">{{ $secretSantaEntry->assignedEntry->full_name }}</span> (#{{ $secretSantaEntry->assignedEntry->chosen_number }})
+                    </p>
+                </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold text-amber-100">
+                Drawn {{ $secretSantaEntry->drawn_at?->diffForHumans() ?? 'recently' }}
+            </span>
+        @elseif(!empty($secretSantaEntry))
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="h-11 w-11 rounded-2xl bg-[#F5C542] text-[#081F3F] text-xl flex items-center justify-center shrink-0">&#127876;</div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">CYC Secret Santa &bull; Your Number #{{ $secretSantaEntry->chosen_number }}</p>
+                    <p class="text-xs sm:text-sm font-bold text-white">Your number is locked in! Tap below to draw your Secret Santa card.</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.pycOpenSecretSanta && window.pycOpenSecretSanta()"
+                    class="px-4 py-2 rounded-xl bg-[#F5C542] text-[#081F3F] text-xs font-extrabold hover:bg-[#eab626] cursor-pointer shrink-0">
+                Draw Card &rarr;
+            </button>
+        @else
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="h-11 w-11 rounded-2xl bg-[#F5C542] text-[#081F3F] text-xl flex items-center justify-center shrink-0">&#127877;</div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">CYC Christmas Fellowship</p>
+                    <p class="text-xs sm:text-sm font-bold text-white">Join the CYC Secret Santa draw and discover who you&apos;re gifting!</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.pycOpenSecretSanta && window.pycOpenSecretSanta()"
+                    class="px-4 py-2 rounded-xl bg-[#F5C542] text-[#081F3F] text-xs font-extrabold hover:bg-[#eab626] cursor-pointer shrink-0">
+                Join Secret Santa &rarr;
+            </button>
+        @endif
+    </div>
+
     @if(! $user->hasConfirmedTwoFactorAuthentication())
         <div class="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">

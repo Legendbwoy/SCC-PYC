@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0F2D59">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -1301,5 +1302,6 @@
     <x-pyc-pwa-install />
     <x-pyc-faith-chatbot />
     <x-pyc-whats-new-modal />
+    <x-pyc-secret-santa-modal />
 </body>
 </html>

@@ -168,6 +168,7 @@ Route::post('/secret-santa/register', [\App\Http\Controllers\SecretSantaControll
 Route::post('/secret-santa/draw', [\App\Http\Controllers\SecretSantaController::class, 'draw'])->middleware('throttle:20,1')->name('secret-santa.draw');
 Route::post('/secret-santa/receipt-code', [\App\Http\Controllers\SecretSantaController::class, 'revealQrByNumber'])->middleware('throttle:30,1')->name('secret-santa.receipt-code');
 Route::post('/secret-santa/scan-receipt', [\App\Http\Controllers\SecretSantaController::class, 'scanReceipt'])->middleware('throttle:30,1')->name('secret-santa.scan-receipt');
+Route::get('/receipts/verify/{receiptNumber?}', [PaymentsPortalController::class, 'verifyReceipt'])->middleware('throttle:60,1')->name('receipts.verify');
 Route::get('/secret-santa/results', [\App\Http\Controllers\SecretSantaController::class, 'results'])->middleware('auth')->name('secret-santa.results');
 Route::delete('/secret-santa/results/{entry}', [\App\Http\Controllers\SecretSantaController::class, 'destroyEntry'])->middleware('auth')->name('secret-santa.results.destroy');
 Route::get('/api/games/trivia-bank', [PublicGamesController::class, 'triviaBank'])->middleware('throttle:30,1')->name('games.trivia-bank');
@@ -402,6 +403,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/', [PaymentsPortalController::class, 'index'])->name('index');
             Route::get('/export-csv', [PaymentsPortalController::class, 'exportCsv'])->name('export-csv');
             Route::post('/cash', [PaymentsPortalController::class, 'recordCash'])->name('cash.store');
+            Route::put('/{payment}/cash', [PaymentsPortalController::class, 'updateCash'])->name('cash.update');
+            Route::post('/{payment}/retract', [PaymentsPortalController::class, 'retractCash'])->name('retract');
             Route::post('/settlements', [PaymentsPortalController::class, 'storeSettlement'])->name('settlements.store');
             Route::post('/{payment}/approve', [PaymentsPortalController::class, 'approveCash'])->name('approve');
             Route::post('/{payment}/reject', [PaymentsPortalController::class, 'rejectCash'])->name('reject');
@@ -422,12 +425,17 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/reconciliations', [AccountingPortalController::class, 'reconcile'])->name('reconciliations.store');
             Route::post('/reconciliations/{reconciliation}/refresh', [AccountingPortalController::class, 'refreshReconciliation'])
                 ->name('reconciliations.refresh');
+            Route::post('/cash-deposit', [AccountingPortalController::class, 'depositCashToBank'])
+                ->name('cash-deposit');
         });
 
         // Expense Management & Dual Authorization (Sprint 6)
         Route::prefix('expenses')->name('expenses.')->group(function (): void {
             Route::get('/', [ExpensesPortalController::class, 'index'])->name('index');
             Route::post('/', [ExpensesPortalController::class, 'store'])->name('store');
+            Route::post('/budgets', [ExpensesPortalController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [ExpensesPortalController::class, 'updateBudget'])->name('budgets.update');
+            Route::get('/{expense}/attachment', [ExpensesPortalController::class, 'attachment'])->name('attachment');
             Route::post('/{expense}/approve', [ExpensesPortalController::class, 'approve'])->name('approve');
             Route::post('/{expense}/reject', [ExpensesPortalController::class, 'reject'])->name('reject');
             Route::post('/{expense}/pay', [ExpensesPortalController::class, 'pay'])->name('pay');

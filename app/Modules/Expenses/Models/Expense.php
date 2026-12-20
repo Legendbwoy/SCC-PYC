@@ -16,9 +16,11 @@ class Expense extends Model
     protected $fillable = [
         'reference',
         'expense_category_id',
+        'budget_id',
         'payee_name',
         'payee_contact',
         'description',
+        'attachment_path',
         'amount_pesewas',
         'currency',
         'expense_date',
@@ -66,6 +68,11 @@ class Expense extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
+    }
+
+    public function budget(): BelongsTo
+    {
+        return $this->belongsTo(Budget::class, 'budget_id');
     }
 
     /**

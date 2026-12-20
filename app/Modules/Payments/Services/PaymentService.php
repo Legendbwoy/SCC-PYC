@@ -483,6 +483,84 @@ class PaymentService
         return $rejected;
     }
 
+    public function updatePendingCashPayment(
+        Payment $payment,
+        ?Member $member,
+        int $amountPesewas,
+        User $actor,
+        ?string $notes = null,
+    ): Payment {
+        if ($amountPesewas <= 0) {
+            throw new InvalidArgumentException('Cash payment amount must be greater than zero pesewas.');
+        }
+
+        return DB::transaction(function () use ($payment, $member, $amountPesewas, $actor, $notes): Payment {
+            $locked = Payment::query()->with('member')->lockForUpdate()->findOrFail($payment->id);
+
+            if ($locked->method !== 'cash' || $locked->approval_status !== 'awaiting_approval' || $locked->payment_status !== 'pending') {
+                throw new InvalidArgumentException('Only cash payments awaiting approval can be edited.');
+            }
+
+            if ((int) $locked->recorded_by !== (int) $actor->id && ! $actor->can(PycPermission::SettingsManage->value)) {
+                throw new AuthorizationException('Only the officer who recorded this pending cash payment (or an administrator) can edit it.');
+            }
+
+            $oldAmount = $locked->amountMoney()->format();
+            $locked->update([
+                'member_id' => $member?->id,
+                'amount_pesewas' => $amountPesewas,
+                'notes' => $notes,
+            ]);
+
+            $updated = $locked->fresh(['member', 'recorder']) ?? $locked;
+            $label = $member ? $member->member_number : 'ANONYMOUS';
+
+            $this->auditLogger->log(
+                event: 'payments.cash_updated',
+                category: 'finance',
+                description: "Edited pending cash payment [{$updated->reference}] from {$oldAmount} to {$updated->amountMoney()->format()} for [{$label}].",
+                auditable: $updated,
+                actor: $actor,
+            );
+
+            return $updated;
+        });
+    }
+
+    public function retractCashPayment(Payment $payment, User $actor, ?string $reason = null): Payment
+    {
+        return DB::transaction(function () use ($payment, $actor, $reason): Payment {
+            $locked = Payment::query()->with('member')->lockForUpdate()->findOrFail($payment->id);
+
+            if ($locked->method !== 'cash' || $locked->approval_status !== 'awaiting_approval' || $locked->payment_status !== 'pending') {
+                throw new InvalidArgumentException('Only cash payments awaiting approval can be retracted.');
+            }
+
+            if ((int) $locked->recorded_by !== (int) $actor->id && ! $actor->can(PycPermission::SettingsManage->value)) {
+                throw new AuthorizationException('Only the officer who recorded this pending cash payment (or an administrator) can retract it.');
+            }
+
+            $cleanReason = trim((string) $reason);
+            $noteSuffix = $cleanReason !== '' ? " [Retracted: {$cleanReason}]" : ' [Retracted by recorder]';
+
+            $locked->update([
+                'approval_status' => 'cancelled',
+                'payment_status' => 'cancelled',
+                'notes' => trim(((string) $locked->notes) . $noteSuffix),
+            ]);
+
+            $this->auditLogger->log(
+                event: 'payments.cash_retracted',
+                category: 'finance',
+                description: "Retracted pending cash payment [{$locked->reference}] ({$locked->amountMoney()->format()})" . ($cleanReason !== '' ? ": {$cleanReason}" : '.'),
+                auditable: $locked,
+                actor: $actor,
+            );
+
+            return $locked;
+        });
+    }
+
     /**
      * Processes an authorized refund with ledger reversal posting (Spec Section 7.3 & 13.4).
      */

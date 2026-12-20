@@ -65,7 +65,11 @@ class PaymentsPortalController extends Controller
             'awaitingApproval' => $awaitingApproval,
             'postedTotal' => Money::fromPesewas($postedTotal),
             'minimumPayment' => Money::fromPesewas($minimumPaymentPesewas, 'GHS'),
-            'activeMembers' => Member::query()->where('status', 'active')->orderBy('first_name')->get(),
+            'activeMembers' => Member::query()
+                ->where('status', 'active')
+                ->withoutOfficerOrPriestAccounts()
+                ->orderBy('first_name')
+                ->get(),
             'settlements' => Settlement::query()->latest('id')->limit(10)->get(),
             'filters' => ['status' => $status, 'method' => $method],
             'paystackMode' => $this->paystackService->mode(),
@@ -160,6 +164,75 @@ class PaymentsPortalController extends Controller
         return redirect()
             ->route('payments.index')
             ->with('status', "Rejected cash entry {$payment->reference}.");
+    }
+
+    public function updateCash(Request $request, Payment $payment): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $validated = $request->validate([
+            'is_anonymous' => ['nullable', 'boolean'],
+            'member_id' => ['nullable', 'required_unless:is_anonymous,1', 'integer', 'exists:members,id'],
+            'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $isAnonymous = $request->boolean('is_anonymous');
+        $member = $isAnonymous ? null : Member::query()->findOrFail((int) $validated['member_id']);
+        $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
+
+        if ($money->pesewas <= 0) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['amount_ghs' => 'Payment amount must be greater than GHS 0.00.']);
+        }
+
+        if (! $isAnonymous) {
+            $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
+            if ($money->pesewas < $limits['min_pesewas']) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(['amount_ghs' => "Amount ({$money->format()}) is below the minimum payment of {$limits['min_money']->format()} ({$limits['label']})."]);
+            }
+
+            if ($limits['max_cash_pesewas'] > 0 && $money->pesewas > $limits['max_cash_pesewas']) {
+                return redirect()
+                    ->back()
+                    ->withInput()
+                    ->withErrors(['amount_ghs' => "Single cash entry ({$money->format()}) exceeds the {$limits['max_cash_money']->format()} limit ({$limits['label']})."]);
+            }
+        }
+
+        $updated = $this->paymentService->updatePendingCashPayment(
+            payment: $payment,
+            member: $member,
+            amountPesewas: $money->pesewas,
+            actor: $actor,
+            notes: $validated['notes'] ?? null,
+        );
+
+        return redirect()
+            ->route('payments.index')
+            ->with('status', "Updated pending cash payment {$updated->reference} ({$money->format()}).");
+    }
+
+    public function retractCash(Request $request, Payment $payment): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $retracted = $this->paymentService->retractCashPayment($payment, $actor, $validated['reason'] ?? null);
+
+        return redirect()
+            ->route('payments.index')
+            ->with('status', "Retracted / cancelled pending cash payment {$retracted->reference}.");
     }
 
     public function showReceipt(Payment $payment): View
@@ -265,5 +338,29 @@ class PaymentsPortalController extends Controller
             });
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function verifyReceipt(Request $request, ?string $receiptNumber = null): View
+    {
+        $lookup = trim((string) ($receiptNumber ?? $request->string('receipt_number')->toString()));
+        $code = strtoupper(trim($request->string('code')->toString()));
+
+        $receipt = $lookup !== ''
+            ? \App\Modules\Payments\Models\Receipt::query()
+                ->with(['payment.journalEntry', 'member'])
+                ->where('receipt_number', $lookup)
+                ->first()
+            : null;
+
+        $expectedCode = $receipt ? $this->receiptService->verificationDigest($receipt) : null;
+        $codeMatches = $receipt !== null && ($code === '' || hash_equals((string) $expectedCode, $code));
+
+        return view('portal.receipts.verify', [
+            'lookup' => $lookup,
+            'code' => $code,
+            'receipt' => $receipt,
+            'expectedCode' => $expectedCode,
+            'codeMatches' => $codeMatches,
+        ]);
     }
 }

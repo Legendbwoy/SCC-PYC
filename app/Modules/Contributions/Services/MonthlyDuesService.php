@@ -38,6 +38,7 @@ class MonthlyDuesService
 
         $eligibleMembers = Member::query()
             ->where('status', MemberStatus::Active->value)
+            ->withoutOfficerOrPriestAccounts()
             ->where(static function ($q) use ($periodEnd): void {
                 $q->whereNull('joined_at')
                     ->orWhereDate('joined_at', '<=', $periodEnd->toDateString());

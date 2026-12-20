@@ -141,7 +141,8 @@
     </table>
 
     <div class="footer">
-        Official Electronic Receipt &bull; {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} &bull; Verification Code: {{ $verificationDigest ?? 'VERIFIED' }}
+        Official Electronic Receipt &bull; {{ $branding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council' }} &bull; Verification Code: {{ $verificationDigest ?? 'VERIFIED' }}<br>
+        Verify online: {{ route('receipts.verify', ['receiptNumber' => $receipt->receipt_number, 'code' => $verificationDigest ?? '']) }}
     </div>
 </body>
 </html>

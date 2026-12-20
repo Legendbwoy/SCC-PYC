@@ -7,6 +7,7 @@ namespace App\Modules\Membership\Models;
 use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\Receipt;
+use App\Support\Security\PycRole;
 use App\Support\Shared\PublicStorage;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -81,6 +82,15 @@ class Member extends Model
             'is_duplicate_flagged' => 'boolean',
             'duplicate_candidate_ids' => 'array',
         ];
+    }
+
+    public function scopeWithoutOfficerOrPriestAccounts($query)
+    {
+        $excludedRoles = array_merge(PycRole::executiveRoleNames(), [PycRole::Priest->value]);
+
+        return $query->whereDoesntHave('account.user.roles', static function ($q) use ($excludedRoles): void {
+            $q->whereIn('name', $excludedRoles);
+        });
     }
 
     public function displayName(): string

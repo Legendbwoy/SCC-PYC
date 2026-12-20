@@ -142,7 +142,10 @@ class ContributionCampaignService
 
     public function generateOneOffObligationsForActiveMembers(ContributionCampaign $campaign, ?User $actor = null): int
     {
-        $members = Member::query()->where('status', MemberStatus::Active->value)->get();
+        $members = Member::query()
+            ->where('status', MemberStatus::Active->value)
+            ->withoutOfficerOrPriestAccounts()
+            ->get();
         $created = 0;
 
         foreach ($members as $member) {

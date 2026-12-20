@@ -32,6 +32,41 @@
         </div>
     </div>
 
+    @can('accounting.post')
+        <div class="pyc-card p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Cash-to-Bank Deposit Transfer (1010 &rarr; 1020)</h2>
+                    <p class="text-xs text-slate-500">Record physical cash banked into the CYC Bank Account to keep Cash in Hand &amp; Bank Book reconciled.</p>
+                </div>
+            </div>
+            <form method="POST" action="{{ route('accounting.cash-deposit') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Deposit Amount (GHS)</label>
+                    <input type="text" name="amount_ghs" required placeholder="500.00" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Deposit Date</label>
+                    <input type="date" name="deposit_date" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Bank Slip / Ref (Optional)</label>
+                    <input type="text" name="slip_reference" placeholder="DEP-2026-001" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Notes (Optional)</label>
+                    <input type="text" name="notes" placeholder="Weekly cash banking" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="sm:col-span-4 flex justify-end">
+                    <button type="submit" class="btn-pyc-primary py-2 px-5 text-xs">
+                        Post Cash Deposit to Ledger
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endcan
+
     <!-- Trial Balance + Calendar Financial Periods -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="pyc-card overflow-hidden">

@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Expenses\Models\Budget;
 use App\Modules\Reporting\Services\ReportingService;
+use App\Support\Finance\Money;
 use App\Support\Security\PycPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -28,8 +30,34 @@ class ReportsPortalController extends Controller
         $fromDate = $request->string('from', "{$year}-01-01")->toString();
         $toDate = $request->string('to', "{$year}-12-31")->toString();
 
+        $budgets = Budget::query()
+            ->with(['event', 'expenses'])
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->latest('id')
+            ->get();
+
+        $budgetRows = $budgets->map(function (Budget $budget): array {
+            return [
+                'budget' => $budget,
+                'reconciliation' => $budget->reconciliation(),
+            ];
+        });
+
+        $totalAllocated = (int) $budgetRows->sum(fn (array $r): int => $r['reconciliation']['allocated_pesewas']);
+        $totalSpent = (int) $budgetRows->sum(fn (array $r): int => $r['reconciliation']['spent_pesewas']);
+        $totalPending = (int) $budgetRows->sum(fn (array $r): int => $r['reconciliation']['pending_pesewas']);
+        $totalRemaining = $totalAllocated - $totalSpent;
+
         return view('portal.reports.index', [
             'snapshot' => $this->reportingService->executiveSnapshot($fromDate, $toDate),
+            'budgetReport' => [
+                'rows' => $budgetRows,
+                'allocated_formatted' => Money::fromPesewas($totalAllocated, 'GHS')->format(),
+                'spent_formatted' => Money::fromPesewas($totalSpent, 'GHS')->format(),
+                'pending_formatted' => Money::fromPesewas($totalPending, 'GHS')->format(),
+                'remaining_formatted' => ($totalRemaining < 0 ? '-' : '') . Money::fromPesewas(abs($totalRemaining), 'GHS')->format(),
+                'is_over_budget' => $totalRemaining < 0,
+            ],
         ]);
     }
 
@@ -46,6 +74,7 @@ class ReportsPortalController extends Controller
                 'trial_balance',
                 'income_expenditure',
                 'expenses_register',
+                'budget_reconciliation',
             ])],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],

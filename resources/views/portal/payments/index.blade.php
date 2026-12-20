@@ -92,37 +92,121 @@
             <h2 class="text-sm font-extrabold text-amber-950">Cash Payments Awaiting Independent Approval (Maker-Checker)</h2>
             <div class="space-y-2">
                 @foreach($awaitingApproval as $pendingCash)
-                    <div class="p-4 rounded-xl bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div>
-                            <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
-                            <p class="text-slate-600">Member: {{ $pendingCash->member?->fullName() ?? 'Anonymous Donor' }} ({{ $pendingCash->member?->member_number ?? 'ANONYMOUS' }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
+                    @php
+                        $canEditOrRetract = (int) auth()->id() === (int) $pendingCash->recorded_by
+                            || auth()->user()?->can('settings.manage');
+                    @endphp
+                    <div class="p-4 rounded-xl bg-white border border-amber-200 space-y-3 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
+                                <p class="text-slate-600">Member: {{ $pendingCash->member?->fullName() ?? 'Anonymous Donor' }} ({{ $pendingCash->member?->member_number ?? 'ANONYMOUS' }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
+                                @if($pendingCash->notes)
+                                    <p class="mt-0.5 text-[11px] text-slate-500">Notes: {{ $pendingCash->notes }}</p>
+                                @endif
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if(auth()->user()->can('payments.approve') && (int) auth()->id() !== (int) $pendingCash->recorded_by)
+                                    <form method="POST"
+                                          action="{{ route('payments.approve', $pendingCash) }}"
+                                          data-swal-confirm="Approve and post cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }}) to the general ledger?"
+                                          data-swal-title="Approve Cash Collection"
+                                          data-swal-confirm-text="Yes, Approve & Post"
+                                          data-swal-variant="approve">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" /><span>Approve &amp; Post</span></button>
+                                    </form>
+                                    <form method="POST"
+                                          action="{{ route('payments.reject', $pendingCash) }}"
+                                          class="flex items-center gap-1"
+                                          data-swal-reject="true"
+                                          data-swal-title="Reject Cash Collection"
+                                          data-swal-text="Provide a reason for rejecting cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }})."
+                                          data-swal-confirm-text="Reject Payment">
+                                        @csrf
+                                        <input type="text" name="reason" placeholder="Reject reason (optional inline)" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="x" /><span>Reject</span></button>
+                                    </form>
+                                @elseif((int) auth()->id() === (int) $pendingCash->recorded_by)
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">Awaiting another officer (Self-approval blocked)</span>
+                                @endif
+
+                                @if($canEditOrRetract)
+                                    <button type="button"
+                                            onclick="document.getElementById('pycEditPendingCash{{ $pendingCash->id }}')?.classList.toggle('hidden')"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                        <span>Edit</span>
+                                    </button>
+                                    <form method="POST"
+                                          action="{{ route('payments.retract', $pendingCash) }}"
+                                          data-swal-confirm="Retract and cancel pending cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }}) before approval?"
+                                          data-swal-title="Retract Pending Payment"
+                                          data-swal-confirm-text="Yes, Retract & Cancel"
+                                          data-swal-variant="danger">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 font-bold text-white hover:bg-slate-900 cursor-pointer">
+                                            <span>Retract / Cancel</span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            @if(auth()->user()->can('payments.approve') && (int) auth()->id() !== (int) $pendingCash->recorded_by)
-                                <form method="POST"
-                                      action="{{ route('payments.approve', $pendingCash) }}"
-                                      data-swal-confirm="Approve and post cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }}) to the general ledger?"
-                                      data-swal-title="Approve Cash Collection"
-                                      data-swal-confirm-text="Yes, Approve & Post"
-                                      data-swal-variant="approve">
-                                    @csrf
-                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700 cursor-pointer"><x-pyc-icon name="check" /><span>Approve &amp; Post</span></button>
-                                </form>
-                                <form method="POST"
-                                      action="{{ route('payments.reject', $pendingCash) }}"
-                                      class="flex items-center gap-1"
-                                      data-swal-reject="true"
-                                      data-swal-title="Reject Cash Collection"
-                                      data-swal-text="Provide a reason for rejecting cash payment {{ $pendingCash->reference }} ({{ $pendingCash->amountMoney()->format() }})."
-                                      data-swal-confirm-text="Reject Payment">
-                                    @csrf
-                                    <input type="text" name="reason" placeholder="Reject reason (optional inline)" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
-                                    <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 cursor-pointer"><x-pyc-icon name="x" /><span>Reject</span></button>
-                                </form>
-                            @elseif((int) auth()->id() === (int) $pendingCash->recorded_by)
-                                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold">Awaiting another officer (Self-approval blocked)</span>
-                            @endif
-                        </div>
+
+                        @if($canEditOrRetract)
+                            <form id="pycEditPendingCash{{ $pendingCash->id }}"
+                                  method="POST"
+                                  action="{{ route('payments.cash.update', $pendingCash) }}"
+                                  class="hidden pt-3 border-t border-amber-100 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                @csrf
+                                @method('PUT')
+                                <div class="sm:col-span-4 flex items-center gap-2">
+                                    <input type="checkbox"
+                                           id="pycEditAnon{{ $pendingCash->id }}"
+                                           name="is_anonymous"
+                                           value="1"
+                                           @checked($pendingCash->member_id === null)
+                                           onchange="document.getElementById('pycEditMemberWrap{{ $pendingCash->id }}').classList.toggle('hidden', this.checked)"
+                                           class="h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
+                                    <label for="pycEditAnon{{ $pendingCash->id }}" class="text-xs font-semibold text-slate-700">Anonymous Payment</label>
+                                </div>
+                                <div id="pycEditMemberWrap{{ $pendingCash->id }}" class="{{ $pendingCash->member_id === null ? 'hidden' : '' }} sm:col-span-2">
+                                    <label class="block text-[11px] font-semibold text-slate-600">Member</label>
+                                    <select name="member_id" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                                        <option value="">Select Member...</option>
+                                        @foreach($activeMembers as $m)
+                                            <option value="{{ $m->id }}" @selected((int) $pendingCash->member_id === (int) $m->id)>
+                                                {{ $m->fullName() }} ({{ $m->member_number }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600">Amount (GHS)</label>
+                                    <input type="text"
+                                           name="amount_ghs"
+                                           value="{{ number_format($pendingCash->amount_pesewas / 100, 2, '.', '') }}"
+                                           required
+                                           class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-600">Notes</label>
+                                    <input type="text"
+                                           name="notes"
+                                           value="{{ $pendingCash->notes }}"
+                                           class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                                </div>
+                                <div class="sm:col-span-4 flex justify-end gap-2">
+                                    <button type="button"
+                                            onclick="document.getElementById('pycEditPendingCash{{ $pendingCash->id }}')?.classList.add('hidden')"
+                                            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-700">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" class="rounded-lg bg-[#0F2D59] px-4 py-1.5 font-bold text-white cursor-pointer">
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
                     </div>
                 @endforeach
             </div>

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Accounting\Contracts\AccountingPostingServiceInterface;
+use App\Modules\Accounting\DTOs\JournalLineData;
 use App\Modules\Accounting\Models\BankReconciliation;
 use App\Modules\Accounting\Models\FinancialAccount;
 use App\Modules\Accounting\Models\FinancialPeriod;
@@ -108,5 +109,46 @@ class AccountingPortalController extends Controller
         return redirect()
             ->route('accounting.index')
             ->with('status', "Closed financial period {$period->period_key}.");
+    }
+
+    public function depositCashToBank(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::AccountingPost->value), 403);
+
+        $validated = $request->validate([
+            'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
+            'deposit_date' => ['required', 'date', 'before_or_equal:today'],
+            'slip_reference' => ['nullable', 'string', 'max:80'],
+            'notes' => ['nullable', 'string', 'max:250'],
+        ]);
+
+        $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
+        if ($money->pesewas <= 0) {
+            return back()->withInput()->withErrors(['amount_ghs' => 'Deposit amount must be greater than GHS 0.00.']);
+        }
+
+        $slip = trim((string) ($validated['slip_reference'] ?? ''));
+        $notes = trim((string) ($validated['notes'] ?? ''));
+        $narration = 'Cash-to-Bank Deposit'
+            . ($slip !== '' ? " (Slip: {$slip})" : '')
+            . ($notes !== '' ? " — {$notes}" : '');
+
+        $journal = $this->postingService->post(
+            sourceType: 'cash_deposit',
+            sourceId: (int) now()->format('YmdHis'),
+            entryDate: \Illuminate\Support\Carbon::parse($validated['deposit_date']),
+            narration: $narration,
+            lines: [
+                new JournalLineData(accountCode: '1020', debitPesewas: $money->pesewas, description: $narration),
+                new JournalLineData(accountCode: '1010', creditPesewas: $money->pesewas, description: $narration),
+            ],
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('accounting.index')
+            ->with('status', "Deposited {$money->format()} from Cash in Hand (1010) to Bank (1020) — Journal {$journal->journal_number}.");
     }
 }

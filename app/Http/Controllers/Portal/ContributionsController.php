@@ -57,6 +57,7 @@ class ContributionsController extends Controller
 
         $query = MemberObligation::query()
             ->with(['member', 'campaign', 'adjustments'])
+            ->whereHas('member', static fn ($mq) => $mq->withoutOfficerOrPriestAccounts())
             ->orderByDesc('period_key')
             ->latest('id');
 

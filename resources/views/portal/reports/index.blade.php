@@ -38,6 +38,7 @@
                     'member_arrears' => 'Member Arrears',
                     'membership_register' => 'Membership Register',
                     'expenses_register' => 'Expenses Register',
+                    'budget_reconciliation' => 'Budget Reconciliation',
                 ] as $key => $label)
                     <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50/80">
                         <span class="px-2.5 py-1.5 font-semibold text-slate-700">{{ $label }}:</span>
@@ -150,6 +151,68 @@
                 <span class="font-mono text-sm font-extrabold text-emerald-800">{{ $snapshot['finance']['bank_book']['net_formatted'] }}</span>
             </div>
             <p class="text-xs text-slate-600">{{ count($snapshot['finance']['bank_book']['lines']) }} posted journal line(s) in period.</p>
+        </div>
+    </div>
+
+    <!-- Budget Reconciliation & Balances Report -->
+    <div class="pyc-card overflow-hidden">
+        <div class="pyc-card-header flex-wrap gap-3">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Budget Reconciliation &amp; Remaining Balances</h2>
+                <p class="text-xs text-slate-500">Event &amp; Non-Event budget allocations reconciled against approved and paid expenses.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 font-bold text-slate-700">Allocated: {{ $budgetReport['allocated_formatted'] }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-amber-50 font-bold text-amber-800">Spent: {{ $budgetReport['spent_formatted'] }}</span>
+                <span class="px-2.5 py-1 rounded-full font-extrabold {{ $budgetReport['is_over_budget'] ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700' }}">
+                    Balance: {{ $budgetReport['remaining_formatted'] }}
+                </span>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="pyc-thead">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold">Budget &amp; Type</th>
+                        <th class="px-4 py-3 text-left font-semibold">Event / Period</th>
+                        <th class="px-4 py-3 text-right font-semibold">Allocated</th>
+                        <th class="px-4 py-3 text-right font-semibold">Spent (Approved/Paid)</th>
+                        <th class="px-4 py-3 text-right font-semibold">Pending</th>
+                        <th class="px-4 py-3 text-right font-semibold">Remaining Balance</th>
+                        <th class="px-4 py-3 text-right font-semibold">Utilization</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($budgetReport['rows'] as $row)
+                        @php
+                            $b = $row['budget'];
+                            $r = $row['reconciliation'];
+                        @endphp
+                        <tr>
+                            <td class="px-4 py-3">
+                                <p class="font-bold text-slate-900">{{ $b->title }}</p>
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $b->budget_type === 'event' ? 'bg-sky-100 text-[#0F2D59]' : 'bg-indigo-100 text-indigo-800' }}">
+                                    {{ $b->budget_type === 'event' ? 'Event Budget' : 'Non-Event Budget' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">
+                                {{ $b->event?->title ?? ($b->period_label ?: 'General / Operational') }}
+                            </td>
+                            <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900">{{ $r['allocated_formatted'] }}</td>
+                            <td class="px-4 py-3 text-right font-mono font-semibold text-slate-800">{{ $r['spent_formatted'] }}</td>
+                            <td class="px-4 py-3 text-right font-mono text-amber-700">{{ $r['pending_formatted'] }}</td>
+                            <td class="px-4 py-3 text-right font-mono font-extrabold {{ $r['is_over_budget'] ? 'text-rose-600' : 'text-emerald-700' }}">
+                                {{ $r['remaining_formatted'] }}
+                            </td>
+                            <td class="px-4 py-3 text-right font-mono font-bold text-slate-700">{{ $r['utilization_pct'] }}%</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-8 text-center text-slate-400">No budgets created yet.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 

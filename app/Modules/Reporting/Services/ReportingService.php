@@ -11,6 +11,7 @@ use App\Modules\Accounting\Services\FinancialReportingService;
 use App\Modules\Contributions\Services\OutstandingBalanceService;
 use App\Modules\Events\Models\LiturgicalDuty;
 use App\Modules\Events\Models\PycEvent;
+use App\Modules\Expenses\Models\Budget;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberGroup;
@@ -310,6 +311,32 @@ class ReportingService
                         $e->journalEntry?->journal_number ?? '',
                         $e->amountMoney()->format(),
                     ])->all(),
+            ],
+
+            'budget_reconciliation' => [
+                'title' => 'Budget Reconciliation & Balances',
+                'period_label' => $periodLabel,
+                'headers' => ['Budget Title', 'Type', 'Event / Period', 'Status', 'Allocated (GHS)', 'Spent (GHS)', 'Pending (GHS)', 'Remaining Balance (GHS)', 'Utilization (%)'],
+                'rows' => Budget::query()
+                    ->with(['event', 'expenses'])
+                    ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+                    ->latest('id')
+                    ->get()
+                    ->map(static function (Budget $b): array {
+                        $r = $b->reconciliation();
+
+                        return [
+                            $b->title,
+                            $b->budget_type === Budget::TYPE_EVENT ? 'Event Budget' : 'Non-Event Budget',
+                            $b->event?->title ?? ($b->period_label ?: 'General / Operational'),
+                            strtoupper($b->status),
+                            $r['allocated_formatted'],
+                            $r['spent_formatted'],
+                            $r['pending_formatted'],
+                            $r['remaining_formatted'],
+                            $r['utilization_pct'].'%',
+                        ];
+                    })->all(),
             ],
 
             default => throw new \InvalidArgumentException("Unsupported report type [{$reportType}]."),

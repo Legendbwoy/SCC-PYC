@@ -6,8 +6,8 @@
     <!-- Officer Testing / Demo Controls (Bypasses Timeline) -->
     <div class="pyc-card p-4 sm:p-5 border-l-4 border-l-[#0F2D59] flex flex-wrap items-center justify-between gap-3">
         <div>
-            <p class="text-xs font-extrabold text-[#0B2545]">Officer Testing &amp; Demo Launcher</p>
-            <p class="text-[11px] text-slate-500">Preview both the Draw flow and Thursday Receipt &amp; Camera Scanner anytime without waiting for the timeline.</p>
+            <p class="text-xs font-extrabold text-[#0B2545]">Officer Sandbox Demo (No Real Data Affected)</p>
+            <p class="text-[11px] text-slate-500">Test the Draw flow and Receipt &amp; Camera Scanner using fictional sample data — zero real users shown and nothing is saved.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="window.pycOpenSecretSantaDemo && window.pycOpenSecretSantaDemo('draw')"

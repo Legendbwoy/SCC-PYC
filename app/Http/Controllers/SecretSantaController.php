@@ -48,8 +48,7 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
-        $isOfficerBypass = $request->user()?->isExecutiveOfficer() ?? false;
-        if (! $isOfficerBypass && ! SecretSantaEntry::isVotingOpen()) {
+        if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
                 'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026). Use the Receipt tab to reveal or scan QR codes!',
             ], 422);
@@ -109,8 +108,7 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
-        $isOfficerBypass = $request->user()?->isExecutiveOfficer() ?? false;
-        if (! $isOfficerBypass && ! SecretSantaEntry::isVotingOpen()) {
+        if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
                 'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026).',
             ], 422);
@@ -207,8 +205,7 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
-        $isOfficerBypass = $request->user()?->isExecutiveOfficer() ?? false;
-        if (! $isOfficerBypass && ! SecretSantaEntry::isVotingOpen()) {
+        if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
                 'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026).',
             ], 422);

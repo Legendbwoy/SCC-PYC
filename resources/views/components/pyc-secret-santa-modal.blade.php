@@ -107,13 +107,13 @@
         <!-- Body -->
         <div class="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
             @if($santaIsOfficer)
-                <div class="rounded-xl border border-sky-200 bg-sky-50/90 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-                    <span class="font-extrabold text-[#0F2D59]">Officer Demo Mode (No Timeline Lock)</span>
+                <div id="pycSantaDemoBar" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span class="font-extrabold text-amber-900">Sandbox Demo Only &mdash; Fake Data (Zero DB Changes)</span>
                     <div class="flex items-center gap-1 font-bold">
                         <button type="button" onclick="window.pycSetSantaDemoMode('draw')"
-                                class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white cursor-pointer">Draw</button>
+                                class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white cursor-pointer">Demo Draw</button>
                         <button type="button" onclick="window.pycSetSantaDemoMode('receipt')"
-                                class="px-2.5 py-1 rounded-lg bg-[#991B1B] text-[#F5C542] cursor-pointer">Receipt &amp; Scan</button>
+                                class="px-2.5 py-1 rounded-lg bg-[#991B1B] text-[#F5C542] cursor-pointer">Demo Receipt &amp; Scan</button>
                     </div>
                 </div>
             @endif
@@ -327,6 +327,14 @@
         let currentPhone = '';
         let currentEntry = null;
         let availableNumbers = [];
+        let santaDemoMode = false;
+
+        const DEMO_SAMPLES = [
+            { id: 9001, full_name: 'Demo User — Kwame Mensah', chosen_number: 4, qr_code: 'DEMO-SANTA-4-TEST' },
+            { id: 9002, full_name: 'Demo User — Akosua Boateng', chosen_number: 9, qr_code: 'DEMO-SANTA-9-TEST' },
+            { id: 9003, full_name: 'Demo User — Kofi Owusu', chosen_number: 15, qr_code: 'DEMO-SANTA-15-TEST' },
+            { id: 9004, full_name: 'Demo User — Abena Osei', chosen_number: 22, qr_code: 'DEMO-SANTA-22-TEST' },
+        ];
 
         function showError(msg) {
             if (!errBox) return;
@@ -349,27 +357,39 @@
         }
 
         window.pycOpenSecretSanta = function () {
+            santaDemoMode = false;
+            document.getElementById('pycSantaDemoBar')?.classList.add('hidden');
             if (!modal) return;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         };
 
         window.pycSetSantaDemoMode = function (mode) {
+            santaDemoMode = true;
+            document.getElementById('pycSantaDemoBar')?.classList.remove('hidden');
             const receiptBox = document.getElementById('pycSantaReceiptMode');
             if (mode === 'receipt') {
                 ['pycSantaStep1', 'pycSantaStep2', 'pycSantaStep3', 'pycSantaStep4'].forEach(function (id) {
                     document.getElementById(id)?.classList.add('hidden');
                 });
                 receiptBox?.classList.remove('hidden');
+                const numInput = document.getElementById('pycSantaReceiptNumber');
+                if (numInput && !numInput.value) numInput.value = '4';
+                const codeInput = document.getElementById('pycSantaManualCode');
+                if (codeInput && !codeInput.value) codeInput.value = 'DEMO-SANTA-9-TEST';
             } else {
                 receiptBox?.classList.add('hidden');
                 window.pycStopSantaCamera?.();
                 window.pycSantaResetToStep1();
+                document.getElementById('pycSantaPhone').value = '0240000000';
+                document.getElementById('pycSantaFullName').value = 'Demo Tester';
             }
         };
 
         window.pycOpenSecretSantaDemo = function (mode) {
-            window.pycOpenSecretSanta();
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
             window.pycSetSantaDemoMode(mode);
         };
 
@@ -468,6 +488,13 @@
         async function drawCard(targetId, btn) {
             if (!currentEntry) return;
             clearError();
+
+            if (santaDemoMode) {
+                const picked = DEMO_SAMPLES.find(function (s) { return s.id === Number(targetId); }) || DEMO_SAMPLES[0];
+                showReveal({ full_name: picked.full_name, chosen_number: picked.chosen_number });
+                return;
+            }
+
             btn.disabled = true;
             btn.classList.add('opacity-60');
             try {
@@ -504,6 +531,12 @@
             clearError();
             currentPhone = (document.getElementById('pycSantaPhone')?.value || '').trim();
             if (!currentPhone) return;
+
+            if (santaDemoMode) {
+                renderAvailableNumbers([1, 2, 3, 5, 6, 7, 8, 10, 11, 12]);
+                showStep(2);
+                return;
+            }
 
             try {
                 const res = await fetch('/secret-santa/lookup', {
@@ -545,6 +578,14 @@
             }
             if (!chosenNumber) {
                 showError('Please choose an available number.');
+                return;
+            }
+
+            if (santaDemoMode) {
+                renderDrawCards(
+                    { id: 9999, full_name: fullName, chosen_number: chosenNumber },
+                    DEMO_SAMPLES.map(function (s) { return { id: s.id, chosen_number: s.chosen_number }; })
+                );
                 return;
             }
 
@@ -601,6 +642,21 @@
             const num = Number(document.getElementById('pycSantaReceiptNumber')?.value || 0);
             if (!num) return;
 
+            if (santaDemoMode) {
+                const demo = DEMO_SAMPLES.find(function (s) { return s.chosen_number === num; }) || {
+                    full_name: 'Demo Participant',
+                    chosen_number: num,
+                    qr_code: 'DEMO-SANTA-' + num + '-TEST',
+                };
+                document.getElementById('pycSantaQrOwnerName').textContent = demo.full_name;
+                document.getElementById('pycSantaQrOwnerNum').textContent = String(demo.chosen_number);
+                document.getElementById('pycSantaQrCodeText').textContent = demo.qr_code;
+                document.getElementById('pycSantaQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=' + encodeURIComponent(demo.qr_code);
+                document.getElementById('pycSantaQrGiftingNote').textContent = 'Demo Match: Demo User — Akosua Boateng (#9)';
+                document.getElementById('pycSantaQrResult').classList.remove('hidden');
+                return;
+            }
+
             try {
                 const res = await fetch('/secret-santa/receipt-code', {
                     method: 'POST',
@@ -628,6 +684,17 @@
 
         async function verifyScannedReceipt(code) {
             clearError();
+            if (santaDemoMode) {
+                window.pycStopSantaCamera?.();
+                const demo = DEMO_SAMPLES.find(function (s) { return s.qr_code === code.toUpperCase(); }) || DEMO_SAMPLES[1];
+                document.getElementById('pycSantaScannedGifterName').textContent = demo.full_name;
+                document.getElementById('pycSantaScannedGifterNum').textContent = String(demo.chosen_number);
+                const box = document.getElementById('pycSantaScannedResult');
+                box.classList.remove('hidden', 'pyc-santa-reveal');
+                void box.offsetWidth;
+                box.classList.add('pyc-santa-reveal');
+                return;
+            }
             try {
                 const res = await fetch('/secret-santa/scan-receipt', {
                     method: 'POST',

@@ -99,6 +99,27 @@
                 </div>
             </div>
 
+            <!-- Angelus Reminders Banner -->
+            <div class="pyc-card p-4 sm:p-5 border-l-4 border-l-[#F5C542] flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-extrabold text-[#0B2545]">&#128276; Daily Angelus Reminders (6:00 AM &bull; 12:00 PM &bull; 6:00 PM)</span>
+                        <span data-angelus-status class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">Not Enabled</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Allow device notifications for solemn church bells, mobile buzz, and the full Angelus voice player.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="window.pycEnableAngelusReminders && window.pycEnableAngelusReminders()"
+                            class="px-3.5 py-2 rounded-xl bg-[#0F2D59] text-[#F5C542] text-xs font-extrabold hover:bg-[#1E549F] cursor-pointer">
+                        Enable Device Alerts
+                    </button>
+                    <button type="button" onclick="window.pycOpenAngelusModal && window.pycOpenAngelusModal(true, 'The Angelus')"
+                            class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-extrabold hover:bg-amber-100 cursor-pointer">
+                        Pray Angelus Now
+                    </button>
+                </div>
+            </div>
+
             <!-- Categories & Prayer Cards -->
             <div class="space-y-8">
                 @foreach($prayerCategories as $cat)
@@ -1464,6 +1485,7 @@
         })();
     </script>
     <x-pyc-faith-chatbot />
+    <x-pyc-angelus-reminder />
     <x-pyc-rosary-loader overlay />
 </body>
 </html>

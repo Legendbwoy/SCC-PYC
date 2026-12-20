@@ -1277,6 +1277,7 @@
     </script>
     <x-pyc-pwa-install />
     <x-pyc-whats-new-modal />
+    <x-pyc-angelus-reminder />
     @if(empty($fullScreenApp))
         <x-pyc-secret-santa-modal />
     @endif

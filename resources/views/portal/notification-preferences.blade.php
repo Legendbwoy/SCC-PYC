@@ -9,6 +9,33 @@
         ? 'Notification channels & inbox.'
         : 'Your alerts & announcements.',
 ])
+    <!-- Angelus Device Reminders Card -->
+    <div class="pyc-card p-5 sm:p-6 border-l-4 border-l-[#F5C542] flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm sm:text-base font-extrabold text-[#0B2545]">&#128276; Angelus Devotion &amp; Device Alerts</h2>
+                <span data-angelus-status class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">Not Enabled</span>
+            </div>
+            <p class="text-xs text-slate-500">
+                Receive device notifications at <strong>6:00 AM, 12:00 PM &amp; 6:00 PM</strong> with solemn church bells, mobile buzz, and the Angelus voice player.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.pycEnableAngelusReminders && window.pycEnableAngelusReminders()"
+                    class="px-3.5 py-2 rounded-xl bg-[#0F2D59] text-[#F5C542] text-xs font-extrabold hover:bg-[#1E549F] cursor-pointer">
+                Enable &amp; Allow Permission
+            </button>
+            <button type="button" onclick="window.pycOpenAngelusModal && window.pycOpenAngelusModal(true, 'The Angelus')"
+                    class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-extrabold hover:bg-amber-100 cursor-pointer">
+                Test Bells &amp; Prayer
+            </button>
+            <button type="button" onclick="window.pycDisableAngelusReminders && window.pycDisableAngelusReminders()"
+                    class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 cursor-pointer">
+                Pause
+            </button>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         @if($canManageComms)
         <!-- Main Toggle Preferences Card (Admin Only) -->

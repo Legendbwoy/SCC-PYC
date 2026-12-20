@@ -348,8 +348,8 @@ html.dark .bg-sky-100.text-\[\#0F2D59\] {
 
 /* Native Mobile App Feel (iOS & Android Standalone PWA) */
 html, body {
-    overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
+    -webkit-overflow-scrolling: touch;
 }
 
 a, button, input, select, textarea {
@@ -442,7 +442,6 @@ body {
     background-attachment: fixed;
 }
 
-html, body {
-    overflow-x: hidden;
-    max-width: 100%;
+body {
+    overflow-x: clip;
 }

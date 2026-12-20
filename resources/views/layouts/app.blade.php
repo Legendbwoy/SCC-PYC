@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-[#F3F6FB]">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="bg-[#F3F6FB]">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -29,7 +29,7 @@
         }
     </style>
 </head>
-<body class="min-h-full font-sans antialiased text-slate-900 bg-[#FAF8F3] overflow-x-clip pb-20 lg:pb-0">
+<body class="min-h-screen font-sans antialiased text-slate-900 bg-[#FAF8F3] pb-20 lg:pb-0">
 @php
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();
@@ -64,7 +64,7 @@
         : 0;
 @endphp
 
-<div class="min-h-screen flex overflow-x-clip">
+<div class="min-h-screen flex">
     <!-- Mobile Sidebar Backdrop -->
     <div id="pycSidebarBackdrop"
          onclick="document.getElementById('pycSidebar').classList.add('-translate-x-full'); this.classList.add('hidden');"
@@ -389,7 +389,7 @@
     </aside>
 
     <!-- Main Right Workspace -->
-    <div class="flex-1 flex flex-col min-w-0 overflow-x-clip">
+    <div class="flex-1 flex flex-col min-w-0">
         <!-- Top Bar (Executive Navy Header with Gold Border OR Clean Member Breadcrumb Header) -->
         @if($isExecutive)
             <header class="fixed top-0 left-0 lg:left-64 right-0 z-30 bg-[#0B2545]/92 backdrop-blur-xl text-white border-b-2 border-[#F5C542] px-3 sm:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">

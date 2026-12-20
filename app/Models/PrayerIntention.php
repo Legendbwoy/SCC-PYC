@@ -14,10 +14,15 @@ class PrayerIntention extends Model
         'user_id',
         'author_name',
         'category',
+        'visibility',
         'body',
         'is_anonymous',
         'prayers_count',
         'status',
+        'acknowledged_by_user_id',
+        'acknowledged_by_name',
+        'acknowledged_at',
+        'priest_note',
     ];
 
     /**
@@ -28,12 +33,18 @@ class PrayerIntention extends Model
         return [
             'is_anonymous' => 'boolean',
             'prayers_count' => 'integer',
+            'acknowledged_at' => 'datetime',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function acknowledgedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'acknowledged_by_user_id');
     }
 
     public function reactions(): HasMany

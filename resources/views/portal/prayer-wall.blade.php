@@ -15,9 +15,15 @@
                     <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Praying Together</p>
                     <h2 class="text-base font-extrabold text-[#0B2545]">Post a Prayer Intention</h2>
                 </div>
-                <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
-                    &ldquo;Where two or three are gathered...&rdquo;
-                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('chat.index') }}"
+                       class="px-3 py-1 rounded-full bg-[#0F2D59] text-[#F5C542] text-[11px] font-extrabold hover:bg-[#1E549F] transition">
+                        Chat with a Priest &rarr;
+                    </a>
+                    <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                        &ldquo;Where two or three are gathered...&rdquo;
+                    </span>
+                </div>
             </div>
 
             <form method="POST" action="{{ route('prayer-wall.store') }}" class="space-y-3">
@@ -28,9 +34,13 @@
                             <option value="{{ $cat }}">{{ $cat }}</option>
                         @endforeach
                     </select>
-                    <label class="sm:col-span-2 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <select name="visibility" class="pyc-input bg-white text-xs">
+                        <option value="public">Public (Youth Prayer Wall &amp; Priests)</option>
+                        <option value="priest_only">Private to Priests Only (Pastoral Care)</option>
+                    </select>
+                    <label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
                         <input type="checkbox" name="is_anonymous" value="1" class="rounded border-slate-300 text-[#0F2D59]">
-                        <span>Post anonymously (hide my name from other members)</span>
+                        <span>Post anonymously</span>
                     </label>
                 </div>
                 <textarea name="body" rows="3" required minlength="5" maxlength="600"
@@ -44,18 +54,45 @@
             </form>
         </div>
 
-        <!-- Category Filter Pills -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold">
-            <a href="{{ route('prayer-wall.index') }}"
-               class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === '' ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                All Intentions
-            </a>
-            @foreach($categories as $cat)
-                <a href="{{ route('prayer-wall.index', ['category' => $cat]) }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === $cat ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    {{ $cat }}
+        <!-- Status & Category Filter Pills -->
+        <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory])) }}"
+                   class="px-3 py-1 rounded-full transition {{ $ackFilter === '' && $visFilter === '' && ! $mineOnly ? 'bg-[#1E549F] text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    All Statuses
                 </a>
-            @endforeach
+                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'ack' => 'pending'])) }}"
+                   class="px-3 py-1 rounded-full transition {{ $ackFilter === 'pending' ? 'bg-amber-500 text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    Awaiting Priest
+                </a>
+                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'ack' => 'acknowledged'])) }}"
+                   class="px-3 py-1 rounded-full transition {{ $ackFilter === 'acknowledged' ? 'bg-emerald-600 text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    Priest Acknowledged
+                </a>
+                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'mine' => 1])) }}"
+                   class="px-3 py-1 rounded-full transition {{ $mineOnly ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    My Intentions
+                </a>
+                @if(!empty($isPriest))
+                    <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'visibility' => 'priest_only'])) }}"
+                       class="px-3 py-1 rounded-full transition {{ $visFilter === 'priest_only' ? 'bg-purple-700 text-white' : 'bg-purple-50 border border-purple-200 text-purple-800 hover:bg-purple-100' }}">
+                        Private to Priests
+                    </a>
+                @endif
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold">
+                <a href="{{ route('prayer-wall.index', array_filter(['ack' => $ackFilter, 'visibility' => $visFilter, 'mine' => $mineOnly ? 1 : null])) }}"
+                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === '' ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    All Categories
+                </a>
+                @foreach($categories as $cat)
+                    <a href="{{ route('prayer-wall.index', array_filter(['category' => $cat, 'ack' => $ackFilter, 'visibility' => $visFilter, 'mine' => $mineOnly ? 1 : null])) }}"
+                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === $cat ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                        {{ $cat }}
+                    </a>
+                @endforeach
+            </div>
         </div>
 
         <!-- Prayer Intentions Grid -->
@@ -67,10 +104,17 @@
                 @endphp
                 <div class="pyc-card-interactive p-5 flex flex-col justify-between gap-4 {{ $item->status === 'answered' ? 'ring-1 ring-emerald-300/80' : '' }}">
                     <div class="space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-[#0F2D59]">
-                                {{ $item->category }}
-                            </span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-[#0F2D59]">
+                                    {{ $item->category }}
+                                </span>
+                                @if(($item->visibility ?? 'public') === 'priest_only')
+                                    <span class="px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-[10px] font-extrabold text-purple-800">
+                                        Private to Priests
+                                    </span>
+                                @endif
+                            </div>
                             @if($item->status === 'answered')
                                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">
                                     Answered Prayer
@@ -81,6 +125,40 @@
                         </div>
 
                         <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">{{ $item->body }}</p>
+
+                        <!-- Priest Acknowledgement Status -->
+                        @if($item->acknowledged_at)
+                            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 space-y-1">
+                                <div class="flex items-center justify-between gap-2 text-[10px] font-extrabold text-emerald-800">
+                                    <span>&#10003; Acknowledged by {{ $item->acknowledged_by_name ?? 'Priest' }}</span>
+                                    <span class="font-medium text-emerald-700">{{ $item->acknowledged_at->diffForHumans() }}</span>
+                                </div>
+                                @if(!empty($item->priest_note))
+                                    <p class="text-[11px] text-emerald-900 italic">&ldquo;{{ $item->priest_note }}&rdquo;</p>
+                                @endif
+                            </div>
+                        @else
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200/80 text-[10px] font-bold text-amber-800">
+                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                <span>Awaiting Priest Acknowledgement</span>
+                            </div>
+                        @endif
+
+                        @if(!empty($isPriest))
+                            <form method="POST" action="{{ route('prayer-wall.acknowledge', $item) }}" class="pt-1 space-y-2">
+                                @csrf
+                                <div class="flex items-center gap-1.5">
+                                    <input type="text" name="priest_note" value="{{ $item->priest_note }}"
+                                           placeholder="Optional pastoral blessing or note..."
+                                           maxlength="500"
+                                           class="pyc-input py-1.5 text-[11px] flex-1">
+                                    <button type="submit"
+                                            class="px-3 py-1.5 rounded-xl bg-[#0F2D59] text-[#F5C542] hover:bg-[#1E549F] text-[11px] font-extrabold whitespace-nowrap cursor-pointer">
+                                        {{ $item->acknowledged_at ? 'Update Ack' : 'Acknowledge' }}
+                                    </button>
+                                </div>
+                            </form>
+                        @endif
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">

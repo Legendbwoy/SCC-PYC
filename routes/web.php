@@ -267,8 +267,32 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('prayer-wall.pray');
         Route::post('/prayer-wall/{intention}/answered', [\App\Http\Controllers\Portal\PrayerWallController::class, 'markAnswered'])
             ->name('prayer-wall.answered');
+        Route::post('/prayer-wall/{intention}/acknowledge', [\App\Http\Controllers\Portal\PrayerWallController::class, 'acknowledge'])
+            ->name('prayer-wall.acknowledge');
         Route::delete('/prayer-wall/{intention}', [\App\Http\Controllers\Portal\PrayerWallController::class, 'destroy'])
             ->name('prayer-wall.destroy');
+
+        // Member & Priest Direct Chat
+        Route::get('/chat', [\App\Http\Controllers\Portal\DirectChatController::class, 'index'])
+            ->name('chat.index');
+        Route::post('/chat/start', [\App\Http\Controllers\Portal\DirectChatController::class, 'start'])
+            ->middleware('throttle:30,1')
+            ->name('chat.start');
+        Route::get('/chat/presence', [\App\Http\Controllers\Portal\DirectChatController::class, 'presence'])
+            ->name('chat.presence');
+        Route::get('/chat/media/{message}', [\App\Http\Controllers\Portal\DirectChatController::class, 'media'])
+            ->name('chat.media');
+        Route::get('/chat/{conversation}/messages', [\App\Http\Controllers\Portal\DirectChatController::class, 'messages'])
+            ->name('chat.messages');
+        Route::post('/chat/{conversation}/messages', [\App\Http\Controllers\Portal\DirectChatController::class, 'send'])
+            ->middleware('throttle:60,1')
+            ->name('chat.send');
+        Route::post('/chat/{conversation}/messages/{message}/react', [\App\Http\Controllers\Portal\DirectChatController::class, 'react'])
+            ->middleware('throttle:60,1')
+            ->name('chat.react');
+        Route::delete('/chat/{conversation}/messages/{message}', [\App\Http\Controllers\Portal\DirectChatController::class, 'destroyMessage'])
+            ->middleware('throttle:30,1')
+            ->name('chat.destroy-message');
 
         // CYC Youth Talent & Skills Directory
         Route::get('/talent-directory', [\App\Http\Controllers\Portal\TalentDirectoryController::class, 'index'])

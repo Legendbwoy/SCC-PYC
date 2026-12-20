@@ -68,6 +68,9 @@ enum PycPermission: string
     case NotificationsManageProviders = 'notifications.manage_providers';
     case NotificationsViewCosts = 'notifications.view_costs';
 
+    // Pastoral & Prayer Intentions
+    case PrayerIntentionsAcknowledge = 'prayer_intentions.acknowledge';
+
     public function domain(): string
     {
         return explode('.', $this->value)[0];

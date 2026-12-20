@@ -3,12 +3,12 @@
 @endphp
 
 <div id="pycWhatsNewModal"
-     class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+     class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
      role="dialog"
      aria-modal="true"
      aria-labelledby="pycWhatsNewTitle">
-    <div class="w-full max-w-lg rounded-3xl bg-white/92 backdrop-blur-xl border border-white/80 shadow-2xl overflow-hidden">
-        <div class="bg-gradient-to-r from-[#081F3F] via-[#0F2D59] to-[#1E549F] px-6 py-5 text-white border-b-2 border-[#F5C542] flex items-start justify-between gap-3">
+    <div class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-white/95 backdrop-blur-xl border border-white/80 shadow-2xl overflow-hidden my-auto">
+        <div class="shrink-0 bg-gradient-to-r from-[#081F3F] via-[#0F2D59] to-[#1E549F] px-5 sm:px-6 py-4 sm:py-5 text-white border-b-2 border-[#F5C542] flex items-start justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
                     <span class="px-2.5 py-0.5 rounded-full bg-[#F5C542] text-[#081F3F] text-[10px] font-extrabold uppercase tracking-wider">
@@ -24,7 +24,7 @@
             </button>
         </div>
 
-        <div class="p-5 sm:p-6 max-h-[60vh] overflow-y-auto space-y-3">
+        <div class="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-3 overscroll-contain">
             @foreach($rollout['items'] as $item)
                 <div class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 flex items-start justify-between gap-3">
                     <div class="min-w-0 space-y-1">
@@ -47,7 +47,7 @@
             @endforeach
         </div>
 
-        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3">
+        <div class="shrink-0 px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3">
             <span class="text-[11px] text-slate-400">St. Cecilia Church Youth Council</span>
             <button type="button" onclick="window.pycDismissWhatsNew()" class="btn-pyc-primary py-2 px-5 text-xs">
                 Got It, Let&apos;s Go!

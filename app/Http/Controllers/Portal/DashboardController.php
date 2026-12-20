@@ -41,6 +41,64 @@ class DashboardController extends Controller
             ->where('starts_at', '>=', now()->subDay())
             ->orderBy('starts_at');
 
+        if ($user->isPriest()) {
+            $hasPrayerTable = \Illuminate\Support\Facades\Schema::hasTable('prayer_intentions');
+            $hasAckCol = $hasPrayerTable && \Illuminate\Support\Facades\Schema::hasColumn('prayer_intentions', 'acknowledged_at');
+            $hasVisCol = $hasPrayerTable && \Illuminate\Support\Facades\Schema::hasColumn('prayer_intentions', 'visibility');
+
+            $pendingIntentionsCount = ($hasPrayerTable && $hasAckCol)
+                ? \App\Models\PrayerIntention::query()->whereNull('acknowledged_at')->count()
+                : 0;
+            $acknowledgedIntentionsCount = ($hasPrayerTable && $hasAckCol)
+                ? \App\Models\PrayerIntention::query()->whereNotNull('acknowledged_at')->count()
+                : 0;
+            $privateIntentionsCount = ($hasPrayerTable && $hasVisCol)
+                ? \App\Models\PrayerIntention::query()->where('visibility', 'priest_only')->count()
+                : 0;
+            $pendingIntentions = $hasPrayerTable
+                ? \App\Models\PrayerIntention::query()
+                    ->when($hasAckCol, fn ($q) => $q->whereNull('acknowledged_at'))
+                    ->latest('id')
+                    ->limit(8)
+                    ->get()
+                : collect();
+
+            $hasChatTables = \Illuminate\Support\Facades\Schema::hasTable('direct_conversations')
+                && \Illuminate\Support\Facades\Schema::hasTable('direct_messages');
+
+            $recentConversations = $hasChatTables
+                ? \App\Models\DirectConversation::query()
+                    ->with(['userOne', 'userTwo', 'latestMessage'])
+                    ->where(function ($q) use ($user): void {
+                        $q->where('user_one_id', $user->id)->orWhere('user_two_id', $user->id);
+                    })
+                    ->orderByDesc('last_message_at')
+                    ->limit(5)
+                    ->get()
+                : collect();
+
+            $unreadDirectChatsCount = $hasChatTables
+                ? \App\Models\DirectMessage::query()
+                    ->where('sender_id', '!=', $user->id)
+                    ->whereNull('read_at')
+                    ->whereHas('conversation', function ($q) use ($user): void {
+                        $q->where('user_one_id', $user->id)->orWhere('user_two_id', $user->id);
+                    })
+                    ->count()
+                : 0;
+
+            return view('portal.priest-dashboard', [
+                'user' => $user,
+                'pendingIntentionsCount' => $pendingIntentionsCount,
+                'acknowledgedIntentionsCount' => $acknowledgedIntentionsCount,
+                'privateIntentionsCount' => $privateIntentionsCount,
+                'pendingIntentions' => $pendingIntentions,
+                'recentConversations' => $recentConversations,
+                'unreadDirectChatsCount' => $unreadDirectChatsCount,
+                'upcomingEvents' => (clone $upcomingEventsQuery)->limit(4)->get(),
+            ]);
+        }
+
         if (! $user->isExecutiveOfficer()) {
             $memberAccount = $user->memberAccount()->with('member.groups')->first();
             $memberRecord = $memberAccount?->member;

@@ -68,6 +68,7 @@ class User extends Authenticatable
             'sms_two_factor_enabled' => 'boolean',
             'two_factor_pin_length' => 'integer',
             'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
@@ -83,7 +84,32 @@ class User extends Authenticatable
             return true;
         }
 
-        return $this->roles()->where('name', '!=', PycRole::Member->value)->exists();
+        return $this->roles()
+            ->whereNotIn('name', [PycRole::Member->value, PycRole::Priest->value])
+            ->exists();
+    }
+
+    public function isPriest(): bool
+    {
+        return $this->hasRole(PycRole::Priest->value);
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->last_seen_at !== null && $this->last_seen_at->gte(now()->subMinutes(2));
+    }
+
+    public function presenceLabel(): string
+    {
+        if ($this->isOnline()) {
+            return 'Online now';
+        }
+
+        if ($this->last_seen_at !== null) {
+            return 'Last seen '.$this->last_seen_at->diffForHumans();
+        }
+
+        return 'Offline';
     }
 
     /**

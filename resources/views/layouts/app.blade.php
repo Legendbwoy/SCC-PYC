@@ -29,13 +29,23 @@
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();
     $isExecutive = $authUser->isExecutiveOfficer();
+    $isPriest = $authUser->isPriest();
     $roleLabel = str_replace('PYC ', '', $authUser->primaryRoleName());
     $nameParts = preg_split('/\s+/', trim((string) $authUser->name)) ?: ['P'];
     $initials = strtoupper(substr($nameParts[0] ?? 'P', 0, 1) . substr($nameParts[1] ?? '', 0, 1));
     $navActive = 'pyc-nav-active';
     $navIdle = 'pyc-nav-idle';
-    $portalLabel = $isExecutive ? "{$roleLabel} Portal" : 'Member Portal';
+    $portalLabel = $isExecutive ? "{$roleLabel} Portal" : ($isPriest ? 'Priest Portal' : 'Member Portal');
     $unreadBellCount = $authUser->unreadNotifications()->count();
+    $unreadDirectChatBadge = \Illuminate\Support\Facades\Schema::hasTable('direct_messages')
+        ? \App\Models\DirectMessage::query()
+            ->where('sender_id', '!=', $authUser->id)
+            ->whereNull('read_at')
+            ->whereHas('conversation', static function ($q) use ($authUser): void {
+                $q->where('user_one_id', $authUser->id)->orWhere('user_two_id', $authUser->id);
+            })
+            ->count()
+        : 0;
     $recentBellNotifications = $authUser->notifications()->latest()->limit(4)->get();
     $pendingMembershipBadge = ($isExecutive && $authUser->can('members.view'))
         ? \App\Modules\Membership\Models\Member::query()->where('status', 'pending')->count()
@@ -233,6 +243,18 @@
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('prayer-wall.*') ? $navActive : $navIdle }}">
                 <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
                 <span>Prayer Wall</span>
+            </a>
+
+            <!-- Fellowship & Priest Chat -->
+            <a href="{{ route('chat.index') }}"
+               class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('chat.*') ? $navActive : $navIdle }}">
+                <span class="flex items-center gap-3 min-w-0">
+                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"/></svg>
+                    <span class="truncate">Priest &amp; Youth Chat</span>
+                </span>
+                @if($unreadDirectChatBadge > 0)
+                    <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-[#081F3F] text-[10px] font-extrabold leading-none shrink-0">{{ $unreadDirectChatBadge }}</span>
+                @endif
             </a>
 
             <!-- CYC Youth Talent Directory -->

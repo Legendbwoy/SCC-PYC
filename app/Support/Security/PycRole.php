@@ -13,6 +13,7 @@ enum PycRole: string
     case GeneralSecretary = 'General Secretary';
     case Organizer = 'Organizer';
     case Auditor = 'Auditor';
+    case Priest = 'Priest';
     case Member = 'Member';
 
     /**
@@ -43,12 +44,17 @@ enum PycRole: string
 
     public function isExecutive(): bool
     {
-        return $this !== self::Member;
+        return $this !== self::Member && $this !== self::Priest;
+    }
+
+    public function isPriest(): bool
+    {
+        return $this === self::Priest;
     }
 
     public function requiresTwoFactor(): bool
     {
-        return $this !== self::Member;
+        return $this !== self::Member && $this !== self::Priest;
     }
 
     public function description(): string
@@ -61,6 +67,7 @@ enum PycRole: string
             self::GeneralSecretary => 'Membership administration and event communications',
             self::Organizer => 'Event coordination, liturgical and society duty rosters, media galleries, and event communications',
             self::Auditor => 'Read-only access to financial records and audit trails',
+            self::Priest => 'Pastoral care, prayer intention acknowledgement, and spiritual direction chat',
             self::Member => 'Own profile, dues, payments, receipts, event registrations and preferences',
         };
     }
@@ -217,6 +224,11 @@ enum PycRole: string
                 PycPermission::AuditLogsView,
                 PycPermission::NotificationsViewDeliveryLogs,
                 PycPermission::NotificationsViewCosts,
+            ],
+
+            self::Priest => [
+                PycPermission::DashboardView,
+                PycPermission::PrayerIntentionsAcknowledge,
             ],
 
             self::Member => [

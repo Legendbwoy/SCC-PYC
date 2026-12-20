@@ -20,11 +20,23 @@ class SystemRolloutsCatalog
     public static function latest(): array
     {
         return [
-            'version' => '2026.12.20-1',
+            'version' => '2026.12.20-2',
             'released_at' => 'December 20, 2026',
             'title' => "What's New on CYC Portal",
             'subtitle' => 'Fresh features and upgrades rolled out for St. Cecilia Church Youth Council.',
             'items' => [
+                [
+                    'badge' => 'New',
+                    'title' => 'Priest Portal & Prayer Intention Acknowledgements',
+                    'description' => 'Submit public or private pastoral prayer intentions anytime and see when a Parish Priest acknowledges and prays for them.',
+                    'url' => '/prayer-wall',
+                ],
+                [
+                    'badge' => 'New',
+                    'title' => 'Priest & Youth Direct Chat',
+                    'description' => 'Select a Parish Priest for private spiritual direction or message fellow CYC members directly inside the portal.',
+                    'url' => '/chat',
+                ],
                 [
                     'badge' => 'New',
                     'title' => 'Youth Prayer Wall & Monthly Society Cup',

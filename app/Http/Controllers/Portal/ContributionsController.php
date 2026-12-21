@@ -191,13 +191,17 @@ class ContributionsController extends Controller
             403
         );
 
+        $obligationIds = MemberObligation::query()
+            ->where('contribution_campaign_id', $campaign->id)
+            ->pluck('id');
+
         $hasPaidObligations = MemberObligation::query()
             ->where('contribution_campaign_id', $campaign->id)
-            ->where(static function ($q): void {
-                $q->where('amount_allocated_pesewas', '>', 0)
-                    ->orWhereHas('allocations');
-            })
-            ->exists();
+            ->where('amount_allocated_pesewas', '>', 0)
+            ->exists()
+            || ($obligationIds->isNotEmpty() && \App\Modules\Payments\Models\PaymentAllocation::query()
+                ->whereIn('member_obligation_id', $obligationIds)
+                ->exists());
 
         if ($hasPaidObligations) {
             return redirect()

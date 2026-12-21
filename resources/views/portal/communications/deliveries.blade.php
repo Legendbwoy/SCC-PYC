@@ -124,6 +124,11 @@
                                 @if($delivery->templateVersion)
                                     <p class="text-[11px] text-slate-400">Version v{{ $delivery->templateVersion->version_number }}</p>
                                 @endif
+                                @if(!empty($delivery->rendered_body))
+                                    <p class="mt-1 text-[11px] text-slate-600 max-w-xs truncate" title="{{ strip_tags((string) $delivery->rendered_body) }}">
+                                        {{ \Illuminate\Support\Str::limit(trim(strip_tags((string) $delivery->rendered_body)), 75) }}
+                                    </p>
+                                @endif
                             </td>
                             <td class="px-5 py-3.5 text-xs">
                                 <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] {{ in_array($delivery->status, ['sent', 'accepted', 'delivered']) ? 'bg-emerald-50 text-emerald-700' : ($delivery->status === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800') }}">
@@ -136,6 +141,24 @@
                             </td>
                             <td class="px-5 py-3.5 whitespace-nowrap text-xs">
                                 <div class="inline-flex items-center gap-1.5">
+                                    <button type="button"
+                                            onclick="pycOpenDeliveryPreview(@js([
+                                                'id' => $delivery->id,
+                                                'channel' => strtoupper((string) $delivery->channel),
+                                                'status' => $delivery->status,
+                                                'recipient_name' => $delivery->recipient_name ?? 'Recipient',
+                                                'recipient_address' => $delivery->recipient_address,
+                                                'template' => $delivery->log?->template_code ?? ($delivery->log?->event_name ?? 'custom'),
+                                                'subject' => $delivery->rendered_subject ?? '',
+                                                'body' => trim(strip_tags((string) ($delivery->rendered_body ?? ''))),
+                                                'segments' => $delivery->gsm_segments,
+                                                'sent_at' => ($delivery->sent_at ?? $delivery->created_at)?->timezone('Africa/Accra')->format('d M Y, H:i:s'),
+                                                'error' => $delivery->last_error ?? '',
+                                            ]))"
+                                            class="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-[#0F2D59] hover:bg-sky-100 cursor-pointer">
+                                        <x-pyc-icon name="eye" />
+                                        <span>Preview</span>
+                                    </button>
                                     @if(in_array($delivery->status, ['failed', 'retrying', 'unknown', 'queued']) && auth()->user()->can('notifications.retry_failed'))
                                         <form method="POST"
                                               action="{{ route('communications.deliveries.retry', $delivery) }}"
@@ -178,4 +201,82 @@
             {{ $deliveries->links() }}
         </div>
     </div>
+
+    <!-- Exact Rendered Message Preview Modal -->
+    <div id="pycDeliveryPreviewModal"
+         class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+         onclick="if (event.target === this) window.pycCloseDeliveryPreview()">
+        <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div class="bg-[#0F2D59] px-5 py-4 text-white border-b-2 border-[#F5C542] flex items-center justify-between gap-3">
+                <div>
+                    <p id="pycPrevMeta" class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]"></p>
+                    <h3 id="pycPrevRecipient" class="text-sm font-extrabold"></h3>
+                </div>
+                <button type="button" onclick="window.pycCloseDeliveryPreview()" class="rounded-lg p-1 text-sky-200 hover:bg-white/10 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <span id="pycPrevTemplate" class="font-mono font-bold text-[#1E549F]"></span>
+                    <span id="pycPrevTime"></span>
+                </div>
+                <div id="pycPrevSubjectWrap" class="hidden rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2">
+                    <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Subject</span>
+                    <p id="pycPrevSubject" class="font-bold text-slate-900 mt-0.5"></p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+                    <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Exact Message Sent / Queued</span>
+                    <p id="pycPrevBody" class="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed"></p>
+                </div>
+                <div id="pycPrevErrorWrap" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-rose-700">
+                    <span class="font-bold">Last Error:</span> <span id="pycPrevError"></span>
+                </div>
+                <div class="flex justify-end pt-1">
+                    <button type="button" onclick="window.pycCloseDeliveryPreview()" class="btn-pyc-primary py-2 px-5 text-xs cursor-pointer">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.pycOpenDeliveryPreview = function (d) {
+            const modal = document.getElementById('pycDeliveryPreviewModal');
+            if (!modal) return;
+            document.getElementById('pycPrevMeta').textContent = `#${d.id} • ${d.channel} • ${String(d.status || '').toUpperCase()}${d.segments ? ' • ' + d.segments + ' seg' : ''}`;
+            document.getElementById('pycPrevRecipient').textContent = `${d.recipient_name} (${d.recipient_address})`;
+            document.getElementById('pycPrevTemplate').textContent = d.template || 'custom';
+            document.getElementById('pycPrevTime').textContent = d.sent_at || '';
+
+            const subWrap = document.getElementById('pycPrevSubjectWrap');
+            const subEl = document.getElementById('pycPrevSubject');
+            if (d.subject) {
+                subEl.textContent = d.subject;
+                subWrap.classList.remove('hidden');
+            } else {
+                subWrap.classList.add('hidden');
+            }
+
+            document.getElementById('pycPrevBody').textContent = d.body || '(No rendered message body stored)';
+
+            const errWrap = document.getElementById('pycPrevErrorWrap');
+            const errEl = document.getElementById('pycPrevError');
+            if (d.error) {
+                errEl.textContent = d.error;
+                errWrap.classList.remove('hidden');
+            } else {
+                errWrap.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.pycCloseDeliveryPreview = function () {
+            const modal = document.getElementById('pycDeliveryPreviewModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+    </script>
 @endcomponent

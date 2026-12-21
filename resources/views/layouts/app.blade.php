@@ -436,6 +436,13 @@
                         <span>Quick Jump</span>
                         <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-[#F5C542]">Ctrl+K</kbd>
                     </button>
+                    <a href="{{ route('home') }}"
+                       class="pyc-tap inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-sky-100 transition"
+                       title="Public Landing Page"
+                       aria-label="Public Landing Page">
+                        <svg class="h-4 w-4 text-[#F5C542]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                        <span class="hidden md:inline">Landing Page</span>
+                    </a>
                     <button type="button"
                             onclick="window.pycToggleTheme()"
                             class="rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-[#F5C542] transition cursor-pointer"
@@ -582,6 +589,13 @@
                         <span>Quick Jump</span>
                         <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono font-bold text-[#0F2D59]">Ctrl+K</kbd>
                     </button>
+                    <a href="{{ route('home') }}"
+                       class="pyc-header-icon-btn pyc-tap inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 hover:bg-slate-100 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#0F2D59] transition"
+                       title="Public Landing Page"
+                       aria-label="Public Landing Page">
+                        <svg class="h-4 w-4 text-[#1E549F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
+                        <span class="hidden md:inline">Landing Page</span>
+                    </a>
                     <button type="button"
                             onclick="window.pycToggleTheme()"
                             class="pyc-header-icon-btn rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
@@ -948,6 +962,9 @@
             </a>
             <a href="{{ route('profile.security') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
                 <span class="text-lg">🔐</span><span>Security</span>
+            </a>
+            <a href="{{ route('home') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">🌐</span><span>Landing Page</span>
             </a>
             <button type="button" onclick="window.pycToggleMobileAppSheet?.(false); window.pycToggleSidebar?.(true);" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5 cursor-pointer">
                 <span class="text-lg">☰</span><span>All Menu</span>

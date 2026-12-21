@@ -144,7 +144,7 @@
                     </p>
                     <div class="flex flex-wrap items-center gap-3 pt-1">
                         <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="btn-pyc-gold px-6 py-2.5 text-xs sm:text-sm">
-                            Register for Membership
+                            {{ auth()->check() ? 'Open Portal' : 'Login' }}
                         </a>
                         <a href="#events"
                            class="inline-flex items-center justify-center rounded-full border border-white/60 bg-white/10 px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition">

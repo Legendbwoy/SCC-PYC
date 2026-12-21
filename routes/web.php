@@ -406,6 +406,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/dues/generate', [ContributionsController::class, 'generateDues'])->name('dues.generate');
             Route::post('/campaigns', [ContributionsController::class, 'storeCampaign'])->name('campaigns.store');
             Route::put('/campaigns/{campaign}', [ContributionsController::class, 'updateCampaign'])->name('campaigns.update');
+            Route::delete('/campaigns/{campaign}', [ContributionsController::class, 'destroyCampaign'])->name('campaigns.destroy');
             Route::post('/obligations/{obligation}/adjust', [ContributionsController::class, 'adjustObligation'])
                 ->name('obligations.adjust');
         });
@@ -418,6 +419,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::put('/{payment}/cash', [PaymentsPortalController::class, 'updateCash'])->name('cash.update');
             Route::post('/{payment}/retract', [PaymentsPortalController::class, 'retractCash'])->name('retract');
             Route::post('/{payment}/resolve-event', [PaymentsPortalController::class, 'resolveToEvent'])->name('resolve-event');
+            Route::post('/{payment}/resolve-type', [PaymentsPortalController::class, 'resolveType'])->name('resolve-type');
             Route::post('/settlements', [PaymentsPortalController::class, 'storeSettlement'])->name('settlements.store');
             Route::post('/{payment}/approve', [PaymentsPortalController::class, 'approveCash'])->name('approve');
             Route::post('/{payment}/reject', [PaymentsPortalController::class, 'rejectCash'])->name('reject');

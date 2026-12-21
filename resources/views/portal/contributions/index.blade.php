@@ -136,20 +136,34 @@
                                 <td class="px-5 py-3 text-right font-mono font-semibold">{{ number_format($camp->obligations_count) }}</td>
                                 @can('dues.generate')
                                     <td class="px-5 py-3 text-right">
-                                        <button type="button"
-                                                onclick="pycOpenEditCampaign(@js([
-                                                    'id' => $camp->id,
-                                                    'title' => $camp->title,
-                                                    'amount_ghs' => number_format($camp->amount_pesewas / 100, 2, '.', ''),
-                                                    'effective_from' => $camp->effective_from?->toDateString(),
-                                                    'effective_to' => $camp->effective_to?->toDateString(),
-                                                    'status' => $camp->status ?? 'active',
-                                                    'allow_partial_payments' => (bool) $camp->allow_partial_payments,
-                                                    'allow_advance_payments' => (bool) $camp->allow_advance_payments,
-                                                ]))"
-                                                class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[#0F2D59] text-[11px] font-bold hover:bg-slate-50 cursor-pointer">
-                                            Edit
-                                        </button>
+                                        <div class="inline-flex items-center justify-end gap-1.5">
+                                            <button type="button"
+                                                    onclick="pycOpenEditCampaign(@js([
+                                                        'id' => $camp->id,
+                                                        'title' => $camp->title,
+                                                        'amount_ghs' => number_format($camp->amount_pesewas / 100, 2, '.', ''),
+                                                        'effective_from' => $camp->effective_from?->toDateString(),
+                                                        'effective_to' => $camp->effective_to?->toDateString(),
+                                                        'status' => $camp->status ?? 'active',
+                                                        'allow_partial_payments' => (bool) $camp->allow_partial_payments,
+                                                        'allow_advance_payments' => (bool) $camp->allow_advance_payments,
+                                                    ]))"
+                                                    class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[#0F2D59] text-[11px] font-bold hover:bg-slate-50 cursor-pointer">
+                                                Edit
+                                            </button>
+                                            <form method="POST"
+                                                  action="{{ route('contributions.campaigns.destroy', $camp) }}"
+                                                  data-swal-confirm="Delete payment type '{{ $camp->title }}' and any unpaid obligations? (Blocked if payments have already been allocated.)"
+                                                  data-swal-title="Delete Payment Type"
+                                                  data-swal-confirm-text="Yes, Delete"
+                                                  data-swal-variant="danger">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100 cursor-pointer">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
                                     </td>
                                 @endcan
                             </tr>

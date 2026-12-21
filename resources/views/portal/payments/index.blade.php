@@ -410,13 +410,42 @@
 
     <!-- Payments Register -->
     <div id="pycPaymentsRegister" class="pyc-card overflow-hidden">
-        <div class="pyc-card-header">
-            <h2 class="text-base font-extrabold text-slate-900">Payments &amp; Official Receipts Register</h2>
-            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div class="pyc-card-header flex-wrap gap-3">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Payments &amp; Official Receipts Register</h2>
+                @if(($filters['payment_type'] ?? '') !== '' || ($filters['campaign_id'] ?? '') !== '' || ($filters['event_id'] ?? '') !== '')
+                    <p class="text-[11px] font-bold text-emerald-700 mt-0.5">
+                        Filtered Posted Total: {{ $filteredTotal->format() }}
+                    </p>
+                @endif
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                <form method="GET" action="{{ route('payments.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
+                    <select name="payment_type" onchange="this.form.submit()" class="pyc-input py-1.5 px-2.5 text-xs bg-white w-auto font-semibold">
+                        <option value="">All Payment Types</option>
+                        <option value="dues" @selected(($filters['payment_type'] ?? '') === 'dues')>Monthly Dues / General</option>
+                        <option value="event" @selected(($filters['payment_type'] ?? '') === 'event')>Event Payments</option>
+                    </select>
+                    <select name="campaign_id" onchange="this.form.submit()" class="pyc-input py-1.5 px-2.5 text-xs bg-white w-auto">
+                        <option value="">All Campaigns</option>
+                        @foreach($payableCampaigns as $camp)
+                            <option value="{{ $camp->id }}" @selected((int) ($filters['campaign_id'] ?? 0) === (int) $camp->id)>{{ $camp->title }}</option>
+                        @endforeach
+                    </select>
+                    <select name="event_id" onchange="this.form.submit()" class="pyc-input py-1.5 px-2.5 text-xs bg-white w-auto">
+                        <option value="">All Events</option>
+                        @foreach($payableEvents as $ev)
+                            <option value="{{ $ev->id }}" @selected((int) ($filters['event_id'] ?? 0) === (int) $ev->id)>{{ $ev->title }}</option>
+                        @endforeach
+                    </select>
+                    @if(($filters['payment_type'] ?? '') !== '' || ($filters['campaign_id'] ?? '') !== '' || ($filters['event_id'] ?? '') !== '')
+                        <a href="{{ route('payments.index') }}" class="text-xs font-bold text-rose-600 hover:underline">Reset</a>
+                    @endif
+                </form>
                 <input type="text"
                        data-pyc-filter="#pycPaymentsRegister"
-                       placeholder="Live filter ref, member, method..."
-                       class="pyc-input py-1.5 px-3 text-xs w-full sm:w-56">
+                       placeholder="Live filter ref, member..."
+                       class="pyc-input py-1.5 px-3 text-xs w-full sm:w-44">
                 <a href="{{ route('payments.export-csv') }}" class="btn-pyc-outline py-1.5 px-3.5 text-xs shrink-0">
                     <x-pyc-icon name="download" />
                     <span>Export CSV</span>
@@ -507,18 +536,35 @@
                                         @if($pay->payment_status === 'posted' && auth()->user()->can('accounting.post'))
                                             <details class="inline-block text-left relative">
                                                 <summary class="list-none inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
-                                                    <span>Resolve to Event</span>
+                                                    <span>Resolve Type</span>
                                                 </summary>
-                                                <form method="POST" action="{{ route('payments.resolve-event', $pay) }}" class="absolute right-0 mt-1 w-64 rounded-xl bg-white p-3 shadow-xl border border-slate-200 z-40 space-y-2">
+                                                <form method="POST" action="{{ route('payments.resolve-type', $pay) }}" class="absolute right-0 mt-1 w-72 rounded-xl bg-white p-3.5 shadow-xl border border-slate-200 z-40 space-y-2.5">
                                                     @csrf
-                                                    <p class="text-[11px] font-bold text-slate-700">Reassign {{ $pay->reference }} to Event:</p>
-                                                    <select name="event_id" required class="pyc-input py-1.5 text-xs bg-white w-full">
-                                                        <option value="">— Select Event —</option>
-                                                        @foreach($payableEvents as $ev)
-                                                            <option value="{{ $ev->id }}" @selected((int) $pay->event_id === (int) $ev->id)>{{ $ev->title }}</option>
-                                                        @endforeach
+                                                    <p class="text-[11px] font-extrabold text-slate-800">Reassign {{ $pay->reference }} &amp; Update Receipt:</p>
+                                                    <select name="target_type"
+                                                            onchange="const f = this.form; f.querySelector('[data-res-ev]').classList.toggle('hidden', this.value !== 'event'); f.querySelector('[data-res-camp]').classList.toggle('hidden', this.value !== 'campaign');"
+                                                            class="pyc-input py-1.5 text-xs bg-white w-full font-semibold">
+                                                        <option value="dues" @selected(($pay->payment_type ?? 'dues') === 'dues')>Monthly Dues / General</option>
+                                                        <option value="event" @selected(($pay->payment_type ?? 'dues') === 'event')>Event Payment</option>
+                                                        <option value="campaign">Specific Campaign</option>
                                                     </select>
-                                                    <button type="submit" class="btn-pyc-primary w-full py-1.5 text-[11px]">Confirm &amp; Update Receipt</button>
+                                                    <div data-res-ev class="{{ ($pay->payment_type ?? 'dues') === 'event' ? '' : 'hidden' }}">
+                                                        <select name="event_id" class="pyc-input py-1.5 text-xs bg-white w-full">
+                                                            <option value="">— Select Event —</option>
+                                                            @foreach($payableEvents as $ev)
+                                                                <option value="{{ $ev->id }}" @selected((int) $pay->event_id === (int) $ev->id)>{{ $ev->title }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div data-res-camp class="hidden">
+                                                        <select name="campaign_id" class="pyc-input py-1.5 text-xs bg-white w-full">
+                                                            <option value="">— Select Campaign —</option>
+                                                            @foreach($payableCampaigns as $camp)
+                                                                <option value="{{ $camp->id }}">{{ $camp->title }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <button type="submit" class="btn-pyc-primary w-full py-1.5 text-[11px]">Confirm &amp; Correct Receipt</button>
                                                 </form>
                                             </details>
                                         @endif

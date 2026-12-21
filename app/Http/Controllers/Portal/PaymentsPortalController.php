@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Contributions\Enums\ObligationStatus;
+use App\Modules\Contributions\Models\ContributionCampaign;
 use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Membership\Models\Member;
@@ -42,6 +43,9 @@ class PaymentsPortalController extends Controller
 
         $status = $request->string('status')->trim()->toString();
         $method = $request->string('method')->trim()->toString();
+        $paymentTypeFilter = $request->string('payment_type')->trim()->toString();
+        $campaignIdFilter = $request->integer('campaign_id');
+        $eventIdFilter = $request->integer('event_id');
 
         $query = Payment::query()->with(['member', 'event', 'receipt', 'recorder', 'approver'])->latest('id');
 
@@ -53,6 +57,20 @@ class PaymentsPortalController extends Controller
             $query->where('method', $method);
         }
 
+        if ($paymentTypeFilter !== '') {
+            $query->where('payment_type', $paymentTypeFilter);
+        }
+
+        if ($eventIdFilter > 0) {
+            $query->where('event_id', $eventIdFilter);
+        }
+
+        if ($campaignIdFilter > 0) {
+            $query->whereHas('allocations.obligation', static function ($q) use ($campaignIdFilter): void {
+                $q->where('contribution_campaign_id', $campaignIdFilter);
+            });
+        }
+
         $awaitingApproval = Payment::query()
             ->with(['member', 'event', 'recorder'])
             ->where('approval_status', 'awaiting_approval')
@@ -60,6 +78,7 @@ class PaymentsPortalController extends Controller
             ->get();
 
         $postedTotal = (int) Payment::query()->where('payment_status', 'posted')->sum('amount_pesewas');
+        $filteredPostedTotal = (int) (clone $query)->where('payment_status', 'posted')->sum('amount_pesewas');
 
         $minimumPaymentPesewas = max(100, (int) (app(\App\Support\Shared\SystemSettingService::class)->get('finance.minimum_payment_pesewas') ?? 100));
 
@@ -67,6 +86,7 @@ class PaymentsPortalController extends Controller
             'payments' => $query->paginate(20)->withQueryString(),
             'awaitingApproval' => $awaitingApproval,
             'postedTotal' => Money::fromPesewas($postedTotal),
+            'filteredTotal' => Money::fromPesewas($filteredPostedTotal),
             'minimumPayment' => Money::fromPesewas($minimumPaymentPesewas, 'GHS'),
             'activeMembers' => Member::query()
                 ->where('status', 'active')
@@ -79,8 +99,18 @@ class PaymentsPortalController extends Controller
                 ->orderByDesc('starts_at')
                 ->limit(50)
                 ->get(),
+            'payableCampaigns' => ContributionCampaign::query()
+                ->where('status', 'active')
+                ->orderBy('title')
+                ->get(['id', 'title', 'amount_pesewas', 'currency']),
             'settlements' => Settlement::query()->latest('id')->limit(10)->get(),
-            'filters' => ['status' => $status, 'method' => $method],
+            'filters' => [
+                'status' => $status,
+                'method' => $method,
+                'payment_type' => $paymentTypeFilter,
+                'campaign_id' => $campaignIdFilter > 0 ? $campaignIdFilter : '',
+                'event_id' => $eventIdFilter > 0 ? $eventIdFilter : '',
+            ],
             'paystackMode' => $this->paystackService->mode(),
         ]);
     }
@@ -312,6 +342,33 @@ class PaymentsPortalController extends Controller
         return redirect()
             ->route('payments.index')
             ->with('status', "Resolved payment {$resolved->reference} ({$resolved->amountMoney()->format()}) to event \"{$event->title}\".");
+    }
+
+    public function resolveType(Request $request, Payment $payment): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $validated = $request->validate([
+            'target_type' => ['required', 'string', 'in:dues,event,campaign'],
+            'event_id' => ['nullable', 'required_if:target_type,event', 'integer', 'exists:events,id'],
+            'campaign_id' => ['nullable', 'required_if:target_type,campaign', 'integer', 'exists:contribution_campaigns,id'],
+        ]);
+
+        $event = ! empty($validated['event_id']) ? PycEvent::query()->findOrFail((int) $validated['event_id']) : null;
+        $campaign = ! empty($validated['campaign_id']) ? ContributionCampaign::query()->findOrFail((int) $validated['campaign_id']) : null;
+
+        $resolved = $this->paymentService->resolvePostedPaymentType(
+            payment: $payment,
+            targetType: $validated['target_type'],
+            event: $event,
+            campaign: $campaign,
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('payments.index')
+            ->with('status', "Resolved payment {$resolved->reference} ({$resolved->amountMoney()->format()}) and updated the official receipt.");
     }
 
     public function showReceipt(Payment $payment): View

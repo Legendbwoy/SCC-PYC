@@ -184,6 +184,46 @@ class ContributionsController extends Controller
             ->with('status', "Updated '{$campaign->title}' ({$money->format()}).");
     }
 
+    public function destroyCampaign(Request $request, ContributionCampaign $campaign): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->can(PycPermission::DuesGenerate->value) || $request->user()?->can(PycPermission::DuesAdjust->value),
+            403
+        );
+
+        $hasPaidObligations = MemberObligation::query()
+            ->where('contribution_campaign_id', $campaign->id)
+            ->where(static function ($q): void {
+                $q->where('amount_allocated_pesewas', '>', 0)
+                    ->orWhereHas('allocations');
+            })
+            ->exists();
+
+        if ($hasPaidObligations) {
+            return redirect()
+                ->route('contributions.index')
+                ->withErrors(['campaign' => "Cannot delete '{$campaign->title}' because payments have already been allocated to it. You can set its status to Closed instead."]);
+        }
+
+        $title = $campaign->title;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($campaign): void {
+            \App\Modules\Events\Models\PycEvent::query()
+                ->where('contribution_campaign_id', $campaign->id)
+                ->update(['contribution_campaign_id' => null]);
+
+            MemberObligation::query()
+                ->where('contribution_campaign_id', $campaign->id)
+                ->delete();
+
+            $campaign->delete();
+        });
+
+        return redirect()
+            ->route('contributions.index')
+            ->with('status', "Deleted payment type / campaign '{$title}' and its unpaid obligations.");
+    }
+
     public function adjustObligation(Request $request, MemberObligation $obligation): RedirectResponse
     {
         Gate::authorize('adjust', $obligation);

@@ -64,6 +64,7 @@ class SendScheduledRemindersCommand extends Command
                             'event_date' => $dateFormatted,
                             'venue' => $event->venue,
                         ],
+                        channels: ['in_app', 'email'],
                         relatedType: 'event',
                         relatedId: (int) $event->id,
                     ));
@@ -107,6 +108,7 @@ class SendScheduledRemindersCommand extends Command
                         'period' => $periodKey,
                         'amount_due' => Money::fromPesewas((int) $outstandingPesewas, 'GHS')->format(),
                     ],
+                    channels: ['in_app', 'email'],
                     relatedType: 'member',
                     relatedId: (int) $member->id,
                 ));
@@ -145,7 +147,7 @@ class SendScheduledRemindersCommand extends Command
                         'event_date' => $duty->service_date->format('D, M j, Y'),
                         'venue' => $duty->event?->venue ?: ($duty->notes ?: 'St. Cecilia Catholic Church'),
                     ],
-                    channels: ['in_app', 'sms', 'email'],
+                    channels: ['in_app', 'email'],
                     relatedType: 'liturgical_duty',
                     relatedId: (int) $duty->id,
                 ));

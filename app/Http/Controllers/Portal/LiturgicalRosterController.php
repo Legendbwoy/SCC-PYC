@@ -435,7 +435,7 @@ class LiturgicalRosterController extends Controller
                 'event_date' => $duty->service_date->format('D, M j, Y'),
                 'venue' => $venue,
             ],
-            channels: ['in_app', 'sms', 'email'],
+            channels: ['in_app', 'email'],
             relatedType: 'liturgical_duty',
             relatedId: (int) $duty->id,
             initiatedByUserId: (int) $actor->id,

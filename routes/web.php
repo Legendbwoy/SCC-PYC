@@ -258,6 +258,10 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             ->name('profile.notifications.update');
         Route::post('/profile/notifications/mark-all-read', [NotificationPreferenceController::class, 'markAllRead'])
             ->name('profile.notifications.mark-all-read');
+        Route::get('/profile/notifications/{notificationId}/open', [NotificationPreferenceController::class, 'open'])
+            ->name('profile.notifications.open');
+        Route::post('/profile/notifications/{notificationId}/read', [NotificationPreferenceController::class, 'markRead'])
+            ->name('profile.notifications.read');
 
         // Youth Bible Study Reflection Notes (Admin / Chaplain)
         Route::post('/readings/reflection', [PublicReadingsController::class, 'saveReflection'])

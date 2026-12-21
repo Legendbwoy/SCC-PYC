@@ -131,34 +131,72 @@
 
         <!-- In-App Notifications Inbox -->
         <div class="{{ $canManageComms ? 'lg:col-span-5' : 'lg:col-span-12' }} pyc-card p-6 space-y-4">
-            <h2 class="text-lg font-extrabold text-slate-900">Recent Portal Alerts</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-extrabold text-slate-900">Recent Portal Alerts</h2>
+                    @if(($unreadCount ?? 0) > 0)
+                        <span class="px-2 py-0.5 rounded-full bg-sky-100 text-[#0F2D59] text-[11px] font-extrabold">{{ $unreadCount }} unread</span>
+                    @endif
+                </div>
+                @if(($unreadCount ?? 0) > 0)
+                    <form method="POST" action="{{ route('profile.notifications.mark-all-read') }}">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#1E549F] hover:bg-slate-50 cursor-pointer">
+                            Mark all as read
+                        </button>
+                    </form>
+                @endif
+            </div>
             <div class="space-y-3">
                 @forelse($inAppNotifications as $alert)
                     @php
                         $alertType = data_get($alert->data, 'type');
                         $alertRoomId = data_get($alert->data, 'room_id');
                         $alertActionUrl = data_get($alert->data, 'action_url');
+                        $alertOpenUrl = route('profile.notifications.open', $alert->id);
+                        $hasTargetRoute = ($notificationUrls[$alert->id] ?? null) !== null;
+                        $alertTitle = $alert->data['title'] ?? 'CYC Notice';
+                        $alertBody = strip_tags((string) ($alert->data['body'] ?? $alert->data['message'] ?? ''));
                     @endphp
-                    <div data-game-invite-card class="p-4 rounded-2xl {{ $alert->read_at === null ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50/80 border-slate-100' }} border text-xs">
-                        <div class="flex justify-between gap-2">
-                            <p class="font-bold text-slate-900">{{ $alert->data['title'] ?? 'CYC Notice' }}</p>
-                            <span class="text-slate-400 shrink-0">{{ $alert->created_at?->diffForHumans() }}</span>
-                        </div>
-                        <p class="mt-1 text-slate-600 leading-relaxed">{{ strip_tags((string) ($alert->data['message'] ?? '')) }}</p>
-                        @if($alertType === 'game_invite' && $alertRoomId && $alertActionUrl)
-                            <div class="mt-2.5 flex flex-wrap items-center gap-2">
-                                <a href="{{ $alertActionUrl }}" class="btn-pyc-primary py-1.5 px-3 text-[11px]">Accept &amp; Join</a>
-                                @if($alert->read_at === null)
-                                    <button type="button" onclick="window.pycDeclineGameInvite({{ (int) $alertRoomId }}, this)" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">Decline</button>
+                    <div data-game-invite-card class="p-4 rounded-2xl {{ $alert->read_at === null ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50/80 border-slate-100' }} border text-xs transition hover:border-sky-300">
+                        <a href="{{ $alertOpenUrl }}" class="block group">
+                            <div class="flex justify-between items-start gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    @if($alert->read_at === null)
+                                        <span class="h-2 w-2 rounded-full bg-[#1E549F] shrink-0" title="Unread"></span>
+                                    @endif
+                                    <p class="font-bold text-slate-900 group-hover:text-[#1E549F] transition truncate">{{ $alertTitle }}</p>
+                                </div>
+                                <span class="text-slate-400 shrink-0">{{ $alert->created_at?->diffForHumans() }}</span>
+                            </div>
+                            <p class="mt-1 text-slate-600 leading-relaxed line-clamp-3">{{ $alertBody }}</p>
+                        </a>
+                        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if($alertType === 'game_invite' && $alertRoomId && $alertActionUrl)
+                                    <a href="{{ $alertOpenUrl }}" class="btn-pyc-primary py-1.5 px-3 text-[11px]">Accept &amp; Join</a>
+                                    @if($alert->read_at === null)
+                                        <button type="button" onclick="window.pycDeclineGameInvite({{ (int) $alertRoomId }}, this)" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">Decline</button>
+                                    @endif
+                                @elseif($alertType === 'game_turn' && $alertActionUrl)
+                                    <a href="{{ $alertOpenUrl }}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-[11px] font-bold">Play Your Turn &rarr;</a>
                                 @else
-                                    <span class="text-[10px] font-semibold text-slate-400">Responded / Read</span>
+                                    <a href="{{ $alertOpenUrl }}" class="inline-flex items-center gap-1 rounded-xl bg-[#0F2D59] hover:bg-[#1E549F] text-white px-3 py-1.5 text-[11px] font-bold">
+                                        {{ $hasTargetRoute ? 'Open Details' : 'Read Message' }} &rarr;
+                                    </a>
                                 @endif
                             </div>
-                        @elseif($alertType === 'game_turn' && $alertActionUrl)
-                            <div class="mt-2.5">
-                                <a href="{{ $alertActionUrl }}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-[11px] font-bold">Play Your Turn &rarr;</a>
-                            </div>
-                        @endif
+                            @if($alert->read_at === null)
+                                <form method="POST" action="{{ route('profile.notifications.read', $alert->id) }}">
+                                    @csrf
+                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-sky-200 bg-white text-[11px] font-bold text-[#1E549F] hover:bg-sky-50 cursor-pointer">
+                                        Mark as read
+                                    </button>
+                                </form>
+                            @else
+                                <span class="text-[10px] font-semibold text-slate-400">Read</span>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <div class="py-10 text-center text-xs text-slate-400">
@@ -207,4 +245,30 @@
             </table>
         </div>
     </div>
+
+    @if($openedNotification ?? null)
+        <div id="pycNotificationDetailModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+            <div class="w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 bg-[#0F2D59] text-white flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                            {{ ucfirst((string) data_get($openedNotification->data, 'category', 'Notice')) }}
+                        </p>
+                        <h3 class="text-base font-extrabold truncate">{{ data_get($openedNotification->data, 'title', 'CYC Notification') }}</h3>
+                    </div>
+                    <a href="{{ route('profile.notifications') }}" class="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm font-bold shrink-0" aria-label="Close">&times;</a>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-xs text-slate-400">
+                        Received {{ $openedNotification->created_at?->timezone('Africa/Accra')->format('D, d M Y \a\t H:i') }}
+                        &bull; <span class="text-emerald-600 font-bold">Marked as Read</span>
+                    </p>
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{{ strip_tags((string) ($openedNotification->data['body'] ?? $openedNotification->data['message'] ?? '')) }}</div>
+                    <div class="flex justify-end">
+                        <a href="{{ route('profile.notifications') }}" class="btn-pyc-primary px-5 py-2 text-xs">Done</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 @endcomponent

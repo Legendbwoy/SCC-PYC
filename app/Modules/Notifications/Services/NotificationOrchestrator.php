@@ -624,6 +624,10 @@ class NotificationOrchestrator
                         message: $delivery->rendered_body,
                         category: $category,
                         templateCode: $data->templateCode,
+                        extra: array_filter([
+                            'related_type' => $data->relatedType,
+                            'related_id' => $data->relatedId,
+                        ], static fn (mixed $v): bool => $v !== null),
                     ));
                     $this->trackingService->markSubmitted($delivery, DeliveryStatus::Delivered->value);
                     $sentInApp = true;
@@ -644,6 +648,10 @@ class NotificationOrchestrator
                     message: $inAppRenderedFallback['body'],
                     category: $category,
                     templateCode: $data->templateCode,
+                    extra: array_filter([
+                        'related_type' => $data->relatedType,
+                        'related_id' => $data->relatedId,
+                    ], static fn (mixed $v): bool => $v !== null),
                 ));
             }
         }

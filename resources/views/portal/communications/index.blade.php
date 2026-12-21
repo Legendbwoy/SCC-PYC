@@ -387,12 +387,38 @@
                         <h2 class="text-base font-extrabold text-slate-900">Email SMTP Configuration</h2>
                         <p class="text-xs text-slate-500">Update SMTP host, credentials, and sender identity live without touching `.env` or code.</p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ !empty($gatewayConfig['mail_host']) && $gatewayConfig['email_enabled'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                        {{ strtoupper((string) ($gatewayConfig['mail_mailer'] ?? 'smtp')) }} &bull; {{ $gatewayConfig['email_enabled'] ? 'Active' : 'Paused' }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="pycApplyEmailPreset('brevo')"
+                                class="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 cursor-pointer transition">
+                            Brevo (300/day Free)
+                        </button>
+                        <button type="button" onclick="pycApplyEmailPreset('resend')"
+                                class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-[11px] font-bold text-[#0F2D59] cursor-pointer transition">
+                            Resend Preset
+                        </button>
+                        <button type="button" onclick="pycApplyEmailPreset('gmail')"
+                                class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer transition">
+                            Gmail SMTP
+                        </button>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold {{ !empty($gatewayConfig['mail_host']) && $gatewayConfig['email_enabled'] ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                            {{ strtoupper((string) ($gatewayConfig['mail_mailer'] ?? 'smtp')) }} &bull; {{ $gatewayConfig['email_enabled'] ? 'Active' : 'Paused' }}
+                        </span>
+                    </div>
                 </div>
 
-                <form method="POST" action="{{ route('communications.gateway.email') }}" class="space-y-3.5 text-xs">
+                @php
+                    $isBrevoActive = str_contains(strtolower((string) old('mail_host', $gatewayConfig['mail_host'] ?? '')), 'brevo.com');
+                @endphp
+                <div id="pycBrevoGuideBox" class="{{ $isBrevoActive ? '' : 'hidden' }} rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-[11px] text-emerald-950 space-y-1">
+                    <p class="font-extrabold text-emerald-900">Brevo Free SMTP Setup (300 emails/day):</p>
+                    <ol class="list-decimal pl-4 space-y-0.5 text-emerald-900">
+                        <li>In Brevo, open <strong>SMTP &amp; API &rarr; SMTP</strong> and copy your <strong>SMTP Login</strong> into <em>SMTP Username</em>.</li>
+                        <li>Generate an <strong>SMTP Key</strong> and paste it into <em>SMTP Password / App Key</em>.</li>
+                        <li>Add your domain (<code>scc-cyc.online</code>) under <strong>Senders &amp; Domains</strong> and paste the SPF/DKIM DNS records into Cloudflare, then run <strong>Send Test Email</strong> below.</li>
+                    </ol>
+                </div>
+
+                <form id="pycEmailGatewayForm" method="POST" action="{{ route('communications.gateway.email') }}" class="space-y-3.5 text-xs">
                     @csrf
                     <label class="inline-flex items-center gap-2 font-semibold text-slate-700">
                         <input type="checkbox" name="email_enabled" value="1" @checked($gatewayConfig['email_enabled'] ?? true) class="rounded border-slate-300 text-[#0F2D59]">
@@ -468,6 +494,53 @@
                         Save Email SMTP Settings
                     </button>
                 </form>
+
+                <script>
+                    window.pycApplyEmailPreset = function (provider) {
+                        const form = document.getElementById('pycEmailGatewayForm');
+                        if (!form) return;
+
+                        const setVal = (name, val) => {
+                            const el = form.querySelector(`[name="${name}"]`);
+                            if (el) el.value = val;
+                        };
+
+                        const enabled = form.querySelector('[name="email_enabled"]');
+                        if (enabled) enabled.checked = true;
+
+                        const guide = document.getElementById('pycBrevoGuideBox');
+                        if (guide) guide.classList.toggle('hidden', provider !== 'brevo');
+
+                        if (provider === 'brevo') {
+                            setVal('mail_mailer', 'smtp');
+                            setVal('mail_host', 'smtp-relay.brevo.com');
+                            setVal('mail_port', '587');
+                            setVal('mail_scheme', 'smtp');
+                            const fromAddr = form.querySelector('[name="mail_from_address"]');
+                            if (fromAddr && (!fromAddr.value || fromAddr.value.includes('example'))) {
+                                fromAddr.value = 'noreply@scc-cyc.online';
+                            }
+                            const fromName = form.querySelector('[name="mail_from_name"]');
+                            if (fromName && !fromName.value) {
+                                fromName.value = 'St. Cecilia CYC';
+                            }
+                        } else if (provider === 'resend') {
+                            setVal('mail_mailer', 'smtp');
+                            setVal('mail_host', 'smtp.resend.com');
+                            setVal('mail_port', '587');
+                            setVal('mail_scheme', 'smtp');
+                            setVal('mail_username', 'resend');
+                        } else if (provider === 'gmail') {
+                            setVal('mail_mailer', 'smtp');
+                            setVal('mail_host', 'smtp.gmail.com');
+                            setVal('mail_port', '587');
+                            setVal('mail_scheme', 'smtp');
+                        }
+
+                        const userInput = form.querySelector('[name="mail_username"]');
+                        if (userInput) userInput.focus();
+                    };
+                </script>
             </div>
         </div>
     @endcan

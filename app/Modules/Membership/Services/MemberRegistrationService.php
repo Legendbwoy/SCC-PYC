@@ -202,7 +202,7 @@ class MemberRegistrationService
                 variables: [
                     'applicant_name' => $member->displayName(),
                 ],
-                channels: ['sms', 'email'],
+                channels: ['email'],
                 eventName: 'membership.application_received',
                 relatedType: $member->getMorphClass(),
                 relatedId: (int) $member->id,

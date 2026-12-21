@@ -507,23 +507,42 @@
                                         $bellType = data_get($bellNote->data, 'type');
                                         $bellRoomId = data_get($bellNote->data, 'room_id');
                                         $bellActionUrl = data_get($bellNote->data, 'action_url');
+                                        $bellOpenUrl = route('profile.notifications.open', $bellNote->id);
                                     @endphp
-                                    <div class="px-4 py-2.5 {{ $bellNote->read_at === null ? 'bg-sky-50/70' : '' }}">
-                                        <p class="font-bold text-slate-800">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
-                                        <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                    <div class="px-4 py-2.5 transition {{ $bellNote->read_at === null ? 'bg-sky-50/70 hover:bg-sky-100/70' : 'hover:bg-slate-50' }}">
+                                        <a href="{{ $bellOpenUrl }}" class="block group">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="font-bold text-slate-800 group-hover:text-[#1E549F] transition">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
+                                                @if($bellNote->read_at === null)
+                                                    <span class="mt-1 h-2 w-2 rounded-full bg-[#1E549F] shrink-0" title="Unread"></span>
+                                                @endif
+                                            </div>
+                                            <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                        </a>
                                         @if($bellType === 'game_invite' && $bellRoomId && $bellActionUrl)
                                             <div class="mt-1.5 flex items-center gap-2">
-                                                <a href="{{ $bellActionUrl }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#16407B]">Accept &amp; Join</a>
+                                                <a href="{{ $bellOpenUrl }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#16407B]">Accept &amp; Join</a>
                                                 @if($bellNote->read_at === null)
                                                     <button type="button" onclick="window.pycDeclineGameInvite({{ (int) $bellRoomId }}, this)" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[10px] font-bold hover:bg-rose-100 cursor-pointer">Decline</button>
                                                 @endif
                                             </div>
                                         @elseif($bellType === 'game_turn' && $bellActionUrl)
                                             <div class="mt-1.5">
-                                                <a href="{{ $bellActionUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
+                                                <a href="{{ $bellOpenUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
                                             </div>
                                         @endif
-                                        <p class="text-[10px] text-slate-400 mt-0.5">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                        <div class="mt-1 flex items-center justify-between gap-2">
+                                            <p class="text-[10px] text-slate-400">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                            <div class="flex items-center gap-2">
+                                                @if($bellNote->read_at === null)
+                                                    <form method="POST" action="{{ route('profile.notifications.read', $bellNote->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="text-[10px] font-bold text-[#1E549F] hover:underline cursor-pointer">Mark read</button>
+                                                    </form>
+                                                @endif
+                                                <a href="{{ $bellOpenUrl }}" class="text-[10px] font-bold text-slate-500 hover:text-[#1E549F]">Open &rarr;</a>
+                                            </div>
+                                        </div>
                                     </div>
                                 @empty
                                     <p class="px-4 py-6 text-center text-slate-400">No notifications yet.</p>
@@ -642,23 +661,42 @@
                                         $bellType = data_get($bellNote->data, 'type');
                                         $bellRoomId = data_get($bellNote->data, 'room_id');
                                         $bellActionUrl = data_get($bellNote->data, 'action_url');
+                                        $bellOpenUrl = route('profile.notifications.open', $bellNote->id);
                                     @endphp
-                                    <div class="px-4 py-2.5 {{ $bellNote->read_at === null ? 'bg-sky-50/70' : '' }}">
-                                        <p class="font-bold text-slate-800">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
-                                        <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                    <div class="px-4 py-2.5 transition {{ $bellNote->read_at === null ? 'bg-sky-50/70 hover:bg-sky-100/70' : 'hover:bg-slate-50' }}">
+                                        <a href="{{ $bellOpenUrl }}" class="block group">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <p class="font-bold text-slate-800 group-hover:text-[#1E549F] transition">{{ data_get($bellNote->data, 'title', 'CYC Notification') }}</p>
+                                                @if($bellNote->read_at === null)
+                                                    <span class="mt-1 h-2 w-2 rounded-full bg-[#1E549F] shrink-0" title="Unread"></span>
+                                                @endif
+                                            </div>
+                                            <p class="text-[11px] text-slate-500 line-clamp-2">{{ data_get($bellNote->data, 'body', data_get($bellNote->data, 'message', '')) }}</p>
+                                        </a>
                                         @if($bellType === 'game_invite' && $bellRoomId && $bellActionUrl)
                                             <div class="mt-1.5 flex items-center gap-2">
-                                                <a href="{{ $bellActionUrl }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#16407B]">Accept &amp; Join</a>
+                                                <a href="{{ $bellOpenUrl }}" class="px-2.5 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#16407B]">Accept &amp; Join</a>
                                                 @if($bellNote->read_at === null)
                                                     <button type="button" onclick="window.pycDeclineGameInvite({{ (int) $bellRoomId }}, this)" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[10px] font-bold hover:bg-rose-100 cursor-pointer">Decline</button>
                                                 @endif
                                             </div>
                                         @elseif($bellType === 'game_turn' && $bellActionUrl)
                                             <div class="mt-1.5">
-                                                <a href="{{ $bellActionUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
+                                                <a href="{{ $bellOpenUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
                                             </div>
                                         @endif
-                                        <p class="text-[10px] text-slate-400 mt-0.5">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                        <div class="mt-1 flex items-center justify-between gap-2">
+                                            <p class="text-[10px] text-slate-400">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                            <div class="flex items-center gap-2">
+                                                @if($bellNote->read_at === null)
+                                                    <form method="POST" action="{{ route('profile.notifications.read', $bellNote->id) }}">
+                                                        @csrf
+                                                        <button type="submit" class="text-[10px] font-bold text-[#1E549F] hover:underline cursor-pointer">Mark read</button>
+                                                    </form>
+                                                @endif
+                                                <a href="{{ $bellOpenUrl }}" class="text-[10px] font-bold text-slate-500 hover:text-[#1E549F]">Open &rarr;</a>
+                                            </div>
+                                        </div>
                                     </div>
                                 @empty
                                     <p class="px-4 py-6 text-center text-slate-400">No notifications yet.</p>

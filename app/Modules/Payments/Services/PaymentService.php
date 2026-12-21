@@ -332,7 +332,7 @@ class PaymentService
                     'amount' => $payment->amountMoney()->formattedAmount(),
                     'payment_reference' => $payment->reference,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['in_app', 'email'],
                 eventName: 'payments.cash_recorded',
                 relatedType: $payment->getMorphClass(),
                 relatedId: (int) $payment->id,
@@ -355,6 +355,7 @@ class PaymentService
                     message: "{$recorder->name} recorded a manual cash payment of {$payment->amountMoney()->format()} for {$donorLabel} awaiting independent verification.",
                     category: 'finance',
                     templateCode: 'cash_payment_pending',
+                    extra: ['action_url' => route('payments.index')],
                 ));
             }
         } catch (\Throwable) {
@@ -709,7 +710,7 @@ class PaymentService
                     'payment_reference' => $rejected->reference,
                     'reason' => $reason,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['in_app', 'email'],
                 failSafely: true,
             ));
         }
@@ -1015,7 +1016,7 @@ class PaymentService
                     'amount' => number_format($refund->amount_pesewas / 100, 2),
                     'refund_reference' => $refund->reference,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['in_app', 'email'],
                 failSafely: true,
             ));
         }
@@ -1302,7 +1303,7 @@ class PaymentService
                     'receipt_number' => $receipt->receipt_number,
                     'payment_date' => $paymentDate,
                 ],
-                channels: ['sms', 'email'],
+                channels: ['in_app', 'email'],
                 initiatedByUserId: $actor?->id,
                 failSafely: true,
             ));

@@ -6,6 +6,7 @@ namespace App\Modules\Payments\Models;
 
 use App\Models\User;
 use App\Modules\Accounting\Models\JournalEntry;
+use App\Modules\Events\Models\PycEvent;
 use App\Modules\Membership\Models\Member;
 use App\Support\Shared\Exceptions\ImmutableRecordException;
 use App\Support\Shared\Money;
@@ -25,6 +26,8 @@ class Payment extends Model
         'amount_pesewas',
         'currency',
         'method',
+        'payment_type',
+        'event_id',
         'payment_status',
         'approval_status',
         'provider_reference',
@@ -69,6 +72,11 @@ class Payment extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(PycEvent::class, 'event_id');
     }
 
     public function payerDisplayName(): string

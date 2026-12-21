@@ -6,6 +6,9 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Contributions\Enums\ObligationStatus;
+use App\Modules\Contributions\Models\MemberObligation;
+use App\Modules\Events\Models\PycEvent;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Models\Settlement;
@@ -40,7 +43,7 @@ class PaymentsPortalController extends Controller
         $status = $request->string('status')->trim()->toString();
         $method = $request->string('method')->trim()->toString();
 
-        $query = Payment::query()->with(['member', 'receipt', 'recorder', 'approver'])->latest('id');
+        $query = Payment::query()->with(['member', 'event', 'receipt', 'recorder', 'approver'])->latest('id');
 
         if ($status !== '') {
             $query->where('payment_status', $status);
@@ -51,7 +54,7 @@ class PaymentsPortalController extends Controller
         }
 
         $awaitingApproval = Payment::query()
-            ->with(['member', 'recorder'])
+            ->with(['member', 'event', 'recorder'])
             ->where('approval_status', 'awaiting_approval')
             ->latest('id')
             ->get();
@@ -70,6 +73,12 @@ class PaymentsPortalController extends Controller
                 ->withoutOfficerOrPriestAccounts()
                 ->orderBy('first_name')
                 ->get(),
+            'payableEvents' => PycEvent::query()
+                ->with('contributionCampaign')
+                ->where('status', '!=', 'cancelled')
+                ->orderByDesc('starts_at')
+                ->limit(50)
+                ->get(),
             'settlements' => Settlement::query()->latest('id')->limit(10)->get(),
             'filters' => ['status' => $status, 'method' => $method],
             'paystackMode' => $this->paystackService->mode(),
@@ -86,6 +95,8 @@ class PaymentsPortalController extends Controller
             'member_id' => ['nullable', 'required_unless:is_anonymous,1', 'integer', 'exists:members,id'],
             'donor_name' => ['nullable', 'string', 'max:160'],
             'donor_phone' => ['nullable', 'string', 'max:32'],
+            'payment_type' => ['nullable', 'string', 'in:dues,event'],
+            'event_id' => ['nullable', 'required_if:payment_type,event', 'integer', 'exists:events,id'],
             'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -94,6 +105,8 @@ class PaymentsPortalController extends Controller
         $member = $isAnonymous ? null : Member::query()->findOrFail((int) $validated['member_id']);
         $donorName = $isAnonymous ? ($validated['donor_name'] ?? null) : null;
         $donorPhone = $isAnonymous ? ($validated['donor_phone'] ?? null) : null;
+        $paymentType = (string) ($validated['payment_type'] ?? 'dues');
+        $eventId = $paymentType === 'event' && ! empty($validated['event_id']) ? (int) $validated['event_id'] : null;
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
         if ($money->pesewas <= 0) {
@@ -103,7 +116,7 @@ class PaymentsPortalController extends Controller
                 ->withErrors(['amount_ghs' => 'Payment amount must be greater than GHS 0.00.']);
         }
 
-        if (! $isAnonymous) {
+        if (! $isAnonymous && $paymentType === 'dues') {
             $limits = app(\App\Support\Finance\PaymentLimitsResolver::class)->resolveForMember($member);
             if ($money->pesewas < $limits['min_pesewas']) {
                 return redirect()
@@ -120,13 +133,50 @@ class PaymentsPortalController extends Controller
             }
         }
 
+        $requestedAllocations = [];
+        if ($paymentType === 'event' && $eventId !== null && $member !== null) {
+            $event = PycEvent::query()->with('contributionCampaign')->findOrFail($eventId);
+            if ($event->contributionCampaign !== null) {
+                $obligation = MemberObligation::query()->firstOrCreate(
+                    [
+                        'member_id' => $member->id,
+                        'contribution_campaign_id' => $event->contributionCampaign->id,
+                        'period_key' => $event->reference,
+                    ],
+                    [
+                        'period_start' => now()->toDateString(),
+                        'period_end' => $event->starts_at->toDateString(),
+                        'due_date' => $event->starts_at->toDateString(),
+                        'amount_due_pesewas' => max($money->pesewas, (int) $event->contributionCampaign->amount_pesewas),
+                        'currency' => $event->contributionCampaign->currency,
+                        'status' => ObligationStatus::Unpaid->value,
+                    ]
+                );
+
+                if ($obligation->outstandingPesewas() < $money->pesewas) {
+                    return redirect()
+                        ->back()
+                        ->withInput()
+                        ->withErrors(['amount_ghs' => "Amount ({$money->format()}) exceeds the remaining event fee balance for {$event->title}."]);
+                }
+
+                $requestedAllocations[] = [
+                    'obligation_id' => (int) $obligation->id,
+                    'amount_pesewas' => $money->pesewas,
+                ];
+            }
+        }
+
         $payment = $this->paymentService->recordCashPayment(
             member: $member,
             amountPesewas: $money->pesewas,
             recorder: $recorder,
             notes: $validated['notes'] ?? null,
+            requestedAllocations: $requestedAllocations,
             donorName: $donorName,
             donorPhone: $donorPhone,
+            paymentType: $paymentType,
+            eventId: $eventId,
         );
 
         return redirect()
@@ -245,6 +295,23 @@ class PaymentsPortalController extends Controller
         return redirect()
             ->route('payments.index')
             ->with('status', "Retracted / cancelled pending cash payment {$retracted->reference}.");
+    }
+
+    public function resolveToEvent(Request $request, Payment $payment): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $validated = $request->validate([
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+        ]);
+
+        $event = PycEvent::query()->findOrFail((int) $validated['event_id']);
+        $resolved = $this->paymentService->resolvePostedPaymentToEvent($payment, $event, $actor);
+
+        return redirect()
+            ->route('payments.index')
+            ->with('status', "Resolved payment {$resolved->reference} ({$resolved->amountMoney()->format()}) to event \"{$event->title}\".");
     }
 
     public function showReceipt(Payment $payment): View

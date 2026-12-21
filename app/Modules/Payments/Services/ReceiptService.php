@@ -34,7 +34,7 @@ class ReceiptService
             return $existing;
         }
 
-        $payment->loadMissing(['member', 'allocations.obligation.campaign']);
+        $payment->loadMissing(['member', 'event', 'allocations.obligation.campaign']);
 
         $receiptNumber = $this->referenceGenerator->next(ReferenceType::Receipt, (int) ($payment->posted_at?->year ?? now()->year));
 
@@ -43,6 +43,10 @@ class ReceiptService
             'period' => $alloc->obligation?->period_key ?? '',
             'amount_pesewas' => $alloc->amount_pesewas,
         ])->values()->all();
+
+        $fallbackCampaign = $payment->event
+            ? ('Event: '.$payment->event->title)
+            : ($payment->donor_name ? 'Non-Member Contribution' : 'Anonymous Contribution');
 
         return Receipt::query()->create([
             'receipt_number' => $receiptNumber,
@@ -57,7 +61,7 @@ class ReceiptService
                 'payment_reference' => $payment->reference,
                 'payment_method' => strtoupper($payment->method),
                 'allocations' => $allocationsSummary !== [] ? $allocationsSummary : [[
-                    'campaign' => $payment->donor_name ? 'Non-Member Contribution' : 'Anonymous Contribution',
+                    'campaign' => $fallbackCampaign,
                     'period' => now()->format('Y-m'),
                     'amount_pesewas' => $payment->amount_pesewas,
                 ]],

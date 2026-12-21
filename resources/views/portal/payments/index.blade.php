@@ -205,6 +205,30 @@
                         })();
                     </script>
                     <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <select name="payment_type"
+                                    id="pycCashPaymentType"
+                                    onchange="document.getElementById('pycCashEventWrap').classList.toggle('hidden', this.value !== 'event'); document.getElementById('pycCashEventSelect').required = (this.value === 'event');"
+                                    class="pyc-input py-2 text-xs bg-white font-semibold">
+                                <option value="dues" @selected(old('payment_type', 'dues') === 'dues')>Monthly Dues / General</option>
+                                <option value="event" @selected(old('payment_type') === 'event')>Event Payment</option>
+                            </select>
+                        </div>
+                        <div id="pycCashEventWrap" class="{{ old('payment_type') === 'event' ? '' : 'hidden' }}">
+                            <select name="event_id" id="pycCashEventSelect" class="pyc-input py-2 text-xs bg-white">
+                                <option value="">— Select Event —</option>
+                                @foreach($payableEvents as $ev)
+                                    <option value="{{ $ev->id }}" @selected((int) old('event_id') === (int) $ev->id)>
+                                        {{ $ev->title }}
+                                        @if($ev->contributionCampaign)
+                                            ({{ $ev->contributionCampaign->amountMoney()->format() }})
+                                        @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
                         <input type="text" name="amount_ghs" required placeholder="Amount GHS (e.g. 10.00)"
                                class="pyc-input py-2 text-xs font-mono">
                         <input type="text" name="notes" placeholder="Cash book ref / note"
@@ -255,7 +279,12 @@
                     <div class="p-4 rounded-xl bg-white border border-amber-200 space-y-3 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ ($pendingCash->payment_type ?? 'dues') === 'event' ? 'bg-sky-100 text-[#0F2D59]' : 'bg-slate-100 text-slate-700' }}">
+                                        {{ ($pendingCash->payment_type ?? 'dues') === 'event' ? 'Event: ' . ($pendingCash->event?->title ?? 'CYC Event') : 'Dues' }}
+                                    </span>
+                                </div>
                                 <p class="text-slate-600">Payer: {{ $pendingCash->payerDisplayName() }} ({{ $pendingCash->payerIdentifier() }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
                                 @if($pendingCash->notes)
                                     <p class="mt-0.5 text-[11px] text-slate-500">Notes: {{ $pendingCash->notes }}</p>
@@ -401,8 +430,13 @@
                 <div data-pyc-filter-item class="p-4 space-y-2 text-xs">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-bold text-slate-900 truncate">{{ $pay->member?->fullName() ?? 'Anonymous Donor' }}</p>
-                            <p class="font-mono text-[11px] text-[#1E549F] truncate">{{ $pay->reference }}</p>
+                            <p class="font-bold text-slate-900 truncate">{{ $pay->payerDisplayName() }}</p>
+                            <p class="font-mono text-[11px] text-[#1E549F] truncate">
+                                {{ $pay->reference }}
+                                @if(($pay->payment_type ?? 'dues') === 'event' && $pay->event)
+                                    &bull; Event: {{ $pay->event->title }}
+                                @endif
+                            </p>
                         </div>
                         <span class="font-mono font-extrabold text-slate-900 shrink-0">{{ $pay->amountMoney()->format() }}</span>
                     </div>
@@ -470,6 +504,24 @@
                                             <x-pyc-icon name="download" />
                                             <span>PDF</span>
                                         </a>
+                                        @if($pay->payment_status === 'posted' && auth()->user()->can('accounting.post'))
+                                            <details class="inline-block text-left relative">
+                                                <summary class="list-none inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
+                                                    <span>Resolve to Event</span>
+                                                </summary>
+                                                <form method="POST" action="{{ route('payments.resolve-event', $pay) }}" class="absolute right-0 mt-1 w-64 rounded-xl bg-white p-3 shadow-xl border border-slate-200 z-40 space-y-2">
+                                                    @csrf
+                                                    <p class="text-[11px] font-bold text-slate-700">Reassign {{ $pay->reference }} to Event:</p>
+                                                    <select name="event_id" required class="pyc-input py-1.5 text-xs bg-white w-full">
+                                                        <option value="">— Select Event —</option>
+                                                        @foreach($payableEvents as $ev)
+                                                            <option value="{{ $ev->id }}" @selected((int) $pay->event_id === (int) $ev->id)>{{ $ev->title }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <button type="submit" class="btn-pyc-primary w-full py-1.5 text-[11px]">Confirm &amp; Update Receipt</button>
+                                                </form>
+                                            </details>
+                                        @endif
                                     </div>
                                 @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
                                     <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">

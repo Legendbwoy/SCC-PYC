@@ -417,6 +417,7 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/cash', [PaymentsPortalController::class, 'recordCash'])->name('cash.store');
             Route::put('/{payment}/cash', [PaymentsPortalController::class, 'updateCash'])->name('cash.update');
             Route::post('/{payment}/retract', [PaymentsPortalController::class, 'retractCash'])->name('retract');
+            Route::post('/{payment}/resolve-event', [PaymentsPortalController::class, 'resolveToEvent'])->name('resolve-event');
             Route::post('/settlements', [PaymentsPortalController::class, 'storeSettlement'])->name('settlements.store');
             Route::post('/{payment}/approve', [PaymentsPortalController::class, 'approveCash'])->name('approve');
             Route::post('/{payment}/reject', [PaymentsPortalController::class, 'rejectCash'])->name('reject');

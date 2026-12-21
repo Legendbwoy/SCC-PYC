@@ -10,6 +10,7 @@ use App\Modules\Accounting\DTOs\JournalLineData;
 use App\Modules\Accounting\Models\FinancialApproval;
 use App\Modules\Contributions\Contracts\ObligationAllocationServiceInterface;
 use App\Modules\Contributions\Enums\ObligationStatus;
+use App\Modules\Contributions\Models\MemberObligation;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Notifications\DTOs\DispatchNotificationData;
 use App\Modules\Notifications\DTOs\NotificationRecipient;
@@ -265,6 +266,8 @@ class PaymentService
         array $requestedAllocations = [],
         ?string $donorName = null,
         ?string $donorPhone = null,
+        string $paymentType = 'dues',
+        ?int $eventId = null,
     ): Payment {
         if (! $recorder->can(PycPermission::PaymentsRecordCash->value)) {
             throw new AuthorizationException('You are not authorized to record manual cash payments.');
@@ -277,8 +280,9 @@ class PaymentService
         $cleanDonorName = $member === null && trim((string) $donorName) !== '' ? trim((string) $donorName) : null;
         $cleanDonorPhone = $member === null && trim((string) $donorPhone) !== '' ? trim((string) $donorPhone) : null;
         $isAnonymous = $member === null && $cleanDonorName === null;
+        $cleanType = in_array($paymentType, ['dues', 'event'], true) ? $paymentType : 'dues';
 
-        $payment = DB::transaction(function () use ($member, $isAnonymous, $cleanDonorName, $cleanDonorPhone, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
+        $payment = DB::transaction(function () use ($member, $isAnonymous, $cleanDonorName, $cleanDonorPhone, $cleanType, $eventId, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
             $reference = $this->referenceGenerator->next(ReferenceType::Payment);
 
             $created = Payment::query()->create([
@@ -290,6 +294,8 @@ class PaymentService
                 'amount_pesewas' => $amountPesewas,
                 'currency' => 'GHS',
                 'method' => 'cash',
+                'payment_type' => $cleanType,
+                'event_id' => $cleanType === 'event' ? $eventId : null,
                 'payment_status' => 'pending',
                 'approval_status' => 'awaiting_approval',
                 'requested_allocations' => $requestedAllocations !== [] ? $requestedAllocations : null,
@@ -415,6 +421,153 @@ class PaymentService
         }
 
         return $approvedPayment;
+    }
+
+    public function resolvePostedPaymentToEvent(Payment $payment, \App\Modules\Events\Models\PycEvent $event, User $actor): Payment
+    {
+        if (! $actor->can(PycPermission::AccountingPost->value)) {
+            throw new AuthorizationException('You are not authorized to reassign posted payments.');
+        }
+
+        return DB::transaction(function () use ($payment, $event, $actor): Payment {
+            $locked = Payment::query()
+                ->with(['member', 'allocations.obligation', 'receipt', 'journalEntry'])
+                ->lockForUpdate()
+                ->findOrFail($payment->id);
+
+            if ($locked->payment_status !== 'posted') {
+                throw new InvalidArgumentException('Only posted payments can be resolved to an event.');
+            }
+
+            // 1. Reverse previous journal entry if present
+            if ($locked->journal_entry_id !== null) {
+                $this->postingService->reverse(
+                    (int) $locked->journal_entry_id,
+                    "Resolved payment {$locked->reference} to event: {$event->title}",
+                    $actor,
+                );
+            }
+
+            // 2. Roll back old obligation allocations so wrongly-paid dues become unpaid again
+            foreach ($locked->allocations as $alloc) {
+                $obligation = MemberObligation::query()->lockForUpdate()->find($alloc->member_obligation_id);
+                if ($obligation !== null) {
+                    $newAllocated = max(0, (int) $obligation->amount_allocated_pesewas - (int) $alloc->amount_pesewas);
+                    $netDue = max(0, (int) $obligation->amount_due_pesewas + (int) $obligation->adjustment_pesewas);
+                    $status = $newAllocated <= 0
+                        ? ObligationStatus::Unpaid->value
+                        : ($newAllocated >= $netDue ? ObligationStatus::Paid->value : ObligationStatus::PartiallyPaid->value);
+
+                    $obligation->update([
+                        'amount_allocated_pesewas' => $newAllocated,
+                        'status' => $status,
+                    ]);
+                }
+                $alloc->delete();
+            }
+
+            // 3. Re-link payment to the selected Event
+            $event->loadMissing('contributionCampaign');
+            $explicitAllocations = [];
+            if ($locked->member_id !== null && $event->contributionCampaign !== null) {
+                $evObligation = MemberObligation::query()->firstOrCreate(
+                    [
+                        'member_id' => $locked->member_id,
+                        'contribution_campaign_id' => $event->contributionCampaign->id,
+                        'period_key' => $event->reference,
+                    ],
+                    [
+                        'period_start' => now()->toDateString(),
+                        'period_end' => $event->starts_at->toDateString(),
+                        'due_date' => $event->starts_at->toDateString(),
+                        'amount_due_pesewas' => max($locked->amount_pesewas, (int) $event->contributionCampaign->amount_pesewas),
+                        'currency' => $event->contributionCampaign->currency,
+                        'status' => ObligationStatus::Unpaid->value,
+                    ]
+                );
+
+                if ($evObligation->outstandingPesewas() < $locked->amount_pesewas) {
+                    $evObligation->update([
+                        'amount_due_pesewas' => (int) $evObligation->amount_allocated_pesewas + $locked->amount_pesewas,
+                    ]);
+                }
+
+                $explicitAllocations[] = [
+                    'obligation_id' => (int) $evObligation->id,
+                    'amount_pesewas' => (int) $locked->amount_pesewas,
+                ];
+            }
+
+            $locked->update([
+                'payment_type' => 'event',
+                'event_id' => $event->id,
+                'requested_allocations' => $explicitAllocations !== [] ? $explicitAllocations : null,
+                'journal_entry_id' => null,
+            ]);
+
+            // 4. Post fresh journal & update receipt snapshot
+            $debitAssetCode = $locked->method === 'cash' ? '1010' : '1030';
+            $journal = $this->postingService->post(
+                sourceType: 'payment',
+                sourceId: (int) $locked->id,
+                entryDate: now(),
+                narration: "Event payment ({$event->title}) {$locked->reference}",
+                lines: [
+                    new JournalLineData(
+                        accountCode: $debitAssetCode,
+                        debitPesewas: $locked->amount_pesewas,
+                        description: "Event payment {$locked->reference} ({$locked->method})"
+                    ),
+                    new JournalLineData(
+                        accountCode: '4100',
+                        creditPesewas: $locked->amount_pesewas,
+                        description: "Event income: {$event->title} ({$locked->reference})"
+                    ),
+                ],
+                actor: $actor,
+                idempotencyKey: "payment:resolve-event:{$locked->id}:{$event->id}:" . now()->timestamp,
+            );
+
+            if ($explicitAllocations !== []) {
+                $slices = $this->allocationService->allocate(
+                    memberId: (int) $locked->member_id,
+                    amountPesewas: $locked->amount_pesewas,
+                    explicitAllocations: $explicitAllocations,
+                    allowAdvanceGeneration: false,
+                );
+                foreach ($slices as $slice) {
+                    PaymentAllocation::query()->create([
+                        'payment_id' => $locked->id,
+                        'member_obligation_id' => $slice['obligation_id'],
+                        'amount_pesewas' => $slice['amount_pesewas'],
+                    ]);
+                }
+            }
+
+            $locked->update([
+                'journal_entry_id' => $journal->id,
+            ]);
+
+            if ($locked->receipt !== null) {
+                $snapshot = is_array($locked->receipt->snapshot) ? $locked->receipt->snapshot : [];
+                $snapshot['allocations'] = [[
+                    'campaign' => "Event: {$event->title}",
+                    'period' => $event->reference,
+                    'amount_pesewas' => $locked->amount_pesewas,
+                ]];
+                $locked->receipt->update(['snapshot' => $snapshot]);
+            }
+
+            $this->auditLogger->log(
+                event: 'payments.resolved_to_event',
+                category: 'finance',
+                description: "Resolved posted payment [{$locked->reference}] ({$locked->amountMoney()->format()}) to event [{$event->title}] via journal [{$journal->journal_number}].",
+                auditable: $locked,
+                actor: $actor,
+            );
+
+            return $locked->fresh(['member', 'event', 'receipt', 'journalEntry']) ?? $locked;
+        });
     }
 
     public function rejectCashPayment(Payment $payment, User $approver, string $reason): Payment
@@ -897,22 +1050,32 @@ class PaymentService
 
     private function allocatePostAndReceipt(Payment $lockedPayment, string $debitAssetAccountCode, ?User $actor): Receipt
     {
-        if ($lockedPayment->member_id === null || $lockedPayment->is_anonymous) {
+        $explicitEmpty = empty($lockedPayment->requested_allocations);
+        $isUnlinkedEventPayment = $lockedPayment->event_id !== null && $explicitEmpty;
+
+        if ($lockedPayment->member_id === null || $lockedPayment->is_anonymous || $isUnlinkedEventPayment) {
+            $lockedPayment->loadMissing('event');
+            $isEvent = $lockedPayment->event_id !== null;
+            $creditCode = $isEvent ? '4100' : '4000';
+            $label = $isEvent
+                ? ('Event: ' . ($lockedPayment->event?->title ?? 'CYC Event'))
+                : ($lockedPayment->donor_name ? "Non-member contribution ({$lockedPayment->donor_name})" : 'Anonymous contribution');
+
             $journal = $this->postingService->post(
                 sourceType: 'payment',
                 sourceId: (int) $lockedPayment->id,
                 entryDate: now(),
-                narration: "Anonymous contribution {$lockedPayment->reference}",
+                narration: "{$label} {$lockedPayment->reference}",
                 lines: [
                     new JournalLineData(
                         accountCode: $debitAssetAccountCode,
                         debitPesewas: $lockedPayment->amount_pesewas,
-                        description: "Anonymous payment {$lockedPayment->reference} ({$lockedPayment->method})"
+                        description: "{$label} {$lockedPayment->reference} ({$lockedPayment->method})"
                     ),
                     new JournalLineData(
-                        accountCode: '4000',
+                        accountCode: $creditCode,
                         creditPesewas: $lockedPayment->amount_pesewas,
-                        description: "Anonymous contribution income ({$lockedPayment->reference})"
+                        description: "{$label} income ({$lockedPayment->reference})"
                     ),
                 ],
                 actor: $actor,

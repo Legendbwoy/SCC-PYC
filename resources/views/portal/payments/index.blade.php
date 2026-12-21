@@ -70,6 +70,20 @@
                              class="hidden absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl z-40 divide-y divide-slate-100 text-xs">
                         </div>
                     </div>
+                    <div id="pycCashDonorNameWrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text"
+                               id="pycCashDonorName"
+                               name="donor_name"
+                               maxlength="160"
+                               placeholder="Non-member name (blank = Anonymous)"
+                               class="pyc-input py-2 text-xs bg-white">
+                        <input type="tel"
+                               id="pycCashDonorPhone"
+                               name="donor_phone"
+                               maxlength="32"
+                               placeholder="Phone (optional, for SMS receipt)"
+                               class="pyc-input py-2 text-xs bg-white font-mono">
+                    </div>
                     <script>
                         (function () {
                             const members = @json($activeMembers->map(fn ($m) => [
@@ -103,6 +117,9 @@
                             };
 
                             window.pycToggleCashAnonymous = function (isAnon) {
+                                const donorWrap = document.getElementById('pycCashDonorNameWrap');
+                                const donorInput = document.getElementById('pycCashDonorName');
+                                const donorPhone = document.getElementById('pycCashDonorPhone');
                                 if (idEl) {
                                     idEl.disabled = !!isAnon;
                                     if (isAnon) idEl.value = '';
@@ -111,6 +128,9 @@
                                     searchEl.disabled = !!isAnon;
                                     if (isAnon) searchEl.value = '';
                                 }
+                                if (donorWrap) donorWrap.classList.toggle('hidden', !isAnon);
+                                if (donorInput && !isAnon) donorInput.value = '';
+                                if (donorPhone && !isAnon) donorPhone.value = '';
                                 if (clearBtn) clearBtn.classList.add('hidden');
                                 if (ddEl) ddEl.classList.add('hidden');
                             };
@@ -216,7 +236,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <p class="font-bold text-slate-900">{{ $pendingCash->reference }} &bull; {{ $pendingCash->amountMoney()->format() }}</p>
-                                <p class="text-slate-600">Member: {{ $pendingCash->member?->fullName() ?? 'Anonymous Donor' }} ({{ $pendingCash->member?->member_number ?? 'ANONYMOUS' }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
+                                <p class="text-slate-600">Payer: {{ $pendingCash->payerDisplayName() }} ({{ $pendingCash->payerIdentifier() }}) &bull; Recorded by: <strong>{{ $pendingCash->recorder?->name }}</strong></p>
                                 @if($pendingCash->notes)
                                     <p class="mt-0.5 text-[11px] text-slate-500">Notes: {{ $pendingCash->notes }}</p>
                                 @endif
@@ -281,9 +301,19 @@
                                            name="is_anonymous"
                                            value="1"
                                            @checked($pendingCash->member_id === null)
-                                           onchange="document.getElementById('pycEditMemberWrap{{ $pendingCash->id }}').classList.toggle('hidden', this.checked)"
+                                           onchange="document.getElementById('pycEditMemberWrap{{ $pendingCash->id }}').classList.toggle('hidden', this.checked); document.getElementById('pycEditDonorWrap{{ $pendingCash->id }}').classList.toggle('hidden', !this.checked);"
                                            class="h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
-                                    <label for="pycEditAnon{{ $pendingCash->id }}" class="text-xs font-semibold text-slate-700">Anonymous Payment</label>
+                                    <label for="pycEditAnon{{ $pendingCash->id }}" class="text-xs font-semibold text-slate-700">Anonymous / Non-Member Payment</label>
+                                </div>
+                                <div id="pycEditDonorWrap{{ $pendingCash->id }}" class="{{ $pendingCash->member_id === null ? '' : 'hidden' }} sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600">Donor Name (blank = Anonymous)</label>
+                                        <input type="text" name="donor_name" value="{{ $pendingCash->donor_name }}" maxlength="160" placeholder="Non-member donor name" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-600">Donor Phone (SMS receipt)</label>
+                                        <input type="tel" name="donor_phone" value="{{ $pendingCash->donor_phone }}" maxlength="32" placeholder="Optional phone" class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono">
+                                    </div>
                                 </div>
                                 <div id="pycEditMemberWrap{{ $pendingCash->id }}" class="{{ $pendingCash->member_id === null ? 'hidden' : '' }} sm:col-span-2">
                                     <label class="block text-[11px] font-semibold text-slate-600">Member</label>

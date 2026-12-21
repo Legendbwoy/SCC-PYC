@@ -84,12 +84,16 @@ class PaymentsPortalController extends Controller
         $validated = $request->validate([
             'is_anonymous' => ['nullable', 'boolean'],
             'member_id' => ['nullable', 'required_unless:is_anonymous,1', 'integer', 'exists:members,id'],
+            'donor_name' => ['nullable', 'string', 'max:160'],
+            'donor_phone' => ['nullable', 'string', 'max:32'],
             'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $isAnonymous = $request->boolean('is_anonymous');
         $member = $isAnonymous ? null : Member::query()->findOrFail((int) $validated['member_id']);
+        $donorName = $isAnonymous ? ($validated['donor_name'] ?? null) : null;
+        $donorPhone = $isAnonymous ? ($validated['donor_phone'] ?? null) : null;
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
         if ($money->pesewas <= 0) {
@@ -121,6 +125,8 @@ class PaymentsPortalController extends Controller
             amountPesewas: $money->pesewas,
             recorder: $recorder,
             notes: $validated['notes'] ?? null,
+            donorName: $donorName,
+            donorPhone: $donorPhone,
         );
 
         return redirect()
@@ -174,12 +180,16 @@ class PaymentsPortalController extends Controller
         $validated = $request->validate([
             'is_anonymous' => ['nullable', 'boolean'],
             'member_id' => ['nullable', 'required_unless:is_anonymous,1', 'integer', 'exists:members,id'],
+            'donor_name' => ['nullable', 'string', 'max:160'],
+            'donor_phone' => ['nullable', 'string', 'max:32'],
             'amount_ghs' => ['required', 'string', 'regex:/^\d+(?:\.\d{1,2})?$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $isAnonymous = $request->boolean('is_anonymous');
         $member = $isAnonymous ? null : Member::query()->findOrFail((int) $validated['member_id']);
+        $donorName = $isAnonymous ? ($validated['donor_name'] ?? null) : null;
+        $donorPhone = $isAnonymous ? ($validated['donor_phone'] ?? null) : null;
         $money = Money::fromMajorString($validated['amount_ghs'], 'GHS');
 
         if ($money->pesewas <= 0) {
@@ -212,6 +222,8 @@ class PaymentsPortalController extends Controller
             amountPesewas: $money->pesewas,
             actor: $actor,
             notes: $validated['notes'] ?? null,
+            donorName: $donorName,
+            donorPhone: $donorPhone,
         );
 
         return redirect()

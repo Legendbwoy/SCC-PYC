@@ -20,6 +20,8 @@ class Payment extends Model
         'reference',
         'member_id',
         'is_anonymous',
+        'donor_name',
+        'donor_phone',
         'amount_pesewas',
         'currency',
         'method',
@@ -67,6 +69,26 @@ class Payment extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function payerDisplayName(): string
+    {
+        if ($this->member !== null) {
+            return $this->member->fullName();
+        }
+
+        $donor = trim((string) ($this->donor_name ?? ''));
+
+        return $donor !== '' ? $donor : 'Anonymous Donor';
+    }
+
+    public function payerIdentifier(): string
+    {
+        if ($this->member !== null) {
+            return (string) $this->member->member_number;
+        }
+
+        return trim((string) ($this->donor_name ?? '')) !== '' ? 'NON-MEMBER' : 'ANONYMOUS';
     }
 
     /**

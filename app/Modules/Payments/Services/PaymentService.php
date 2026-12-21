@@ -263,6 +263,8 @@ class PaymentService
         User $recorder,
         ?string $notes = null,
         array $requestedAllocations = [],
+        ?string $donorName = null,
+        ?string $donorPhone = null,
     ): Payment {
         if (! $recorder->can(PycPermission::PaymentsRecordCash->value)) {
             throw new AuthorizationException('You are not authorized to record manual cash payments.');
@@ -272,15 +274,19 @@ class PaymentService
             throw new InvalidArgumentException('Cash payment amount must be greater than zero pesewas.');
         }
 
-        $isAnonymous = $member === null;
+        $cleanDonorName = $member === null && trim((string) $donorName) !== '' ? trim((string) $donorName) : null;
+        $cleanDonorPhone = $member === null && trim((string) $donorPhone) !== '' ? trim((string) $donorPhone) : null;
+        $isAnonymous = $member === null && $cleanDonorName === null;
 
-        $payment = DB::transaction(function () use ($member, $isAnonymous, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
+        $payment = DB::transaction(function () use ($member, $isAnonymous, $cleanDonorName, $cleanDonorPhone, $amountPesewas, $recorder, $notes, $requestedAllocations): Payment {
             $reference = $this->referenceGenerator->next(ReferenceType::Payment);
 
             $created = Payment::query()->create([
                 'reference' => $reference,
                 'member_id' => $member?->id,
                 'is_anonymous' => $isAnonymous,
+                'donor_name' => $cleanDonorName,
+                'donor_phone' => $cleanDonorPhone,
                 'amount_pesewas' => $amountPesewas,
                 'currency' => 'GHS',
                 'method' => 'cash',
@@ -489,12 +495,14 @@ class PaymentService
         int $amountPesewas,
         User $actor,
         ?string $notes = null,
+        ?string $donorName = null,
+        ?string $donorPhone = null,
     ): Payment {
         if ($amountPesewas <= 0) {
             throw new InvalidArgumentException('Cash payment amount must be greater than zero pesewas.');
         }
 
-        return DB::transaction(function () use ($payment, $member, $amountPesewas, $actor, $notes): Payment {
+        return DB::transaction(function () use ($payment, $member, $amountPesewas, $actor, $notes, $donorName, $donorPhone): Payment {
             $locked = Payment::query()->with('member')->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->method !== 'cash' || $locked->approval_status !== 'awaiting_approval' || $locked->payment_status !== 'pending') {
@@ -505,15 +513,20 @@ class PaymentService
                 throw new AuthorizationException('Only the officer who recorded this pending cash payment (or an administrator) can edit it.');
             }
 
+            $cleanDonorName = $member === null && trim((string) $donorName) !== '' ? trim((string) $donorName) : null;
+            $cleanDonorPhone = $member === null && trim((string) $donorPhone) !== '' ? trim((string) $donorPhone) : null;
             $oldAmount = $locked->amountMoney()->format();
             $locked->update([
                 'member_id' => $member?->id,
+                'is_anonymous' => $member === null && $cleanDonorName === null,
+                'donor_name' => $cleanDonorName,
+                'donor_phone' => $cleanDonorPhone,
                 'amount_pesewas' => $amountPesewas,
                 'notes' => $notes,
             ]);
 
             $updated = $locked->fresh(['member', 'recorder']) ?? $locked;
-            $label = $member ? $member->member_number : 'ANONYMOUS';
+            $label = $member ? $member->member_number : ($cleanDonorName ?: 'ANONYMOUS');
 
             $this->auditLogger->log(
                 event: 'payments.cash_updated',
@@ -999,6 +1012,33 @@ class PaymentService
     {
         $member = $payment->member;
         if ($member === null) {
+            $donorPhone = trim((string) ($payment->donor_phone ?? ''));
+            if ($donorPhone !== '') {
+                $contributionLabel = $receipt->snapshot['allocations'][0]['campaign'] ?? 'PYC Contributions';
+                $paymentDate = ($payment->posted_at ?? now())->timezone('Africa/Accra')->format('d M Y');
+
+                $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
+                    idempotencyKey: "payment_receipt:sms:{$receipt->id}",
+                    templateCode: 'payment_receipt',
+                    recipient: new NotificationRecipient(
+                        userId: null,
+                        memberId: null,
+                        name: $payment->payerDisplayName(),
+                        email: null,
+                        phone: $donorPhone,
+                    ),
+                    variables: [
+                        'amount' => $payment->amountMoney()->formattedAmount(),
+                        'contribution' => (string) $contributionLabel,
+                        'receipt_number' => $receipt->receipt_number,
+                        'payment_date' => $paymentDate,
+                    ],
+                    channels: ['sms'],
+                    initiatedByUserId: $actor?->id,
+                    failSafely: true,
+                ));
+            }
+
             return;
         }
 

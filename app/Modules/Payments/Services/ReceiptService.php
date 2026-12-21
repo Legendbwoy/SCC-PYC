@@ -52,12 +52,12 @@ class ReceiptService
             'currency' => $payment->currency,
             'issued_at' => now(),
             'snapshot' => [
-                'member_name' => $payment->member?->fullName() ?? 'Anonymous Donor',
-                'member_number' => $payment->member?->member_number ?? 'ANONYMOUS',
+                'member_name' => $payment->payerDisplayName(),
+                'member_number' => $payment->payerIdentifier(),
                 'payment_reference' => $payment->reference,
                 'payment_method' => strtoupper($payment->method),
                 'allocations' => $allocationsSummary !== [] ? $allocationsSummary : [[
-                    'campaign' => 'Anonymous Contribution',
+                    'campaign' => $payment->donor_name ? 'Non-Member Contribution' : 'Anonymous Contribution',
                     'period' => now()->format('Y-m'),
                     'amount_pesewas' => $payment->amount_pesewas,
                 ]],

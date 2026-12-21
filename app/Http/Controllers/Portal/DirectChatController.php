@@ -130,17 +130,25 @@ class DirectChatController extends Controller
             }
         }
 
+        $isPriestConversation = $activeConversation !== null && $this->isPriestConversation($activeConversation);
+        $allowedReactions = $isPriestConversation
+            ? ['🙏', '✝️', '👍', '❤️']
+            : self::ALLOWED_REACTIONS;
+        $accraHour = now('Africa/Accra')->hour;
+
         return view('portal.chat', [
             'user' => $user,
             'tablesReady' => $tablesReady,
             'conversations' => $conversations,
             'activeConversation' => $activeConversation,
+            'isPriestConversation' => $isPriestConversation,
+            'isPastoralQuietHours' => ($accraHour < 6 || $accraHour >= 21),
             'messages' => $messages,
             'hasOlderMessages' => $hasOlderMessages,
             'priests' => $priests,
             'members' => $members,
             'onlineUsersCount' => $onlineUsersCount,
-            'allowedReactions' => self::ALLOWED_REACTIONS,
+            'allowedReactions' => $allowedReactions,
             'mobileShowThread' => $request->query('conversation') !== null && $activeConversation !== null,
         ]);
     }
@@ -365,8 +373,12 @@ class DirectChatController extends Controller
         abort_unless($conversation->involves($user) && (int) $message->conversation_id === (int) $conversation->id, 403);
         abort_if($message->deleted_at !== null, 404);
 
+        $allowed = $this->isPriestConversation($conversation)
+            ? ['🙏', '✝️', '👍', '❤️']
+            : self::ALLOWED_REACTIONS;
+
         $validated = $request->validate([
-            'emoji' => ['required', 'string', 'in:'.implode(',', self::ALLOWED_REACTIONS)],
+            'emoji' => ['required', 'string', 'in:'.implode(',', $allowed)],
         ]);
 
         $emoji = (string) $validated['emoji'];
@@ -402,6 +414,12 @@ class DirectChatController extends Controller
                 && (int) $message->sender_id === (int) $user->id,
             403
         );
+
+        if ($this->isPriestConversation($conversation)) {
+            return response()->json([
+                'message' => 'Messages in Priest / Pastoral conversations are preserved for safeguarding and cannot be deleted.',
+            ], 422);
+        }
 
         foreach ([$message->audio_path, $message->attachment_path] as $path) {
             if ($path && Storage::disk('local')->exists($path)) {
@@ -485,5 +503,43 @@ class DirectChatController extends Controller
         }
 
         return $out;
+    }
+
+    public function reportConversation(Request $request, DirectConversation $conversation): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($conversation->involves($user), 403);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+
+        $other = $conversation->otherParticipant($user);
+        $label = $other ? "{$other->name} (ID #{$other->id})" : "Conversation #{$conversation->id}";
+
+        if (Schema::hasTable('member_feedback')) {
+            \App\Models\MemberFeedback::query()->create([
+                'user_id' => $user->id,
+                'rating' => 1,
+                'category' => 'concern',
+                'subject' => "Chat Safeguarding Report — {$label}",
+                'comment' => trim(strip_tags((string) $validated['reason'])),
+                'concern_flag' => true,
+                'admin_status' => 'new',
+            ]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => 'Your safeguarding report has been sent confidentially to the CYC Admin team.',
+        ]);
+    }
+
+    private function isPriestConversation(DirectConversation $conversation): bool
+    {
+        $conversation->loadMissing(['userOne.roles', 'userTwo.roles']);
+
+        return (bool) ($conversation->userOne?->isPriest() || $conversation->userTwo?->isPriest());
     }
 }

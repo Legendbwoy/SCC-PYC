@@ -300,6 +300,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::delete('/chat/{conversation}/messages/{message}', [\App\Http\Controllers\Portal\DirectChatController::class, 'destroyMessage'])
             ->middleware('throttle:30,1')
             ->name('chat.destroy-message');
+        Route::post('/chat/{conversation}/report', [\App\Http\Controllers\Portal\DirectChatController::class, 'reportConversation'])
+            ->middleware('throttle:15,1')
+            ->name('chat.report');
 
         // CYC Youth Talent & Skills Directory
         Route::get('/talent-directory', [\App\Http\Controllers\Portal\TalentDirectoryController::class, 'index'])

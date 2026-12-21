@@ -59,46 +59,37 @@
             </form>
         </div>
 
-        <!-- Status & Category Filter Pills -->
-        <div class="space-y-2">
-            <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 text-xs font-bold pb-1">
-                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory])) }}"
-                   class="px-3 py-1 rounded-full transition {{ $ackFilter === '' && $visFilter === '' && ! $mineOnly ? 'bg-[#1E549F] text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    All Statuses
-                </a>
-                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'ack' => 'pending'])) }}"
-                   class="px-3 py-1 rounded-full transition {{ $ackFilter === 'pending' ? 'bg-amber-500 text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    Awaiting Priest
-                </a>
-                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'ack' => 'acknowledged'])) }}"
-                   class="px-3 py-1 rounded-full transition {{ $ackFilter === 'acknowledged' ? 'bg-emerald-600 text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    Priest Acknowledged
-                </a>
-                <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'mine' => 1])) }}"
-                   class="px-3 py-1 rounded-full transition {{ $mineOnly ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    My Intentions
-                </a>
-                @if(!empty($isPriest))
-                    <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory, 'visibility' => 'priest_only'])) }}"
-                       class="px-3 py-1 rounded-full transition {{ $visFilter === 'priest_only' ? 'bg-purple-700 text-white' : 'bg-purple-50 border border-purple-200 text-purple-800 hover:bg-purple-100' }}">
-                        Private to Priests
-                    </a>
-                @endif
+        <!-- Status & Category Filter Dropdowns -->
+        @php
+            $currentStatusFilter = $mineOnly ? 'mine' : ($visFilter === 'priest_only' ? 'priest_only' : $ackFilter);
+        @endphp
+        <form method="GET" action="{{ route('prayer-wall.index') }}" class="pyc-card p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Status</label>
+                <select onchange="const v = this.value; const form = this.form; form.querySelector('[name=ack]').value = (v === 'pending' || v === 'acknowledged') ? v : ''; form.querySelector('[name=mine]').value = v === 'mine' ? '1' : ''; form.querySelector('[name=visibility]').value = v === 'priest_only' ? 'priest_only' : ''; form.submit();"
+                        class="pyc-input py-2 text-xs bg-white font-semibold">
+                    <option value="" @selected($currentStatusFilter === '')>All Statuses</option>
+                    <option value="pending" @selected($currentStatusFilter === 'pending')>Awaiting Priest</option>
+                    <option value="acknowledged" @selected($currentStatusFilter === 'acknowledged')>Priest Acknowledged</option>
+                    <option value="mine" @selected($currentStatusFilter === 'mine')>My Intentions</option>
+                    @if(!empty($isPriest))
+                        <option value="priest_only" @selected($currentStatusFilter === 'priest_only')>Private to Priests</option>
+                    @endif
+                </select>
+                <input type="hidden" name="ack" value="{{ $ackFilter }}">
+                <input type="hidden" name="mine" value="{{ $mineOnly ? '1' : '' }}">
+                <input type="hidden" name="visibility" value="{{ $visFilter }}">
             </div>
-
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold">
-                <a href="{{ route('prayer-wall.index', array_filter(['ack' => $ackFilter, 'visibility' => $visFilter, 'mine' => $mineOnly ? 1 : null])) }}"
-                   class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === '' ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    All Categories
-                </a>
-                @foreach($categories as $cat)
-                    <a href="{{ route('prayer-wall.index', array_filter(['category' => $cat, 'ack' => $ackFilter, 'visibility' => $visFilter, 'mine' => $mineOnly ? 1 : null])) }}"
-                       class="px-3.5 py-1.5 rounded-full whitespace-nowrap transition {{ $selectedCategory === $cat ? 'bg-[#0F2D59] text-[#F5C542]' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                        {{ $cat }}
-                    </a>
-                @endforeach
+            <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Category</label>
+                <select name="category" onchange="this.form.submit()" class="pyc-input py-2 text-xs bg-white font-semibold">
+                    <option value="" @selected($selectedCategory === '')>All Categories</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat }}" @selected($selectedCategory === $cat)>{{ $cat }}</option>
+                    @endforeach
+                </select>
             </div>
-        </div>
+        </form>
 
         <!-- Prayer Intentions Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

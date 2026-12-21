@@ -45,7 +45,7 @@ class LiturgicalRosterController extends Controller
 
         $query = LiturgicalDuty::query()
             ->with(['member', 'society', 'event'])
-            ->where('service_date', '>=', now('Africa/Accra')->subWeek()->toDateString())
+            ->where('service_date', '>=', now('Africa/Accra')->toDateString())
             ->orderBy('service_date')
             ->orderBy('society_id')
             ->orderBy('duty_position');

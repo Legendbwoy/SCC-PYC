@@ -9,9 +9,9 @@
             Chat database tables are not migrated yet. Run <code>php artisan migrate</code> to activate this feature.
         </div>
     @else
-        <div id="pycChatAppShell" class="pyc-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-7.75rem)] lg:h-[calc(100dvh-5.5rem)] rounded-2xl sm:rounded-3xl shadow-xl border border-white/80">
+        <div id="pycChatAppShell" class="bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 h-[calc(100dvh-9.25rem)] lg:h-[calc(100dvh-6rem)] rounded-2xl shadow-lg border border-slate-200/80">
             <!-- Left Pane: Conversations + Priests + Members Directory -->
-            <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex flex-col bg-white/75 backdrop-blur-md min-h-0 {{ $mobileShowThread ? 'hidden lg:flex' : 'flex' }}">
+            <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 flex flex-col bg-white min-h-0 {{ $mobileShowThread ? 'hidden lg:flex' : 'flex' }}">
                 <div class="p-3 border-b border-slate-200/70 space-y-2.5 shrink-0">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
@@ -155,7 +155,7 @@
             </div>
 
             <!-- Right Pane: Active Thread -->
-            <div class="lg:col-span-8 flex flex-col bg-gradient-to-b from-slate-50/70 to-white/70 min-h-0 {{ $mobileShowThread ? 'flex' : 'hidden lg:flex' }}">
+            <div class="lg:col-span-8 flex flex-col bg-slate-50/70 min-h-0 {{ $mobileShowThread ? 'fixed inset-x-0 top-[3.75rem] bottom-[4.75rem] z-30 lg:static lg:inset-auto flex bg-white' : 'hidden lg:flex' }}">
                 @if($activeConversation)
                     @php
                         $activeOther = $activeConversation->otherParticipant($user);
@@ -194,6 +194,11 @@
                             </div>
 
                             <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="pycReportActiveChat()"
+                                        title="Report / Flag Concern to Admin"
+                                        class="p-2 rounded-xl border border-rose-200/80 bg-rose-50/70 text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"/></svg>
+                                </button>
                                 <button type="button" onclick="document.getElementById('pycThreadSearchWrap').classList.toggle('hidden'); document.getElementById('pycThreadSearchInput').focus();"
                                         title="Search chat history"
                                         class="p-2 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-600 hover:text-[#0F2D59] hover:bg-slate-100 cursor-pointer">
@@ -212,6 +217,19 @@
                                    placeholder="Search chat history..."
                                    class="pyc-input py-1.5 text-xs w-full">
                         </div>
+
+                        @if(!empty($isPriestConversation))
+                            <div class="rounded-xl bg-amber-50/90 border border-amber-200/90 px-3 py-2 text-[11px] text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                    <strong>Pastoral Guidance:</strong> Keep messages respectful &amp; formal. Records are preserved for safeguarding; Sacrament of Confession is in person only.
+                                </span>
+                                @if(!empty($isPastoralQuietHours))
+                                    <span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-extrabold">
+                                        Quiet Hours (9 PM – 6 AM)
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Messages Stream -->
@@ -340,7 +358,7 @@
                                                     class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:bg-slate-200/70 cursor-pointer">
                                                 Reply
                                             </button>
-                                            @if($mine)
+                                            @if($mine && empty($isPriestConversation))
                                                 <button type="button" onclick="pycDeleteMessage({{ $msg->id }})"
                                                         class="px-1.5 py-0.5 rounded text-[10px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
                                                     Delete
@@ -358,6 +376,23 @@
                     </div>
 
                     <!-- Reply Banner -->
+                    @if(!empty($isPriestConversation) && !$user->isPriest())
+                        <div class="px-3 py-1.5 border-t border-slate-100 bg-slate-50/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
+                            <span class="font-bold text-slate-400 shrink-0">Topics:</span>
+                            @foreach([
+                                'Spiritual Direction' => 'Good day Father, I would like to request spiritual direction regarding ',
+                                'Confession Appointment' => 'Good day Father, may I book an in-person Confession appointment on ',
+                                'Sacraments' => 'Good day Father, I would like to inquire about Sacramental preparation for ',
+                                'Prayer Request' => 'Good day Father, please remember this intention in your Masses and prayers: ',
+                            ] as $topicLabel => $starterText)
+                                <button type="button"
+                                        onclick="const b = document.getElementById('pycChatBody'); if (b) { b.value = @js($starterText); b.focus(); }"
+                                        class="pyc-tap shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 font-bold text-[#0F2D59] hover:bg-sky-50 cursor-pointer">
+                                    {{ $topicLabel }}
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
                     <div id="pycReplyBanner" class="hidden px-4 py-2 bg-amber-50/90 border-t border-amber-200 flex items-center justify-between gap-2 text-xs">
                         <div class="min-w-0">
                             <span class="font-extrabold text-[#0F2D59]">Replying to <span id="pycReplySender"></span>:</span>
@@ -436,15 +471,51 @@
         (function () {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const allowedReactions = {!! json_encode($allowedReactions ?? ['❤️', '🙏', '👍', '😂', '✝️']) !!};
+            const isPriestChat = @json(!empty($isPriestConversation));
+
+            window.pycReportActiveChat = async function () {
+                const feed = document.getElementById('pycDirectChatFeed');
+                const convId = feed?.dataset.convId;
+                if (!convId) return;
+                let reason = '';
+                if (window.Swal) {
+                    const result = await window.Swal.fire({
+                        title: 'Report / Flag Conversation',
+                        input: 'textarea',
+                        inputLabel: 'Describe the safeguarding or conduct concern for Admin review:',
+                        inputPlaceholder: 'Please explain what happened...',
+                        showCancelButton: true,
+                        confirmButtonText: 'Submit Report',
+                        confirmButtonColor: '#B91C1C',
+                    });
+                    if (!result.isConfirmed) return;
+                    reason = (result.value || '').trim();
+                } else {
+                    reason = (window.prompt('Describe the safeguarding or conduct concern for Admin review:') || '').trim();
+                }
+                if (reason.length < 5) return;
+                try {
+                    const res = await fetch('/chat/' + convId + '/report', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                        body: JSON.stringify({ reason: reason }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && window.Swal) {
+                        window.Swal.fire({ icon: 'success', title: 'Report Logged', text: data.message || 'Sent to CYC Admin.' });
+                    }
+                } catch (_) {}
+            };
 
             window.pycToggleChatFullscreen = function () {
                 const shell = document.getElementById('pycChatAppShell');
                 if (!shell) return;
-                if (!document.fullscreenElement) {
-                    shell.requestFullscreen?.().catch(function () {});
-                } else {
-                    document.exitFullscreen?.().catch(function () {});
-                }
+                const isExpanded = shell.classList.contains('fixed');
+                shell.classList.toggle('fixed', !isExpanded);
+                shell.classList.toggle('inset-0', !isExpanded);
+                shell.classList.toggle('z-[65]', !isExpanded);
+                shell.classList.toggle('!h-dvh', !isExpanded);
+                shell.classList.toggle('!rounded-none', !isExpanded);
             };
 
             window.pycSwitchChatTab = function (tab) {
@@ -692,7 +763,7 @@
                     };
                     actions.appendChild(repBtn);
 
-                    if (msg.is_mine) {
+                    if (msg.is_mine && !isPriestChat) {
                         const delBtn = document.createElement('button');
                         delBtn.type = 'button';
                         delBtn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold text-rose-600 hover:bg-rose-50 cursor-pointer';

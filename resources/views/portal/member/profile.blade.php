@@ -141,25 +141,34 @@
                 @endif
             </div>
 
-            <!-- Right 2 Columns: Complete Onboarding Profile Update Form -->
-            <div class="lg:col-span-2 pyc-card p-6 sm:p-7">
-                <div class="mb-5">
-                    <h2 class="text-lg font-extrabold text-slate-900">Update Onboarding &amp; Membership Details</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        Edit any personal, sacramental, educational, ministry, or contact detail collected during onboarding. Submitted changes are reviewed by an Administrator / General Secretary before updating your official record.
-                    </p>
+            <!-- Right 2 Columns: Collapsible Profile Details with Edit Toggle -->
+            <div class="lg:col-span-2 pyc-card p-5 sm:p-7">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Membership Profile &amp; Details</h2>
+                        <p class="hidden sm:block text-xs text-slate-500 mt-0.5">
+                            View your personal, sacramental, educational, ministry, or contact details. Click Edit Details to make updates.
+                        </p>
+                    </div>
+                    <button type="button"
+                            id="pycProfileEditToggleBtn"
+                            onclick="window.pycToggleProfileEdit(true)"
+                            class="pyc-tap btn-pyc-primary py-2 px-4 text-xs cursor-pointer shrink-0">
+                        Edit Details
+                    </button>
                 </div>
 
-                <form method="POST" action="{{ route('member.profile.update') }}" enctype="multipart/form-data" class="space-y-6">
+                <form id="pycMemberProfileForm" method="POST" action="{{ route('member.profile.update') }}" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     @method('PATCH')
+                    <fieldset id="pycProfileFieldset" disabled class="space-y-4 disabled:opacity-90">
 
                     <!-- 1. Personal & Identity -->
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F] border-b border-slate-100 pb-1.5">
+                    <details open class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 space-y-3">
+                        <summary class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F] cursor-pointer select-none">
                             1. Personal &amp; Identity Details
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        </summary>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">First Name *</label>
                                 <input type="text" name="first_name" required value="{{ $val('first_name', $member->first_name) }}" class="pyc-input">
@@ -207,14 +216,14 @@
                                                 :compact="true" />
                             </div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- 2. Contact, Residence & Emergency -->
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F] border-b border-slate-100 pb-1.5">
+                    <details class="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-4 space-y-3">
+                        <summary class="text-xs font-extrabold uppercase tracking-wider text-[#1E549F] cursor-pointer select-none">
                             2. Contact, Residence &amp; Emergency Details
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        </summary>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
                                 <input type="text" name="phone" value="{{ $val('phone', $member->phone) }}" class="pyc-input font-mono">
@@ -439,18 +448,35 @@
                                 <input type="text" name="member_note" value="{{ old('member_note', $pendingChangeRequest?->member_note) }}" placeholder="e.g. Graduated university and updated new phone number & Confirmation status" class="pyc-input">
                             </div>
                         </div>
-                    </div>
+                    </details>
 
-                    <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+                    </fieldset>
+
+                    <div id="pycProfileSubmitBar" class="hidden pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                         <p class="text-[11px] text-slate-500">
-                            Changes take effect on your official CYC membership card once approved by Admin / General Secretary.
+                            Personal details apply immediately; critical record changes are reviewed by Admin / Secretary.
                         </p>
-                        <button type="submit" class="btn-pyc-primary px-6">
-                            Submit Profile Update for Approval
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="window.pycToggleProfileEdit(false)" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn-pyc-primary px-6 py-2 text-xs">
+                                Save Profile Changes
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
         </div>
+        <script>
+            window.pycToggleProfileEdit = function (editing) {
+                const fs = document.getElementById('pycProfileFieldset');
+                const bar = document.getElementById('pycProfileSubmitBar');
+                const btn = document.getElementById('pycProfileEditToggleBtn');
+                if (fs) fs.disabled = !editing;
+                if (bar) bar.classList.toggle('hidden', !editing);
+                if (btn) btn.classList.toggle('hidden', !!editing);
+            };
+        </script>
     @endif
 @endcomponent

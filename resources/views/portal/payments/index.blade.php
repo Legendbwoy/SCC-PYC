@@ -84,13 +84,16 @@
                                placeholder="Phone (optional, for SMS receipt)"
                                class="pyc-input py-2 text-xs bg-white font-mono">
                     </div>
+                    @php
+                        $memberPickerOptions = $activeMembers->map(static fn ($m): array => [
+                            'id' => (int) $m->id,
+                            'number' => (string) $m->member_number,
+                            'name' => (string) $m->fullName(),
+                        ])->values();
+                    @endphp
                     <script>
                         (function () {
-                            const members = @json($activeMembers->map(fn ($m) => [
-                                'id' => (int) $m->id,
-                                'number' => (string) $m->member_number,
-                                'name' => (string) $m->fullName(),
-                            ])->values());
+                            const members = @json($memberPickerOptions);
 
                             const searchEl = document.getElementById('pycCashMemberSearch');
                             const idEl = document.getElementById('pycCashMemberId');

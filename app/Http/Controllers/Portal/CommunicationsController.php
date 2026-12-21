@@ -484,7 +484,10 @@ class CommunicationsController extends Controller
         }
 
         $label = $channel ? strtoupper($channel) : 'SMS & Email';
-        if ($summary['queued'] > 0) {
+        $immediateCount = $summary['succeeded'] + $summary['failed'];
+        if ($immediateCount > 0 && $summary['queued'] > 0) {
+            $msg = "Processed {$immediateCount} {$label} delivery(ies) now ({$summary['succeeded']} sent/accepted, {$summary['failed']} still failing) and queued {$summary['queued']} more for background retry.";
+        } elseif ($summary['queued'] > 0) {
             $msg = "Queued {$summary['queued']} {$label} delivery(ies) for background retry.";
         } else {
             $msg = "Retried {$summary['total']} {$label} delivery(ies): {$summary['succeeded']} sent/accepted, {$summary['failed']} still failing.";

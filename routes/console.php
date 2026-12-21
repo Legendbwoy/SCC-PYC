@@ -29,3 +29,8 @@ Schedule::command('pyc:send-reminders')
     ->dailyAt('08:00')
     ->timezone('Africa/Accra')
     ->withoutOverlapping();
+
+// Ensure queued notifications/retries are processed even if only a default worker or scheduler is active
+Schedule::command('queue:work --queue=high_priority,notifications,bulk_notifications,default --stop-when-empty --max-time=50 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping();

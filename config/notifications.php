@@ -21,10 +21,10 @@ return [
     |--------------------------------------------------------------------------
     */
     'queues' => [
-        'high_priority' => env('NOTIFICATION_HIGH_QUEUE', 'high_priority'),
-        'default' => env('NOTIFICATION_QUEUE', 'notifications'),
-        'bulk' => env('NOTIFICATION_BULK_QUEUE', 'bulk_notifications'),
-        'webhooks' => env('NOTIFICATION_WEBHOOK_QUEUE', 'delivery_webhooks'),
+        'high_priority' => env('NOTIFICATION_HIGH_QUEUE', env('DB_QUEUE', 'default')),
+        'default' => env('NOTIFICATION_QUEUE', env('DB_QUEUE', 'default')),
+        'bulk' => env('NOTIFICATION_BULK_QUEUE', env('DB_QUEUE', 'default')),
+        'webhooks' => env('NOTIFICATION_WEBHOOK_QUEUE', env('DB_QUEUE', 'default')),
     ],
 
     /*

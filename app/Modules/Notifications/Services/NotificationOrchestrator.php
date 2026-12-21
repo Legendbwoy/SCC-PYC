@@ -413,25 +413,64 @@ class NotificationOrchestrator
         $queued = 0;
         $processed = 0;
         $startedAt = microtime(true);
-        $queueName = (string) config('notifications.queues.default', 'notifications');
+        $queueName = (string) config('notifications.queues.default', 'default');
 
         if (! $isSyncQueue && $deliveries->isNotEmpty()) {
-            NotificationDelivery::query()
-                ->whereIn('id', $deliveries->pluck('id')->all())
-                ->update([
+            // Process up to 10 immediately (15s cap) so the officer sees instant feedback,
+            // and queue the remainder so the request never hits a 504 timeout.
+            $immediate = $deliveries->take(10);
+            $deferred = $deliveries->slice(10);
+
+            foreach ($immediate as $delivery) {
+                if ($processed > 0 && (microtime(true) - $startedAt) >= 15.0) {
+                    $deferred = $deliveries->slice($processed);
+                    break;
+                }
+
+                $delivery->update([
                     'status' => DeliveryStatus::Retrying->value,
                     'attempts' => 0,
                     'next_retry_at' => null,
                 ]);
 
-            foreach ($deliveries as $delivery) {
                 if ($delivery->channel === 'sms') {
-                    SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                    SendSmsNotificationJob::dispatchSync($delivery->id);
                 } elseif ($delivery->channel === 'email') {
-                    SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                    SendEmailNotificationJob::dispatchSync($delivery->id);
                 }
-                $queued++;
+
+                $delivery->refresh();
                 $processed++;
+
+                if (in_array($delivery->status, [
+                    DeliveryStatus::Accepted->value,
+                    DeliveryStatus::Sent->value,
+                    DeliveryStatus::Delivered->value,
+                ], true)) {
+                    $succeeded++;
+                } else {
+                    $failed++;
+                }
+            }
+
+            if ($deferred->isNotEmpty()) {
+                NotificationDelivery::query()
+                    ->whereIn('id', $deferred->pluck('id')->all())
+                    ->update([
+                        'status' => DeliveryStatus::Retrying->value,
+                        'attempts' => 0,
+                        'next_retry_at' => null,
+                    ]);
+
+                foreach ($deferred as $delivery) {
+                    if ($delivery->channel === 'sms') {
+                        SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                    } elseif ($delivery->channel === 'email') {
+                        SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                    }
+                    $queued++;
+                    $processed++;
+                }
             }
         } else {
             foreach ($deliveries as $delivery) {

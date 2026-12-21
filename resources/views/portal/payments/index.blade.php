@@ -85,11 +85,26 @@
                                class="pyc-input py-2 text-xs bg-white font-mono">
                     </div>
                     @php
-                        $memberPickerOptions = $activeMembers->map(static fn ($m): array => [
-                            'id' => (int) $m->id,
-                            'number' => (string) $m->member_number,
-                            'name' => (string) $m->fullName(),
-                        ])->values();
+                        $memberPickerOptions = $activeMembers->map(static function ($m): array {
+                            $fullName = (string) $m->fullName();
+                            $preferred = trim((string) ($m->preferred_name ?? ''));
+                            $phone = trim((string) ($m->phone ?? ''));
+                            $search = strtolower(trim(implode(' ', array_filter([
+                                $fullName,
+                                $preferred,
+                                (string) $m->member_number,
+                                (string) ($m->legacy_youth_id ?? ''),
+                                $phone,
+                                (string) ($m->email ?? ''),
+                            ]))));
+
+                            return [
+                                'id' => (int) $m->id,
+                                'number' => (string) $m->member_number,
+                                'name' => $fullName,
+                                'search' => $search,
+                            ];
+                        })->values();
                     @endphp
                     <script>
                         (function () {
@@ -143,11 +158,13 @@
                                 const q = (searchEl.value || '').trim().toLowerCase();
                                 if (idEl && q === '') idEl.value = '';
 
-                                const matches = q === ''
-                                    ? members.slice(0, 25)
+                                const tokens = q.split(/\s+/).filter(Boolean);
+                                const matches = tokens.length === 0
+                                    ? members.slice(0, 30)
                                     : members.filter(function (m) {
-                                        return m.name.toLowerCase().includes(q) || m.number.toLowerCase().includes(q);
-                                    }).slice(0, 30);
+                                        const hay = m.search || (m.name + ' ' + m.number).toLowerCase();
+                                        return tokens.every(function (tok) { return hay.includes(tok); });
+                                    }).slice(0, 50);
 
                                 ddEl.innerHTML = '';
                                 if (matches.length === 0) {

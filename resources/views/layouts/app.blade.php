@@ -446,7 +446,7 @@
                         <span>Quick Jump</span>
                         <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-[#F5C542]">Ctrl+K</kbd>
                     </button>
-                    <a href="{{ route('home') }}"
+                    <a href="{{ route('home', ['landing' => 1]) }}"
                        class="pyc-tap inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-sky-100 transition"
                        title="Public Landing Page"
                        aria-label="Public Landing Page">
@@ -599,7 +599,7 @@
                         <span>Quick Jump</span>
                         <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono font-bold text-[#0F2D59]">Ctrl+K</kbd>
                     </button>
-                    <a href="{{ route('home') }}"
+                    <a href="{{ route('home', ['landing' => 1]) }}"
                        class="pyc-header-icon-btn pyc-tap inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/80 hover:bg-slate-100 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[#0F2D59] transition"
                        title="Public Landing Page"
                        aria-label="Public Landing Page">
@@ -973,7 +973,7 @@
             <a href="{{ route('profile.security') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
                 <span class="text-lg">🔐</span><span>Security</span>
             </a>
-            <a href="{{ route('home') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+            <a href="{{ route('home', ['landing' => 1]) }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
                 <span class="text-lg">🌐</span><span>Landing Page</span>
             </a>
             <a href="{{ route('feedback.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">

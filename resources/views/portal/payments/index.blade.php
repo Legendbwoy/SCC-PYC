@@ -46,16 +46,124 @@
                     @csrf
                     <label class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer">
                         <input type="checkbox" id="pycCashAnonymousToggle" name="is_anonymous" value="1"
-                               onchange="const s = document.getElementById('pycCashMemberSelect'); s.disabled = this.checked; s.required = !this.checked; if(this.checked) s.value='';"
+                               onchange="window.pycToggleCashAnonymous(this.checked)"
                                class="rounded border-slate-300 text-[#0F2D59]">
                         <span>Anonymous / Non-Member Payment</span>
                     </label>
-                    <select id="pycCashMemberSelect" name="member_id" required class="pyc-input py-2 text-xs bg-white disabled:opacity-50">
-                        <option value="">— Select Approved Member —</option>
-                        @foreach($activeMembers as $m)
-                            <option value="{{ $m->id }}">{{ $m->member_number }} — {{ $m->fullName() }}</option>
-                        @endforeach
-                    </select>
+                    <div id="pycCashMemberPickerWrap" class="relative">
+                        <input type="hidden" id="pycCashMemberId" name="member_id" value="">
+                        <div class="relative">
+                            <input type="text"
+                                   id="pycCashMemberSearch"
+                                   autocomplete="off"
+                                   placeholder="Type member name or CYC ID to filter..."
+                                   onfocus="window.pycFilterCashMembers()"
+                                   oninput="window.pycFilterCashMembers()"
+                                   class="pyc-input py-2 pr-8 text-xs bg-white disabled:opacity-50">
+                            <button type="button"
+                                    id="pycCashMemberClearBtn"
+                                    onclick="window.pycClearCashMember()"
+                                    class="hidden absolute inset-y-0 right-2 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer"
+                                    title="Clear selection">&times;</button>
+                        </div>
+                        <div id="pycCashMemberDropdown"
+                             class="hidden absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl z-40 divide-y divide-slate-100 text-xs">
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            const members = @json($activeMembers->map(fn ($m) => [
+                                'id' => (int) $m->id,
+                                'number' => (string) $m->member_number,
+                                'name' => (string) $m->fullName(),
+                            ])->values());
+
+                            const searchEl = document.getElementById('pycCashMemberSearch');
+                            const idEl = document.getElementById('pycCashMemberId');
+                            const ddEl = document.getElementById('pycCashMemberDropdown');
+                            const clearBtn = document.getElementById('pycCashMemberClearBtn');
+                            const anonEl = document.getElementById('pycCashAnonymousToggle');
+                            const formEl = document.getElementById('pycRecordCashForm');
+
+                            window.pycSelectCashMember = function (m) {
+                                if (idEl) idEl.value = String(m.id);
+                                if (searchEl) searchEl.value = m.number + ' — ' + m.name;
+                                if (clearBtn) clearBtn.classList.remove('hidden');
+                                if (ddEl) ddEl.classList.add('hidden');
+                            };
+
+                            window.pycClearCashMember = function () {
+                                if (idEl) idEl.value = '';
+                                if (searchEl) {
+                                    searchEl.value = '';
+                                    searchEl.focus();
+                                }
+                                if (clearBtn) clearBtn.classList.add('hidden');
+                                window.pycFilterCashMembers();
+                            };
+
+                            window.pycToggleCashAnonymous = function (isAnon) {
+                                if (idEl) {
+                                    idEl.disabled = !!isAnon;
+                                    if (isAnon) idEl.value = '';
+                                }
+                                if (searchEl) {
+                                    searchEl.disabled = !!isAnon;
+                                    if (isAnon) searchEl.value = '';
+                                }
+                                if (clearBtn) clearBtn.classList.add('hidden');
+                                if (ddEl) ddEl.classList.add('hidden');
+                            };
+
+                            window.pycFilterCashMembers = function () {
+                                if (!ddEl || !searchEl || (anonEl && anonEl.checked)) return;
+                                const q = (searchEl.value || '').trim().toLowerCase();
+                                if (idEl && q === '') idEl.value = '';
+
+                                const matches = q === ''
+                                    ? members.slice(0, 25)
+                                    : members.filter(function (m) {
+                                        return m.name.toLowerCase().includes(q) || m.number.toLowerCase().includes(q);
+                                    }).slice(0, 30);
+
+                                ddEl.innerHTML = '';
+                                if (matches.length === 0) {
+                                    const empty = document.createElement('div');
+                                    empty.className = 'px-3 py-2.5 text-slate-400 italic';
+                                    empty.textContent = 'No matching member found.';
+                                    ddEl.appendChild(empty);
+                                } else {
+                                    matches.forEach(function (m) {
+                                        const btn = document.createElement('button');
+                                        btn.type = 'button';
+                                        btn.className = 'w-full text-left px-3 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 cursor-pointer';
+                                        btn.innerHTML = '<span class="font-semibold text-slate-900 truncate"></span><span class="font-mono text-[11px] font-bold text-[#1E549F] shrink-0"></span>';
+                                        btn.children[0].textContent = m.name;
+                                        btn.children[1].textContent = m.number;
+                                        btn.onclick = function () { window.pycSelectCashMember(m); };
+                                        ddEl.appendChild(btn);
+                                    });
+                                }
+                                ddEl.classList.remove('hidden');
+                            };
+
+                            document.addEventListener('click', function (e) {
+                                const wrap = document.getElementById('pycCashMemberPickerWrap');
+                                if (wrap && ddEl && !wrap.contains(e.target)) {
+                                    ddEl.classList.add('hidden');
+                                }
+                            });
+
+                            formEl?.addEventListener('submit', function (e) {
+                                if (anonEl && anonEl.checked) return;
+                                if (!idEl || !idEl.value) {
+                                    e.preventDefault();
+                                    searchEl?.focus();
+                                    window.pycFilterCashMembers();
+                                }
+                            });
+                        })();
+                    </script>
                     <div class="grid grid-cols-2 gap-2">
                         <input type="text" name="amount_ghs" required placeholder="Amount GHS (e.g. 10.00)"
                                class="pyc-input py-2 text-xs font-mono">

@@ -12,9 +12,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/images/cyc-app-icon-180.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <script>
-        if (window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true) {
-            window.location.replace('/dashboard');
-        }
+        (function () {
+            const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+            const isColdLaunch = !document.referrer && !sessionStorage.getItem('pyc-in-app');
+            try { sessionStorage.setItem('pyc-in-app', '1'); } catch (_) {}
+            if (isStandalone && isColdLaunch && !window.location.search.includes('landing=1')) {
+                window.location.replace('/dashboard');
+            }
+        })();
     </script>
     <title>{{ $pycBranding['organization_name'] ?? 'St. Cecilia Catholic Church — Church Youth Council (CYC)' }}</title>
     @if(!empty($pycBranding['favicon_url']))

@@ -38,8 +38,8 @@
 
     <!-- Top Back Link -->
     <div class="relative z-20 sm:mx-auto sm:w-full sm:max-w-[420px] mb-4 flex justify-between items-center px-1">
-        <a href="{{ url('/') }}"
-           onclick="window.location.assign(@json(url('/'))); return false;"
+        <a href="{{ url('/?landing=1') }}"
+           onclick="try { sessionStorage.setItem('pyc-in-app', '1'); } catch (_) {} window.location.assign(@json(url('/?landing=1'))); return false;"
            class="pyc-tap inline-flex items-center gap-1.5 rounded-xl bg-white/85 backdrop-blur-md border border-slate-200/80 px-3 py-2 text-xs font-bold text-[#0F2D59] shadow-xs hover:bg-white transition cursor-pointer">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
             <span>Back to Home</span>

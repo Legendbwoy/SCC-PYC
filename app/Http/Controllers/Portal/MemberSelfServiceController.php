@@ -417,6 +417,7 @@ class MemberSelfServiceController extends Controller
                 },
             ])
             ->where('status', 'published')
+            ->visibleToMembersAndPublic()
             ->orderBy('starts_at')
             ->get();
 

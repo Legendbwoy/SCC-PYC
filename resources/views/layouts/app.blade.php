@@ -120,6 +120,11 @@
                     <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
                     <span>My Payments</span>
                 </a>
+                <a href="{{ route('feedback.index') }}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->routeIs('feedback.*') ? $navActive : $navIdle }}">
+                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"/></svg>
+                    <span>Rate &amp; Review App</span>
+                </a>
             @else
                 @can('members.view')
                     <a href="{{ route('membership.index') }}"
@@ -325,6 +330,11 @@
                            class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.settings.*') ? $navActive : $navIdle }}">
                             <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z"/></svg>
                             <span>Branding, Contacts &amp; Socials</span>
+                        </a>
+                        <a href="{{ route('feedback.index') }}"
+                           class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('feedback.*') ? $navActive : $navIdle }}">
+                            <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"/></svg>
+                            <span>Ratings &amp; Concerns</span>
                         </a>
                         <a href="{{ route('admin.rosary-studio.index') }}"
                            class="flex items-center gap-3 px-3.5 py-2 rounded-xl transition {{ request()->routeIs('admin.rosary-studio.*') ? $navActive : $navIdle }}">
@@ -965,6 +975,9 @@
             </a>
             <a href="{{ route('home') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
                 <span class="text-lg">🌐</span><span>Landing Page</span>
+            </a>
+            <a href="{{ route('feedback.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">⭐</span><span>Rate App</span>
             </a>
             <button type="button" onclick="window.pycToggleMobileAppSheet?.(false); window.pycToggleSidebar?.(true);" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5 cursor-pointer">
                 <span class="text-lg">☰</span><span>All Menu</span>

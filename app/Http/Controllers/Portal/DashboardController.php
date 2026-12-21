@@ -37,8 +37,7 @@ class DashboardController extends Controller
 
         $upcomingEventsQuery = PycEvent::query()
             ->with('contributionCampaign')
-            ->where('status', '!=', 'cancelled')
-            ->where('starts_at', '>=', now()->subDay())
+            ->visibleToMembersAndPublic()
             ->orderBy('starts_at');
 
         if ($user->isPriest()) {

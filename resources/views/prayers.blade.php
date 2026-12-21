@@ -45,8 +45,8 @@
 
     <main class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-6">
         <!-- Hero Intro + Main Tabs -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+            <div class="hidden sm:block">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">Spiritual Treasury</span>
                 <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Catholic Prayers &amp; Holy Rosary</h1>
                 <p class="mt-1 text-sm text-slate-600">Traditional Catholic prayers in English and Latin alongside an interactive bead-by-bead Holy Rosary.</p>
@@ -80,15 +80,15 @@
         <!-- TAB 1: CATEGORIZED CATHOLIC PRAYERS -->
         <section id="pycPanelPrayers" class="space-y-6">
             <!-- Category Filter + Live Search -->
-            <div class="pyc-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
+            <div class="pyc-card p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+                <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 pb-0.5 sm:pb-0">
                     <button type="button" data-cat-btn="all" onclick="pycFilterCategory('all')"
-                            class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#0F2D59] text-white cursor-pointer">
+                            class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#0F2D59] text-white cursor-pointer">
                         All Categories
                     </button>
                     @foreach($prayerCategories as $cat)
                         <button type="button" data-cat-btn="{{ $cat['key'] }}" onclick="pycFilterCategory('{{ $cat['key'] }}')"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-sky-50 cursor-pointer">
+                                class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-sky-50 cursor-pointer">
                             {{ $cat['name'] }}
                         </button>
                     @endforeach
@@ -127,8 +127,8 @@
                 @foreach($prayerCategories as $cat)
                     <div class="pyc-prayer-category space-y-3" data-category="{{ $cat['key'] }}">
                         <div class="border-b border-slate-200 pb-2">
-                            <h2 class="text-lg font-extrabold text-[#0B2545]">{{ $cat['name'] }}</h2>
-                            <p class="text-xs text-slate-500">{{ $cat['description'] }}</p>
+                            <h2 class="text-base sm:text-lg font-extrabold text-[#0B2545]">{{ $cat['name'] }}</h2>
+                            <p class="hidden sm:block text-xs text-slate-500">{{ $cat['description'] }}</p>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -174,34 +174,34 @@
         </section>
 
         <!-- TAB 2: INTERACTIVE HOLY ROSARY -->
-        <section id="pycPanelRosary" class="hidden space-y-6">
-            <!-- Mystery Selector Bar -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <section id="pycPanelRosary" class="hidden space-y-4 sm:space-y-6">
+            <!-- Mystery Selector Bar (Compact Horizontal Snap Strip on Mobile) -->
+            <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 @foreach($rosaryMysteries as $key => $set)
                     <button type="button" data-mystery-btn="{{ $key }}" onclick="pycSelectMystery('{{ $key }}')"
-                            class="text-left pyc-card p-4 transition cursor-pointer border-2 {{ $key === $todayMysteryKey ? 'border-[#0F2D59] bg-sky-50/60' : 'border-transparent hover:border-slate-300' }}">
+                            class="pyc-tap text-left pyc-card p-3 sm:p-4 transition cursor-pointer border-2 {{ $key === $todayMysteryKey ? 'border-[#0F2D59] bg-sky-50/60' : 'border-transparent hover:border-slate-300' }}">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-extrabold text-[#0B2545]">{{ $set['title'] }}</span>
                             @if($key === $todayMysteryKey)
-                                <span class="px-2 py-0.5 rounded-full bg-[#F5C542] text-[#0B2545] text-[10px] font-extrabold">Today</span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#F5C542] text-[#0B2545] text-[10px] font-extrabold shrink-0">Today</span>
                             @endif
                         </div>
                         <p class="text-[11px] font-bold text-[#1E549F] mt-0.5">{{ $set['days'] }}</p>
-                        <p class="text-[11px] text-slate-500 mt-1">{{ $set['description'] }}</p>
+                        <p class="hidden sm:block text-[11px] text-slate-500 mt-1">{{ $set['description'] }}</p>
                     </button>
                 @endforeach
             </div>
 
             <!-- Interactive Rosary Workspace -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
                 <!-- Left 7 Cols: Active Bead & Prayer Card -->
-                <div class="lg:col-span-7 pyc-card p-5 sm:p-6 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div>
-                            <p id="pycRosarySetLabel" class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]"></p>
-                            <h2 id="pycRosaryStepTitle" class="text-lg sm:text-xl font-extrabold text-[#0B2545]"></h2>
+                <div class="lg:col-span-7 pyc-card p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 sm:pb-3">
+                        <div class="min-w-0">
+                            <p id="pycRosarySetLabel" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]"></p>
+                            <h2 id="pycRosaryStepTitle" class="text-base sm:text-xl font-extrabold text-[#0B2545] truncate"></h2>
                         </div>
-                        <span id="pycRosaryCounter" class="px-3 py-1 rounded-full bg-[#0F2D59] text-[#F5C542] text-xs font-extrabold">
+                        <span id="pycRosaryCounter" class="px-2.5 sm:px-3 py-1 rounded-full bg-[#0F2D59] text-[#F5C542] text-[11px] sm:text-xs font-extrabold shrink-0">
                             Bead 1 of 62
                         </span>
                     </div>
@@ -211,9 +211,9 @@
                         <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                             <div id="pycRosaryProgress" class="h-full bg-[#0F2D59] transition-all duration-300" style="width: 2%"></div>
                         </div>
-                        <div id="pycRosaryResumeBanner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div id="pycRosaryResumeBanner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span class="font-semibold text-emerald-900">
-                                <span class="font-extrabold">Saved Progress:</span> <span id="pycRosaryResumeText"></span>
+                                <span class="font-extrabold">Saved:</span> <span id="pycRosaryResumeText"></span>
                             </span>
                             <button type="button" onclick="pycRosaryStartOver()" class="font-extrabold text-rose-700 hover:underline cursor-pointer">
                                 Start Over
@@ -221,63 +221,101 @@
                         </div>
                     </div>
 
-                    <!-- Audio & Multi-Voice Studio Bar -->
-                    <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3.5 space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="pycRosaryPlayBtn" onclick="pycRosaryTogglePlay()"
-                                        class="inline-flex items-center gap-1.5 rounded-full bg-[#0F2D59] hover:bg-[#16407B] text-white px-4 py-2 text-xs font-extrabold shadow-xs transition cursor-pointer">
-                                    <svg id="pycPlayIcon" class="h-4 w-4 text-[#F5C542]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                                    <svg id="pycPauseIcon" class="hidden h-4 w-4 text-[#F5C542]" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                                    <span id="pycPlayBtnLabel">Play Audio</span>
-                                </button>
-                                <span id="pycAudioStatus" class="text-[11px] font-semibold text-slate-500">Ready</span>
-                            </div>
-
-                            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-700">
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" id="pycAutoAdvance" checked onchange="pycSaveRosaryState()" class="rounded border-slate-300 text-[#0F2D59]">
-                                    <span>Auto-Advance</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" id="pycDecadeChime" checked onchange="pycSaveRosaryState()" class="rounded border-slate-300 text-[#0F2D59]">
-                                    <span>Decade Bell</span>
-                                </label>
-                                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                                    <input type="checkbox" id="pycBgBells" onchange="pycToggleBgBells(); pycSaveRosaryState();" class="rounded border-slate-300 text-[#0F2D59]">
-                                    <span>Church Bells</span>
-                                </label>
-                                <select id="pycBgBellsVol" onchange="pycSaveRosaryState()" title="Church Bells Volume"
-                                        class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                                    <option value="0.04">Soft</option>
-                                    <option value="0.08" selected>Gentle</option>
-                                    <option value="0.14">Present</option>
-                                </select>
-                            </div>
+                    <!-- Compact Audio Controls + Settings Modal Trigger -->
+                    <div class="rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-2.5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <button type="button" id="pycRosaryPlayBtn" onclick="pycRosaryTogglePlay()"
+                                    class="pyc-tap inline-flex items-center gap-1.5 rounded-full bg-[#0F2D59] hover:bg-[#16407B] text-white px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-extrabold shadow-xs transition cursor-pointer shrink-0">
+                                <svg id="pycPlayIcon" class="h-4 w-4 text-[#F5C542]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <svg id="pycPauseIcon" class="hidden h-4 w-4 text-[#F5C542]" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                <span id="pycPlayBtnLabel">Play Audio</span>
+                            </button>
+                            <span id="pycAudioStatus" class="text-[11px] font-semibold text-slate-500 truncate">Ready</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-                            <div>
-                                <label class="block font-bold text-slate-500 mb-0.5">Audio Language</label>
-                                <select id="pycAudioLang" onchange="pycSaveRosaryState()" class="pyc-input py-1.5 text-xs bg-white">
-                                    <option value="en">English</option>
-                                    <option value="la">Latin (Latina)</option>
-                                    <option value="both">English &amp; Latin</option>
-                                </select>
+                        <button type="button"
+                                onclick="window.pycToggleRosarySettings(true)"
+                                class="pyc-tap inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F2D59] hover:bg-sky-50 shadow-2xs cursor-pointer shrink-0"
+                                title="Rosary Preferences">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+
+                    <!-- Rosary Preferences Modal -->
+                    <div id="pycRosarySettingsModal"
+                         class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+                         onclick="if (event.target === this) window.pycToggleRosarySettings(false)">
+                        <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+                            <div class="bg-[#0F2D59] px-5 py-4 text-white border-b-2 border-[#F5C542] flex items-center justify-between">
+                                <div>
+                                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542]">Interactive Rosary</p>
+                                    <h3 class="text-sm font-extrabold">Rosary Preferences</h3>
+                                </div>
+                                <button type="button" onclick="window.pycToggleRosarySettings(false)" class="rounded-lg p-1 text-sky-200 hover:bg-white/10 hover:text-white text-lg leading-none cursor-pointer">&times;</button>
                             </div>
-                            <div>
-                                <label class="block font-bold text-slate-500 mb-0.5">Prayer Pace</label>
-                                <select id="pycAudioRate" onchange="pycSaveRosaryState()" class="pyc-input py-1.5 text-xs bg-white">
-                                    <option value="0.8">Contemplative (0.8x)</option>
-                                    <option value="0.95" selected>Natural (0.95x)</option>
-                                    <option value="1.05">Standard (1.05x)</option>
-                                    <option value="1.2">Brisk (1.2x)</option>
-                                </select>
+                            <div class="p-5 space-y-4 text-xs">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block font-bold text-slate-600 mb-1">Audio Language</label>
+                                        <select id="pycAudioLang" onchange="pycSaveRosaryState()" class="pyc-input py-2 text-xs bg-white">
+                                            <option value="en">English</option>
+                                            <option value="la">Latin (Latina)</option>
+                                            <option value="both">English &amp; Latin</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold text-slate-600 mb-1">Prayer Pace</label>
+                                        <select id="pycAudioRate" onchange="pycSaveRosaryState()" class="pyc-input py-2 text-xs bg-white">
+                                            <option value="0.8">Contemplative (0.8x)</option>
+                                            <option value="0.95" selected>Natural (0.95x)</option>
+                                            <option value="1.05">Standard (1.05x)</option>
+                                            <option value="1.2">Brisk (1.2x)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2.5 pt-1 border-t border-slate-100">
+                                    <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer">
+                                        <span class="font-bold text-slate-700">Auto-Advance Beads</span>
+                                        <input type="checkbox" id="pycAutoAdvance" checked onchange="pycSaveRosaryState()" class="h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
+                                    </label>
+                                    <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer">
+                                        <span class="font-bold text-slate-700">Decade Bell Chime</span>
+                                        <input type="checkbox" id="pycDecadeChime" checked onchange="pycSaveRosaryState()" class="h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
+                                    </label>
+                                    <div class="rounded-xl border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                        <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                                            <input type="checkbox" id="pycBgBells" onchange="pycToggleBgBells(); pycSaveRosaryState();" class="h-4 w-4 rounded border-slate-300 text-[#0F2D59]">
+                                            <span>Background Church Bells</span>
+                                        </label>
+                                        <select id="pycBgBellsVol" onchange="pycSaveRosaryState()" title="Church Bells Volume"
+                                                class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                                            <option value="0.04">Soft</option>
+                                            <option value="0.08" selected>Gentle</option>
+                                            <option value="0.14">Present</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-end pt-1">
+                                    <button type="button" onclick="window.pycToggleRosarySettings(false)" class="btn-pyc-primary py-2 px-5 text-xs cursor-pointer">
+                                        Done
+                                    </button>
+                                </div>
                             </div>
                         </div>
+                    </div>
+                    <script>
+                        window.pycToggleRosarySettings = function (open) {
+                            const m = document.getElementById('pycRosarySettingsModal');
+                            if (!m) return;
+                            m.classList.toggle('hidden', !open);
+                            m.classList.toggle('flex', !!open);
+                        };
+                    </script>
 
-                        <!-- Voice selection is admin-configured in Rosary & Voice Studio -->
-                        <div class="hidden" aria-hidden="true">
+                    <div class="rounded-xl border border-slate-200/80 bg-white">
                             <select id="pycVoiceLeader"><option value="">Default System Voice</option></select>
                             <select id="pycVoiceResponse"><option value="solo">Same as Leader (Solo)</option></select>
                             <p id="pycVoiceEngineHint"></p>

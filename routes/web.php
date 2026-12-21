@@ -49,8 +49,7 @@ use Illuminate\Support\Facades\Schema;
 Route::get('/', static function () {
     $upcomingEvents = Schema::hasTable('events')
         ? PycEvent::query()
-            ->where('status', '!=', 'cancelled')
-            ->where('starts_at', '>=', now()->subDay())
+            ->visibleToMembersAndPublic()
             ->orderBy('starts_at')
             ->limit(9)
             ->get()
@@ -58,7 +57,7 @@ Route::get('/', static function () {
 
     $calendarEvents = Schema::hasTable('events')
         ? PycEvent::query()
-            ->where('status', '!=', 'cancelled')
+            ->visibleToMembersAndPublic()
             ->whereBetween('starts_at', [
                 now('Africa/Accra')->startOfMonth()->subMonth(),
                 now('Africa/Accra')->endOfMonth()->addMonths(6),
@@ -305,6 +304,13 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         // CYC Youth Talent & Skills Directory
         Route::get('/talent-directory', [\App\Http\Controllers\Portal\TalentDirectoryController::class, 'index'])
             ->name('talent-directory.index');
+
+        Route::get('/feedback', [\App\Http\Controllers\Portal\FeedbackPortalController::class, 'index'])
+            ->name('feedback.index');
+        Route::post('/feedback', [\App\Http\Controllers\Portal\FeedbackPortalController::class, 'store'])
+            ->name('feedback.store');
+        Route::patch('/feedback/{feedback}/respond', [\App\Http\Controllers\Portal\FeedbackPortalController::class, 'respond'])
+            ->name('feedback.respond');
 
         // Liturgical Duty & Ministry Roster
         Route::get('/roster', [LiturgicalRosterController::class, 'index'])

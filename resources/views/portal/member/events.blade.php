@@ -14,10 +14,16 @@
                     <x-pyc-event-banner :src="$ev->bannerUrl()" :alt="$ev->title" class="h-40 w-full sm:w-36" />
 
                     <div class="flex-1 min-w-0 space-y-2.5">
+                        @php $evLifecycle = $ev->lifecycleStatus(); @endphp
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isRegistered ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-50 text-emerald-700' }}">
-                                {{ $isRegistered ? 'Registered (' . ucfirst($myReg->status) . ')' : 'Open for Registration' }}
-                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold {{ $evLifecycle['badge_class'] }}">
+                                    {{ $evLifecycle['label'] }}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isRegistered ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-50 text-emerald-700' }}">
+                                    {{ $isRegistered ? 'Registered (' . ucfirst($myReg->status) . ')' : ($evLifecycle['key'] === 'ended' ? 'Event Ended' : 'Open for Registration') }}
+                                </span>
+                            </div>
                             <span class="text-xs font-mono font-bold text-[#1E549F]">
                                 {{ $ev->contributionCampaign ? $ev->contributionCampaign->amountMoney()->format() : 'Free Entry' }}
                             </span>

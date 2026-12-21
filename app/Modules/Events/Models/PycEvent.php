@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Contributions\Models\ContributionCampaign;
 use App\Support\Media\Models\MediaAsset;
 use App\Support\Shared\PublicStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -91,6 +92,78 @@ class PycEvent extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Scope events visible to members and public landing page:
+     * non-cancelled events that have not ended more than 3 days ago.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeVisibleToMembersAndPublic(Builder $query): Builder
+    {
+        $cutoff = now('Africa/Accra')->subDays(3);
+
+        return $query
+            ->where('status', '!=', 'cancelled')
+            ->whereRaw('COALESCE(ends_at, starts_at) >= ?', [$cutoff]);
+    }
+
+    /**
+     * @return array{key: string, label: string, badge_class: string}
+     */
+    public function lifecycleStatus(): array
+    {
+        if ($this->status === 'cancelled') {
+            return [
+                'key' => 'cancelled',
+                'label' => 'Cancelled',
+                'badge_class' => 'bg-rose-100 text-rose-700',
+            ];
+        }
+
+        $now = now('Africa/Accra');
+        $start = $this->starts_at?->copy()->timezone('Africa/Accra');
+        $end = ($this->ends_at ?? $this->starts_at?->copy()->endOfDay())?->copy()->timezone('Africa/Accra');
+
+        if ($start === null || $end === null) {
+            return [
+                'key' => 'upcoming',
+                'label' => 'Upcoming',
+                'badge_class' => 'bg-sky-100 text-[#0F2D59]',
+            ];
+        }
+
+        if ($now->gt($end)) {
+            return [
+                'key' => 'ended',
+                'label' => 'Ended',
+                'badge_class' => 'bg-slate-200 text-slate-700',
+            ];
+        }
+
+        if ($now->betweenIncluded($start, $end)) {
+            return [
+                'key' => 'ongoing',
+                'label' => 'Ongoing',
+                'badge_class' => 'bg-emerald-100 text-emerald-800',
+            ];
+        }
+
+        if ($start->isSameDay($now)) {
+            return [
+                'key' => 'today',
+                'label' => 'Today',
+                'badge_class' => 'bg-amber-100 text-amber-800',
+            ];
+        }
+
+        return [
+            'key' => 'upcoming',
+            'label' => 'Upcoming',
+            'badge_class' => 'bg-sky-100 text-[#0F2D59]',
+        ];
     }
 
     public function eventTypeLabel(): string

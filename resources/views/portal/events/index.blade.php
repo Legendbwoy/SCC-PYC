@@ -177,7 +177,11 @@
                                     <div>
                                         <p class="font-mono font-bold text-[#1E549F]">{{ $ev->reference }}</p>
                                         <p class="font-bold text-slate-900">{{ $ev->title }}</p>
-                                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold capitalize {{ $ev->status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700' }}">{{ $ev->status }}</span>
+                                        @php $evLifecycle = $ev->lifecycleStatus(); @endphp
+                                        <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold capitalize {{ $ev->status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700' }}">{{ $ev->status }}</span>
+                                            <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $evLifecycle['badge_class'] }}">{{ $evLifecycle['label'] }}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </td>

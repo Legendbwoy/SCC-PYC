@@ -586,9 +586,15 @@
                         <div class="pyc-card-interactive p-3.5 flex flex-col justify-between space-y-2.5">
                             <div class="space-y-2">
                                 <x-pyc-event-banner :src="$ev->bannerUrl()" :alt="$ev->title" class="h-28 w-full rounded-xl" />
-                                <div class="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-100 px-2.5 py-1 text-[11px] font-bold text-[#0F2D59]">
-                                    <svg class="h-3.5 w-3.5 text-[#1E549F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
-                                    <span>{{ $ev->starts_at->timezone('Africa/Accra')->format('M d') }}</span>
+                                @php $evLifecycle = $ev->lifecycleStatus(); @endphp
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <div class="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-100 px-2.5 py-1 text-[11px] font-bold text-[#0F2D59]">
+                                        <svg class="h-3.5 w-3.5 text-[#1E549F]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25"/></svg>
+                                        <span>{{ $ev->starts_at->timezone('Africa/Accra')->format('M d') }}</span>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $evLifecycle['badge_class'] }}">
+                                        {{ $evLifecycle['label'] }}
+                                    </span>
                                 </div>
                                 <h3 class="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2">{{ $ev->title }}</h3>
                                 <p class="text-[11px] text-emerald-700 font-medium flex items-center gap-1 truncate">

@@ -52,28 +52,35 @@
         @endif
 
         <!-- Header & Tabs -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+            <div class="hidden sm:block">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">Liturgical &amp; Scriptural Reference</span>
                 <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Catholic Books &amp; Liturgical Library</h1>
                 <p class="mt-1 text-sm text-slate-600">73-Book Catholic Bible (Douay-Rheims), Order of the Roman Missal, GIRM, Liturgical Ordo, and downloadable Church PDFs.</p>
             </div>
 
-            <div class="inline-flex flex-wrap rounded-xl bg-white p-1 border border-slate-200 shadow-xs gap-1">
-                <button type="button" data-book-tab="bible" onclick="pycSwitchBookTab('bible')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer bg-[#0F2D59] text-white">Catholic Bible</button>
-                <button type="button" data-book-tab="missal" onclick="pycSwitchBookTab('missal')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Roman Missal</button>
-                <button type="button" data-book-tab="girm" onclick="pycSwitchBookTab('girm')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">GIRM</button>
-                <button type="button" data-book-tab="ordo" onclick="pycSwitchBookTab('ordo')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Liturgical Ordo</button>
-                <button type="button" data-book-tab="hymnal" onclick="pycSwitchBookTab('hymnal')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Catholic Hymnal ({{ count($hymns ?? []) }})</button>
-                <button type="button" data-book-tab="library" onclick="pycSwitchBookTab('library')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Church PDFs ({{ count($uploadedBooks) }})</button>
+            <div class="flex flex-nowrap lg:flex-wrap overflow-x-auto no-scrollbar rounded-2xl bg-white p-1 border border-slate-200 shadow-xs gap-1">
+                <button type="button" data-book-tab="bible" onclick="pycSwitchBookTab('bible')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer bg-[#0F2D59] text-white">Catholic Bible</button>
+                <button type="button" data-book-tab="missal" onclick="pycSwitchBookTab('missal')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Roman Missal</button>
+                <button type="button" data-book-tab="girm" onclick="pycSwitchBookTab('girm')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">GIRM</button>
+                <button type="button" data-book-tab="ordo" onclick="pycSwitchBookTab('ordo')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Liturgical Ordo</button>
+                <button type="button" data-book-tab="hymnal" onclick="pycSwitchBookTab('hymnal')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Hymnal ({{ count($hymns ?? []) }})</button>
+                <button type="button" data-book-tab="library" onclick="pycSwitchBookTab('library')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">PDFs ({{ count($uploadedBooks) }})</button>
             </div>
         </div>
 
         <!-- TAB 1: 73-BOOK CATHOLIC BIBLE -->
-        <section id="pycBookPanel-bible" class="pyc-book-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-4 pyc-card p-5 space-y-4">
-                <h2 class="text-base font-extrabold text-[#0B2545]">Bible Reader (73-Book Catholic &amp; Translations)</h2>
-                <div class="space-y-3">
+        <section id="pycBookPanel-bible" class="pyc-book-panel grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+            <div class="lg:col-span-4 pyc-card p-4 sm:p-5 space-y-3 sm:space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-extrabold text-[#0B2545]">Bible Reader</h2>
+                    <button type="button"
+                            onclick="document.getElementById('pycBibleControlsWrap')?.classList.toggle('hidden')"
+                            class="lg:hidden pyc-tap px-3 py-1.5 rounded-xl bg-[#0F2D59] text-white text-[11px] font-bold cursor-pointer">
+                        Change Book / Version
+                    </button>
+                </div>
+                <div id="pycBibleControlsWrap" class="hidden lg:block space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Bible Version</label>
                         <select id="pycBibleVersion" onchange="pycLoadBibleChapter()" class="pyc-input py-2 text-xs bg-white w-full">

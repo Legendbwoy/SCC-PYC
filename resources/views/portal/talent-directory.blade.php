@@ -4,32 +4,41 @@
     'subheading' => 'Skills & talents across CYC.',
 ])
     <!-- Search & Filter Bar -->
-    <div class="pyc-card p-4 sm:p-5">
-        <form method="GET" action="{{ route('talent-directory.index') }}" class="flex flex-wrap items-center gap-2.5 text-xs">
-            <div class="relative flex-1 min-w-[210px]">
-                <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
-                    <x-pyc-icon name="search" class="h-3.5 w-3.5" />
-                </span>
-                <input type="text" name="q" value="{{ $filters['q'] }}"
-                       placeholder="Search name, skill, occupation, school/workplace..."
-                       class="pyc-input pl-8 py-2 text-xs bg-white">
+    <div class="pyc-card p-3.5 sm:p-5">
+        <form method="GET" action="{{ route('talent-directory.index') }}" class="space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 text-xs">
+            <div class="flex items-center gap-2 flex-1 min-w-[210px]">
+                <div class="relative flex-1">
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+                        <x-pyc-icon name="search" class="h-3.5 w-3.5" />
+                    </span>
+                    <input type="text" name="q" value="{{ $filters['q'] }}"
+                           placeholder="Search name, skill, occupation..."
+                           class="pyc-input pl-8 py-2 text-xs bg-white">
+                </div>
+                <button type="button"
+                        onclick="document.getElementById('pycTalentMobileFilters')?.classList.toggle('hidden')"
+                        class="sm:hidden pyc-tap px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-[#0F2D59] shrink-0 cursor-pointer">
+                    Filters
+                </button>
             </div>
-            <select name="skill" class="pyc-input w-auto py-2 text-xs bg-white">
-                <option value="">All Skills &amp; Talents</option>
-                @foreach($skillOptions as $opt)
-                    <option value="{{ $opt }}" @selected($filters['skill'] === $opt)>{{ $opt }}</option>
-                @endforeach
-            </select>
-            <select name="occupation" class="pyc-input w-auto py-2 text-xs bg-white">
-                <option value="">All Occupations</option>
-                @foreach($occupationOptions as $opt)
-                    <option value="{{ $opt }}" @selected($filters['occupation'] === $opt)>{{ $opt }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Filter</button>
-            @if($filters['q'] !== '' || $filters['skill'] !== '' || $filters['occupation'] !== '')
-                <a href="{{ route('talent-directory.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset</a>
-            @endif
+            <div id="pycTalentMobileFilters" class="hidden sm:flex flex-wrap items-center gap-2">
+                <select name="skill" class="pyc-input w-full sm:w-auto py-2 text-xs bg-white">
+                    <option value="">All Skills &amp; Talents</option>
+                    @foreach($skillOptions as $opt)
+                        <option value="{{ $opt }}" @selected($filters['skill'] === $opt)>{{ $opt }}</option>
+                    @endforeach
+                </select>
+                <select name="occupation" class="pyc-input w-full sm:w-auto py-2 text-xs bg-white">
+                    <option value="">All Occupations</option>
+                    @foreach($occupationOptions as $opt)
+                        <option value="{{ $opt }}" @selected($filters['occupation'] === $opt)>{{ $opt }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn-pyc-primary py-2 px-4 text-xs">Filter</button>
+                @if($filters['q'] !== '' || $filters['skill'] !== '' || $filters['occupation'] !== '')
+                    <a href="{{ route('talent-directory.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset</a>
+                @endif
+            </div>
         </form>
     </div>
 

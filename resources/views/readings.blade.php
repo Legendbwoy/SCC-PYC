@@ -56,21 +56,21 @@
         @endphp
 
         <!-- Date Navigation & Liturgical Header -->
-        <section class="pyc-card p-6 space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-                <div class="space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold {{ $colorCls }}">
+        <section class="pyc-card p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100 pb-3 sm:pb-4">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-extrabold {{ $colorCls }}">
                             {{ $liturgical['season'] }} &bull; {{ $liturgical['colorLabel'] }}
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[11px] font-bold text-[#0F2D59]">
-                            {{ $liturgical['rank'] }} &bull; Year {{ $liturgical['sundayCycle'] }} / Weekday {{ $liturgical['weekdayCycle'] }}
+                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] sm:text-[11px] font-bold text-[#0F2D59]">
+                            {{ $liturgical['rank'] }} &bull; Yr {{ $liturgical['sundayCycle'] }}
                         </span>
                     </div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0B2545]">{{ $liturgical['title'] }}</h1>
+                    <h1 class="text-lg sm:text-3xl font-extrabold text-[#0B2545]">{{ $liturgical['title'] }}</h1>
                     <p class="text-xs sm:text-sm font-semibold text-slate-500">{{ $date->format('l, F j, Y') }}</p>
                     @if(!empty($liturgical['note']))
-                        <p class="text-xs italic text-[#1E549F]">{{ $liturgical['note'] }}</p>
+                        <p class="hidden sm:block text-xs italic text-[#1E549F]">{{ $liturgical['note'] }}</p>
                     @endif
                 </div>
 

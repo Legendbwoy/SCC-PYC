@@ -358,9 +358,10 @@ class NotificationOrchestrator
     }
 
     /**
-     * Retries all failed/retrying/queued/unknown SMS and/or Email deliveries synchronously (up to 200 per batch).
+     * Retries failed/retrying/queued/unknown SMS and/or Email deliveries.
+     * Uses async queue dispatch when available; falls back to a time-boxed sync batch to prevent 504 timeouts.
      *
-     * @return array{total: int, succeeded: int, failed: int}
+     * @return array{total: int, succeeded: int, failed: int, queued: int, remaining: int}
      */
     public function retryAllFailed(?string $channel, User $actor, ?string $search = null): array
     {
@@ -398,51 +399,104 @@ class NotificationOrchestrator
             });
         }
 
+        $isSyncQueue = (string) config('queue.default', 'sync') === 'sync';
+        $totalMatching = (clone $query)->count();
+        $batchLimit = $isSyncQueue ? 15 : 500;
+
         $deliveries = $query
             ->orderBy('id')
-            ->limit(200)
+            ->limit($batchLimit)
             ->get();
 
         $succeeded = 0;
         $failed = 0;
+        $queued = 0;
+        $processed = 0;
+        $startedAt = microtime(true);
+        $queueName = (string) config('notifications.queues.default', 'notifications');
 
-        foreach ($deliveries as $delivery) {
-            $this->retryFailedDelivery($delivery, $actor);
-            $delivery->refresh();
+        if (! $isSyncQueue && $deliveries->isNotEmpty()) {
+            NotificationDelivery::query()
+                ->whereIn('id', $deliveries->pluck('id')->all())
+                ->update([
+                    'status' => DeliveryStatus::Retrying->value,
+                    'attempts' => 0,
+                    'next_retry_at' => null,
+                ]);
 
-            if (in_array($delivery->status, [
-                DeliveryStatus::Accepted->value,
-                DeliveryStatus::Sent->value,
-                DeliveryStatus::Delivered->value,
-            ], true)) {
-                $succeeded++;
-            } else {
-                $failed++;
+            foreach ($deliveries as $delivery) {
+                if ($delivery->channel === 'sms') {
+                    SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                } elseif ($delivery->channel === 'email') {
+                    SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                }
+                $queued++;
+                $processed++;
+            }
+        } else {
+            foreach ($deliveries as $delivery) {
+                // Time-box synchronous retries to 25s so Cloudflare/nginx never hits 504 Gateway Timeout
+                if ($processed > 0 && (microtime(true) - $startedAt) >= 25.0) {
+                    break;
+                }
+
+                $delivery->update([
+                    'status' => DeliveryStatus::Retrying->value,
+                    'attempts' => 0,
+                    'next_retry_at' => null,
+                ]);
+
+                if ($delivery->channel === 'sms') {
+                    SendSmsNotificationJob::dispatchSync($delivery->id);
+                } elseif ($delivery->channel === 'email') {
+                    SendEmailNotificationJob::dispatchSync($delivery->id);
+                }
+
+                $delivery->refresh();
+                $processed++;
+
+                if (in_array($delivery->status, [
+                    DeliveryStatus::Accepted->value,
+                    DeliveryStatus::Sent->value,
+                    DeliveryStatus::Delivered->value,
+                ], true)) {
+                    $succeeded++;
+                } else {
+                    $failed++;
+                }
             }
         }
 
-        $total = $deliveries->count();
+        $remaining = max(0, $totalMatching - $processed);
 
-        if ($total > 0) {
+        if ($processed > 0) {
             $channelLabel = $channel ? strtoupper($channel) : 'SMS & Email';
+            $desc = $queued > 0
+                ? "Queued {$queued} {$channelLabel} delivery(ies) for background retry."
+                : "Retried {$processed} {$channelLabel} delivery(ies): {$succeeded} succeeded, {$failed} failed.";
+
             $this->auditLogger->log(
                 event: 'notifications.bulk_retry_executed',
                 category: 'notifications',
-                description: "Retried {$total} {$channelLabel} delivery(ies): {$succeeded} succeeded, {$failed} failed.",
+                description: $desc,
                 metadata: [
                     'channel' => $channel ?? 'all',
-                    'total' => $total,
+                    'total' => $processed,
                     'succeeded' => $succeeded,
                     'failed' => $failed,
+                    'queued' => $queued,
+                    'remaining' => $remaining,
                 ],
                 actor: $actor,
             );
         }
 
         return [
-            'total' => $total,
+            'total' => $processed,
             'succeeded' => $succeeded,
             'failed' => $failed,
+            'queued' => $queued,
+            'remaining' => $remaining,
         ];
     }
 

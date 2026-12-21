@@ -484,8 +484,17 @@ class CommunicationsController extends Controller
         }
 
         $label = $channel ? strtoupper($channel) : 'SMS & Email';
+        if ($summary['queued'] > 0) {
+            $msg = "Queued {$summary['queued']} {$label} delivery(ies) for background retry.";
+        } else {
+            $msg = "Retried {$summary['total']} {$label} delivery(ies): {$summary['succeeded']} sent/accepted, {$summary['failed']} still failing.";
+        }
 
-        return back()->with('status', "Retried {$summary['total']} {$label} delivery(ies): {$summary['succeeded']} sent/accepted, {$summary['failed']} still failing.");
+        if ($summary['remaining'] > 0) {
+            $msg .= " {$summary['remaining']} more remaining — click Retry All again to process the next batch.";
+        }
+
+        return back()->with('status', $msg);
     }
 
     public function retryDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse

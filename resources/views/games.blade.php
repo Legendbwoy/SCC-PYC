@@ -27,12 +27,21 @@
 <body class="min-h-screen bg-[#FAF8F3] font-sans antialiased text-slate-900 overflow-x-hidden">
     <canvas id="pycGameConfetti" class="hidden fixed inset-0 z-[100] pointer-events-none"></canvas>
 
-    <!-- Top Royal Navy Header -->
-    <header class="bg-[#0B2545] text-white border-b-2 border-[#F5C542]">
-        <div class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
-            <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0">
-                <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
-            </a>
+    <!-- Top Royal Navy Header (Sticky App Bar) -->
+    <header class="sticky top-0 z-30 bg-[#0B2545]/95 backdrop-blur-xl text-white border-b-2 border-[#F5C542]">
+        <div class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="{{ route('home') }}" class="md:hidden pyc-tap inline-flex items-center justify-center h-9 w-9 rounded-xl bg-white/10 text-sky-100 hover:bg-white/20 shrink-0" aria-label="Back to Home">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                </a>
+                <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0 hidden md:block">
+                    <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                </a>
+                <div class="md:hidden min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542] leading-none">CYC Fellowship</p>
+                    <p class="text-sm font-extrabold text-white truncate">Faith Arena</p>
+                </div>
+            </div>
 
             <div class="flex items-center gap-2 sm:gap-5 shrink-0">
                 <a href="{{ route('home') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
@@ -41,27 +50,20 @@
                 <a href="{{ route('books') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Catholic Books</a>
                 <a href="{{ route('gallery') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 <button type="button" id="pycSfxToggleBtn" onclick="pycToggleSfx()"
-                        class="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 sm:px-3 py-1.5 text-[11px] font-bold text-sky-100 cursor-pointer transition"
+                        class="pyc-tap inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-2.5 sm:px-3 py-1.5 text-[11px] font-bold text-sky-100 cursor-pointer transition"
                         title="Toggle Game Sound Effects">
                     <span id="pycSfxLabel">Sound: On</span>
                 </button>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
+                    <a href="{{ route('dashboard') }}" class="pyc-tap btn-pyc-gold px-3 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
                 @else
-                    <a href="{{ route('login') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
+                    <a href="{{ route('login') }}" class="pyc-tap btn-pyc-gold px-3 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
                 @endauth
             </div>
         </div>
-        <div class="md:hidden flex items-center gap-2 overflow-x-auto px-3.5 pb-2.5 pt-1.5 border-t border-white/10 text-[11px] font-semibold">
-            <a href="{{ route('home') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">&larr; Home</a>
-            <a href="{{ route('readings') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Readings</a>
-            <a href="{{ route('prayers') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Prayers &amp; Rosary</a>
-            <a href="{{ route('books') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Catholic Books</a>
-            <a href="{{ route('gallery') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Gallery</a>
-        </div>
     </header>
 
-    <main class="mx-auto max-w-[1440px] px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 sm:py-8 space-y-5 sm:space-y-6">
+    <main class="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-8 pt-3 pb-24 sm:py-8 space-y-4 sm:space-y-6">
         @if(session('status'))
             <div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-800">
                 {{ session('status') }}
@@ -76,8 +78,8 @@
         </div>
 
         <!-- Page Heading & Game Mode Tabs -->
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div>
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+            <div class="hidden sm:block">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#1E549F]">Catholic Youth Fellowship &amp; Formation</span>
                 <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#0B2545]">Faith Games &amp; Quizzes</h1>
                 <p class="mt-1 text-sm text-slate-600">
@@ -90,14 +92,24 @@
                 </p>
             </div>
 
-            <div class="inline-flex flex-wrap rounded-xl bg-white p-1 border border-slate-200 shadow-xs gap-1">
-                <button type="button" data-game-tab="trivia" onclick="pycSwitchGameTab('trivia')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer bg-[#0F2D59] text-white">Bible &amp; Catholic Trivia</button>
-                <button type="button" data-game-tab="whoami" onclick="pycSwitchGameTab('whoami')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Who Am I?</button>
-                <button type="button" data-game-tab="vestments" onclick="pycSwitchGameTab('vestments')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Vestment Match</button>
-                <button type="button" data-game-tab="massorder" onclick="pycSwitchGameTab('massorder')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Order of Mass</button>
-                <button type="button" data-game-tab="scramble" onclick="pycSwitchGameTab('scramble')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Daily Verse</button>
-                <button type="button" data-game-tab="multiplayer" onclick="pycSwitchGameTab('multiplayer')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">
-                    <span>Multiplayer &amp; Chat</span>
+            <!-- Mobile View Segmented Switcher (Play vs Leaderboard) -->
+            <div class="lg:hidden grid grid-cols-2 rounded-2xl bg-slate-200/80 p-1 text-xs font-extrabold">
+                <button type="button" id="pycMobSegPlay" onclick="pycSwitchMobileGamesView('play')" class="pyc-tap py-2 rounded-xl bg-[#0F2D59] text-white shadow-xs cursor-pointer">
+                    Play Games
+                </button>
+                <button type="button" id="pycMobSegBoard" onclick="pycSwitchMobileGamesView('board')" class="pyc-tap py-2 rounded-xl text-slate-600 cursor-pointer">
+                    Leaderboard &amp; Badges
+                </button>
+            </div>
+
+            <div id="pycGameModeTabsBar" class="flex flex-nowrap lg:flex-wrap overflow-x-auto no-scrollbar rounded-2xl bg-white p-1 border border-slate-200 shadow-xs gap-1">
+                <button type="button" data-game-tab="trivia" onclick="pycSwitchGameTab('trivia')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer bg-[#0F2D59] text-white">Bible Trivia</button>
+                <button type="button" data-game-tab="whoami" onclick="pycSwitchGameTab('whoami')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Who Am I?</button>
+                <button type="button" data-game-tab="vestments" onclick="pycSwitchGameTab('vestments')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Vestments</button>
+                <button type="button" data-game-tab="massorder" onclick="pycSwitchGameTab('massorder')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Order of Mass</button>
+                <button type="button" data-game-tab="scramble" onclick="pycSwitchGameTab('scramble')" class="pyc-tap shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">Daily Verse</button>
+                <button type="button" data-game-tab="multiplayer" onclick="pycSwitchGameTab('multiplayer')" class="pyc-tap shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-slate-600 hover:text-[#0F2D59]">
+                    <span>Multiplayer</span>
                     <span id="pycOnlineCountPill" class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">0</span>
                 </button>
             </div>
@@ -105,7 +117,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- MAIN GAME STAGE -->
-            <div class="lg:col-span-8 space-y-6">
+            <div id="pycGamesPlayStage" class="lg:col-span-8 space-y-4 sm:space-y-6">
                 @guest
                     <div class="pyc-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
                         <div class="text-xs text-slate-600">
@@ -826,7 +838,7 @@
             </div>
 
             <!-- RIGHT SIDEBAR: BADGES & LEADERBOARD -->
-            <aside class="lg:col-span-4 space-y-5">
+            <aside id="pycGamesBoardStage" class="hidden lg:block lg:col-span-4 space-y-5">
                 <div class="pyc-card border-t-[3px] border-t-emerald-500 p-5 space-y-3">
                     <div>
                         <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">Your Milestones</p>
@@ -1232,7 +1244,22 @@
                 }
             }
 
+            window.pycSwitchMobileGamesView = function (view) {
+                const playEl = document.getElementById('pycGamesPlayStage');
+                const boardEl = document.getElementById('pycGamesBoardStage');
+                const tabsBar = document.getElementById('pycGameModeTabsBar');
+                const btnPlay = document.getElementById('pycMobSegPlay');
+                const btnBoard = document.getElementById('pycMobSegBoard');
+                const showBoard = view === 'board';
+                if (playEl) playEl.classList.toggle('hidden', showBoard);
+                if (tabsBar) tabsBar.classList.toggle('hidden', showBoard);
+                if (boardEl) boardEl.classList.toggle('hidden', !showBoard);
+                if (btnPlay) btnPlay.className = 'pyc-tap py-2 rounded-xl cursor-pointer ' + (!showBoard ? 'bg-[#0F2D59] text-white shadow-xs' : 'text-slate-600');
+                if (btnBoard) btnBoard.className = 'pyc-tap py-2 rounded-xl cursor-pointer ' + (showBoard ? 'bg-[#0F2D59] text-white shadow-xs' : 'text-slate-600');
+            };
+
             window.pycSwitchGameTab = function (tab) {
+                pycSwitchMobileGamesView('play');
                 if (tab !== 'trivia' && triviaTimer && !triviaPaused && !triviaAnswered) {
                     pycToggleTriviaPause(true);
                 }
@@ -1240,7 +1267,7 @@
                 document.getElementById(`pycGamePanel-${tab}`)?.classList.remove('hidden');
                 document.querySelectorAll('[data-game-tab]').forEach(btn => {
                     const active = btn.getAttribute('data-game-tab') === tab;
-                    btn.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold cursor-pointer ' +
+                    btn.className = 'pyc-tap shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer ' +
                         (active ? 'bg-[#0F2D59] text-white' : 'text-slate-600 hover:text-[#0F2D59]');
                 });
             };
@@ -3000,5 +3027,27 @@
     </script>
     <x-pyc-faith-chatbot />
     <x-pyc-rosary-loader overlay />
+
+    <!-- Native Mobile Bottom Dock for Games Arena -->
+    <nav class="lg:hidden fixed bottom-2.5 inset-x-3 z-30 rounded-2xl bg-[#081F3F]/92 backdrop-blur-xl border border-white/15 shadow-[0_12px_32px_rgba(8,31,63,0.42)] px-3 py-2 pyc-safe-bottom flex items-center justify-around text-[11px] font-semibold text-sky-200/85">
+        <button type="button" onclick="pycSwitchGameTab('trivia')" class="pyc-tap flex flex-col items-center gap-0.5 text-[#F5C542] cursor-pointer">
+            <span class="text-base leading-none">🎯</span><span>Solo</span>
+        </button>
+        <button type="button" onclick="pycSwitchGameTab('multiplayer')" class="pyc-tap flex flex-col items-center gap-0.5 hover:text-[#F5C542] cursor-pointer">
+            <span class="text-base leading-none">⚔️</span><span>Rooms</span>
+        </button>
+        <button type="button" onclick="pycSwitchMobileGamesView('board')" class="pyc-tap flex flex-col items-center gap-0.5 hover:text-[#F5C542] cursor-pointer">
+            <span class="text-base leading-none">🏆</span><span>Ranks</span>
+        </button>
+        @auth
+            <a href="{{ route('dashboard') }}" class="pyc-tap flex flex-col items-center gap-0.5 hover:text-[#F5C542]">
+                <span class="text-base leading-none">🏠</span><span>Portal</span>
+            </a>
+        @else
+            <a href="{{ route('home') }}" class="pyc-tap flex flex-col items-center gap-0.5 hover:text-[#F5C542]">
+                <span class="text-base leading-none">🏠</span><span>Home</span>
+            </a>
+        @endauth
+    </nav>
 </body>
 </html>

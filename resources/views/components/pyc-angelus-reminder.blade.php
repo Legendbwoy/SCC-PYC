@@ -83,7 +83,7 @@
         <!-- Footer with Done Button -->
         <div class="shrink-0 px-5 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
             <span class="text-[11px] font-semibold text-slate-500">St. Cecilia Youth Devotion</span>
-            <button type="button" onclick="window.pycCloseAngelusModal()"
+            <button type="button" onclick="window.pycCloseAngelusModal(); @auth fetch(@json(route('member.streak.checkin')), { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) }, body: JSON.stringify({ source: 'angelus' }) }).catch(function(){}); @endauth"
                     class="px-6 py-2 rounded-xl bg-[#0F2D59] text-[#F5C542] text-xs font-extrabold hover:bg-[#1E549F] shadow-sm cursor-pointer">
                 Done
             </button>

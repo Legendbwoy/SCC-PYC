@@ -332,6 +332,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
                 ->name('profile.change-requests.cancel');
             Route::get('/dues', [MemberSelfServiceController::class, 'dues'])->name('dues');
             Route::get('/dues/statement', [MemberSelfServiceController::class, 'downloadDuesStatement'])->name('dues.statement');
+            Route::get('/streak', [\App\Http\Controllers\Portal\DailyStreakController::class, 'status'])->name('streak.status');
+            Route::post('/streak/check-in', [\App\Http\Controllers\Portal\DailyStreakController::class, 'checkIn'])->name('streak.checkin');
+            Route::post('/rollouts/dismiss', [\App\Http\Controllers\Portal\DailyStreakController::class, 'dismissRollout'])->name('rollouts.dismiss');
             Route::get('/payments', [MemberSelfServiceController::class, 'payments'])->name('payments');
             Route::post('/payments/initialize', [MemberSelfServiceController::class, 'initializePayment'])
                 ->middleware('throttle:payments-checkout')

@@ -53,7 +53,7 @@
     </div>
 
     <!-- 4 Growth Margin & Executive KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         @php $g = $snapshot['growth']; @endphp
         <div class="pyc-kpi-blue">
             <div class="flex items-center justify-between gap-2">

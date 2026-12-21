@@ -33,7 +33,7 @@
 ])
     <!-- Role-Demarcated Pastel KPI Cards -->
     @if($isSuperAdmin)
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="pyc-kpi-blue">
                 <p class="text-xs font-medium text-slate-500">Portal Accounts</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($stats['total_users']) }}</p>
@@ -93,7 +93,7 @@
             </div>
         </div>
     @elseif($isSecretaryView)
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="pyc-kpi-blue">
                 <p class="text-xs font-medium text-slate-500">Approved Members</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($stats['active_members']) }}</p>
@@ -117,7 +117,7 @@
         </div>
     @else
         <!-- PYC President & Auditor KPI Row -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="pyc-kpi-blue">
                 <p class="text-xs font-medium text-slate-500">Total Members</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ number_format($stats['active_members']) }}</p>

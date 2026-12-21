@@ -822,8 +822,8 @@
 </div>
 
 <!-- Floating Glassmorphic Mobile Bottom Navigation Dock -->
-<nav class="lg:hidden fixed bottom-2.5 inset-x-3 z-30 rounded-2xl bg-[#081F3F]/88 backdrop-blur-xl border border-white/15 shadow-[0_12px_32px_rgba(8,31,63,0.42)] px-2.5 py-2 flex items-center justify-around text-[11px] font-semibold text-sky-200/85">
-    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('dashboard') ? 'text-[#F5C542]' : '' }}">
+<nav class="lg:hidden fixed bottom-2.5 inset-x-3 z-30 rounded-2xl bg-[#081F3F]/92 backdrop-blur-xl border border-white/15 shadow-[0_12px_32px_rgba(8,31,63,0.42)] px-2 py-2 pyc-safe-bottom flex items-center justify-around text-[11px] font-semibold text-sky-200/85">
+    <a href="{{ route('dashboard') }}" class="pyc-tap flex flex-col items-center gap-0.5 {{ request()->routeIs('dashboard') ? 'text-[#F5C542]' : '' }}">
         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg>
         <span>Home</span>
     </a>
@@ -903,12 +903,66 @@
             </a>
         @endif
 
-        <a href="{{ route('profile.security') }}" class="flex flex-col items-center gap-0.5 {{ request()->routeIs('profile.*') ? 'text-[#F5C542]' : '' }}">
+        <a href="{{ route('profile.security') }}" class="pyc-tap flex flex-col items-center gap-0.5 {{ request()->routeIs('profile.*') ? 'text-[#F5C542]' : '' }}">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0"/></svg>
             <span>Settings</span>
         </a>
     @endif
+    <button type="button" onclick="window.pycToggleMobileAppSheet?.(true)" class="pyc-tap flex flex-col items-center gap-0.5 text-sky-200/90 hover:text-[#F5C542] cursor-pointer">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg>
+        <span>More</span>
+    </button>
 </nav>
+
+<!-- Native Mobile App Launcher Bottom Sheet -->
+<div id="pycMobileAppSheet" class="lg:hidden fixed inset-0 z-[70] hidden items-end justify-center bg-slate-950/60 backdrop-blur-xs" onclick="if (event.target === this) window.pycToggleMobileAppSheet?.(false)">
+    <div class="w-full rounded-t-3xl bg-[#0B2545]/95 backdrop-blur-2xl text-white border-t border-white/20 p-5 pb-8 shadow-2xl space-y-4">
+        <div class="mx-auto h-1.5 w-12 rounded-full bg-white/25"></div>
+        <div class="flex items-center justify-between">
+            <p class="text-sm font-extrabold text-[#F5C542]">Quick App Launcher</p>
+            <button type="button" onclick="window.pycToggleMobileAppSheet?.(false)" class="rounded-full p-1.5 text-sky-200 hover:bg-white/10 text-base leading-none cursor-pointer">&times;</button>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center text-[11px] font-bold">
+            @if(!$isExecutive && !$isPriest)
+                <a href="{{ route('games.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                    <span class="text-lg">🎮</span><span>Games</span>
+                </a>
+                <a href="{{ route('chat.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                    <span class="text-lg">💬</span><span>Chat</span>
+                </a>
+                <a href="{{ route('prayer-wall.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                    <span class="text-lg">🙏</span><span>Prayers</span>
+                </a>
+                <a href="{{ route('talent-directory.index') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                    <span class="text-lg">🌟</span><span>Talents</span>
+                </a>
+            @endif
+            <a href="{{ route('prayers') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">📿</span><span>Rosary</span>
+            </a>
+            <a href="{{ route('readings') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">📖</span><span>Readings</span>
+            </a>
+            <a href="{{ route('books') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">🎵</span><span>Hymnal</span>
+            </a>
+            <a href="{{ route('profile.security') }}" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5">
+                <span class="text-lg">🔐</span><span>Security</span>
+            </a>
+            <button type="button" onclick="window.pycToggleMobileAppSheet?.(false); window.pycToggleSidebar?.(true);" class="pyc-tap rounded-2xl bg-white/10 border border-white/10 p-3 flex flex-col items-center gap-1.5 cursor-pointer">
+                <span class="text-lg">☰</span><span>All Menu</span>
+            </button>
+        </div>
+    </div>
+</div>
+<script>
+    window.pycToggleMobileAppSheet = function (open) {
+        const sheet = document.getElementById('pycMobileAppSheet');
+        if (!sheet) return;
+        sheet.classList.toggle('hidden', !open);
+        sheet.classList.toggle('flex', !!open);
+    };
+</script>
 
 @livewireScripts
 @if (session('status'))

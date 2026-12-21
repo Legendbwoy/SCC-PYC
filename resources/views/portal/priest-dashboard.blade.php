@@ -4,7 +4,7 @@
     'subheading' => 'Prayer intentions & pastoral chat.',
 ])
     <!-- Top KPI Strip -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="pyc-snap-grid grid-cols-2 lg:grid lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="pyc-card p-4 sm:p-5 border-t-4 border-t-amber-500">
             <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Awaiting Acknowledgement</p>
             <p class="mt-1 text-2xl font-extrabold text-[#0B2545]">{{ number_format($pendingIntentionsCount) }}</p>

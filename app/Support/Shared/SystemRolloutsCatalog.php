@@ -20,51 +20,37 @@ class SystemRolloutsCatalog
     public static function latest(): array
     {
         return [
-            'version' => '2026.12.20-2',
-            'released_at' => 'December 20, 2026',
+            'version' => '2026.12.21',
+            'released_at' => 'December 21, 2026',
             'title' => "What's New on CYC Portal",
-            'subtitle' => 'Fresh features and upgrades rolled out for St. Cecilia Church Youth Council.',
+            'subtitle' => 'New Daily Faith Streaks, Mobile App UI/UX, and Financial Upgrades for St. Cecilia CYC.',
             'items' => [
                 [
                     'badge' => 'New',
-                    'title' => 'Priest Portal & Prayer Intention Acknowledgements',
-                    'description' => 'Submit public or private pastoral prayer intentions anytime and see when a Parish Priest acknowledges and prays for them.',
-                    'url' => '/prayer-wall',
-                ],
-                [
-                    'badge' => 'New',
-                    'title' => 'Priest & Youth Direct Chat',
-                    'description' => 'Select a Parish Priest for private spiritual direction or message fellow CYC members directly inside the portal.',
-                    'url' => '/chat',
-                ],
-                [
-                    'badge' => 'New',
-                    'title' => 'Youth Prayer Wall & Monthly Society Cup',
-                    'description' => 'Share prayer intentions (even anonymously), tap "I Prayed" for friends, and track your Society Cup standings.',
-                    'url' => '/prayer-wall',
-                ],
-                [
-                    'badge' => 'New',
-                    'title' => 'CYC Youth Talent Directory & Digital QR Pass',
-                    'description' => 'Discover skills & talents across the church and flash your personal QR Pass on your Digital Membership Card.',
-                    'url' => '/talent-directory',
+                    'title' => 'Daily Continual Faith Streaks & Streak Shield',
+                    'description' => 'Build your daily streak across Games, Daily Readings, Rosary, Angelus, and Prayer Wall — with escalating bonus points and 1 monthly Streak Shield.',
+                    'url' => '/games',
                 ],
                 [
                     'badge' => 'Upgraded',
-                    'title' => 'Ghana Catholic Hymnal & 4,000+ Trivia Bank',
-                    'description' => 'Expanded Ghana Catholic Hymnal classics plus Multiplayer Quiz Rooms with Turn-Based mode, Replies, Threads & @Mentions.',
-                    'url' => '/books',
+                    'title' => 'Native Mobile App UI/UX & Quick App Launcher',
+                    'description' => 'Sticky app bars, horizontal snap-scroll KPI cards, segmented zero-scroll Games Arena, and a 1-tap More App Grid.',
+                    'url' => '/dashboard',
                 ],
                 [
-                    'badge' => 'Security',
-                    'title' => '4/6-Digit Security PIN 2FA & Instant Profile Edits',
-                    'description' => 'Set a personal 4 or 6-digit login PIN in Settings, and update your personal profile details or photo instantly.',
-                    'url' => '/profile/security',
+                    'badge' => 'Finance',
+                    'title' => 'Event & Non-Event Budgets, Receipt Uploads & Exports',
+                    'description' => 'Create Event or Non-Event budgets, attach vendor receipts to expenses, spot overrun warnings, and export Budget Reconciliation PDF/CSVs.',
                 ],
                 [
-                    'badge' => 'UI',
-                    'title' => 'Glassmorphic Mobile App Experience (PWA)',
-                    'description' => 'Cleaner mobile card views, tap-to-view details, frosted glass UI, and 1-tap "Install CYC App" support.',
+                    'badge' => 'Finance',
+                    'title' => 'Pending Cash Edit/Retract & Receipt Verification',
+                    'description' => 'Edit or retract unapproved cash entries before checker sign-off, record Cash-to-Bank deposits, and verify official receipts online.',
+                ],
+                [
+                    'badge' => 'Fellowship',
+                    'title' => 'CYC Secret Santa Draw & QR Receipt',
+                    'description' => 'Join the Christmas Secret Santa draw, lock your lucky number, and reveal who you are gifting.',
                 ],
             ],
         ];

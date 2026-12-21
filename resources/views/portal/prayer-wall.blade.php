@@ -8,25 +8,30 @@
             Prayer Wall database tables are not migrated yet. Run <code>php artisan migrate</code> to activate this feature.
         </div>
     @else
-        <!-- Submit Prayer Intention Card -->
-        <div class="pyc-card p-5 sm:p-6 space-y-4">
+        <!-- Submit Prayer Intention Card (Collapsible on Mobile) -->
+        <div class="pyc-card p-4 sm:p-6 space-y-3 sm:space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#1E549F]">Praying Together</p>
                     <h2 class="text-base font-extrabold text-[#0B2545]">Post a Prayer Intention</h2>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button"
+                            onclick="document.getElementById('pycPrayerCreateForm')?.classList.toggle('hidden')"
+                            class="sm:hidden pyc-tap px-3 py-1.5 rounded-xl bg-[#0F2D59] text-white text-[11px] font-extrabold cursor-pointer">
+                        + Share Prayer
+                    </button>
                     <a href="{{ route('chat.index') }}"
-                       class="px-3 py-1 rounded-full bg-[#0F2D59] text-[#F5C542] text-[11px] font-extrabold hover:bg-[#1E549F] transition">
+                       class="pyc-tap px-3 py-1.5 rounded-full bg-[#0F2D59] text-[#F5C542] text-[11px] font-extrabold hover:bg-[#1E549F] transition">
                         Chat with a Priest &rarr;
                     </a>
-                    <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                    <span class="hidden sm:inline px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
                         &ldquo;Where two or three are gathered...&rdquo;
                     </span>
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('prayer-wall.store') }}" class="space-y-3">
+            <form id="pycPrayerCreateForm" method="POST" action="{{ route('prayer-wall.store') }}" class="hidden sm:block space-y-3">
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <select name="category" required class="pyc-input bg-white text-xs">
@@ -56,7 +61,7 @@
 
         <!-- Status & Category Filter Pills -->
         <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 text-xs font-bold pb-1">
                 <a href="{{ route('prayer-wall.index', array_filter(['category' => $selectedCategory])) }}"
                    class="px-3 py-1 rounded-full transition {{ $ackFilter === '' && $visFilter === '' && ! $mineOnly ? 'bg-[#1E549F] text-white' : 'bg-white/80 border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
                     All Statuses

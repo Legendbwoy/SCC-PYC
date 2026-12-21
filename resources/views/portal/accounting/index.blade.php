@@ -4,7 +4,7 @@
     'subheading' => 'Immutable integer-pesewas journals governed solely by AccountingPostingService.',
 ])
     <!-- Ledger Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="pyc-kpi-blue">
             <p class="text-xs font-medium text-slate-500">Trial Balance Debits</p>
             <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $trialBalance['total_debit_formatted'] }}</p>
@@ -33,14 +33,19 @@
     </div>
 
     @can('accounting.post')
-        <div class="pyc-card p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="pyc-card p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 sm:mb-4">
                 <div>
                     <h2 class="text-base font-extrabold text-slate-900">Cash-to-Bank Deposit Transfer (1010 &rarr; 1020)</h2>
-                    <p class="text-xs text-slate-500">Record physical cash banked into the CYC Bank Account to keep Cash in Hand &amp; Bank Book reconciled.</p>
+                    <p class="hidden sm:block text-xs text-slate-500">Record physical cash banked into the CYC Bank Account to keep Cash in Hand &amp; Bank Book reconciled.</p>
                 </div>
+                <button type="button"
+                        onclick="document.getElementById('pycCashDepositForm')?.classList.toggle('hidden')"
+                        class="sm:hidden pyc-tap px-3 py-1.5 rounded-xl bg-[#0F2D59] text-white text-xs font-bold cursor-pointer">
+                    + Deposit
+                </button>
             </div>
-            <form method="POST" action="{{ route('accounting.cash-deposit') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <form id="pycCashDepositForm" method="POST" action="{{ route('accounting.cash-deposit') }}" class="hidden sm:grid grid-cols-1 sm:grid-cols-4 gap-4 mt-3 sm:mt-0">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Deposit Amount (GHS)</label>

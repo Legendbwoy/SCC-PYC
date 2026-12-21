@@ -186,9 +186,16 @@
     </div>
 
     @can('expenses.create')
-        <div class="pyc-card p-6">
-            <h2 class="text-base font-extrabold text-slate-900 mb-4">Record &amp; Submit Expense Voucher</h2>
-            <form method="POST" action="{{ route('expenses.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="pyc-card p-4 sm:p-6">
+            <div class="flex items-center justify-between gap-2 sm:mb-4">
+                <h2 class="text-base font-extrabold text-slate-900">Record &amp; Submit Expense Voucher</h2>
+                <button type="button"
+                        onclick="document.getElementById('pycExpenseVoucherForm')?.classList.toggle('hidden')"
+                        class="sm:hidden pyc-tap px-3 py-1.5 rounded-xl bg-[#0F2D59] text-white text-xs font-bold cursor-pointer">
+                    + Submit Expense
+                </button>
+            </div>
+            <form id="pycExpenseVoucherForm" method="POST" action="{{ route('expenses.store') }}" enctype="multipart/form-data" class="hidden sm:grid grid-cols-1 sm:grid-cols-3 gap-4 mt-3 sm:mt-0">
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Expense Category</label>

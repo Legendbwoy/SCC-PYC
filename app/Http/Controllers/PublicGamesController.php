@@ -283,8 +283,13 @@ class PublicGamesController extends Controller
             'played_at' => now('Africa/Accra'),
         ]);
 
+        $streak = $user !== null
+            ? app(\App\Services\DailyStreakService::class)->recordActivity($user, 'game')
+            : null;
+
         return response()->json([
             'saved' => true,
+            'streak' => $streak,
             'leaderboard' => $this->leaderboardData(),
         ]);
     }

@@ -90,6 +90,49 @@
         @endif
     </div>
 
+    @if(!empty($streakSummary))
+        @php
+            $todaySources = $streakSummary['today_sources'] ?? [];
+            $streakAliveToday = ! empty($streakSummary['checked_in_today']);
+        @endphp
+        <div class="pyc-card p-4 sm:p-5 border-l-4 border-l-[#F5C542] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <div class="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white text-2xl flex items-center justify-center shadow-sm shrink-0">
+                    &#128293;
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-sm sm:text-base font-extrabold text-slate-900">
+                            {{ (int) ($streakSummary['current_streak'] ?? 0) }}-Day Faith Streak
+                        </p>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $streakAliveToday ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                            {{ $streakAliveToday ? 'Active Today' : 'Check in Today (+' . ($streakSummary['next_bonus_points'] ?? 10) . ' pts)' }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Best: <strong class="text-slate-800">{{ (int) ($streakSummary['longest_streak'] ?? 0) }}d</strong> &bull;
+                        Streak Pts: <strong class="text-[#0F2D59]">{{ number_format((int) ($streakSummary['total_streak_points'] ?? 0)) }}</strong> &bull;
+                        Shields: <strong class="text-emerald-700">{{ (int) ($streakSummary['streak_freezes_left'] ?? 0) }}</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <a href="{{ route('games.index') }}" class="pyc-tap px-2.5 py-1.5 rounded-xl border {{ in_array('game', $todaySources, true) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50' }}">
+                    {{ in_array('game', $todaySources, true) ? '✓' : '○' }} Games
+                </a>
+                <a href="{{ route('readings') }}" class="pyc-tap px-2.5 py-1.5 rounded-xl border {{ in_array('readings', $todaySources, true) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50' }}">
+                    {{ in_array('readings', $todaySources, true) ? '✓' : '○' }} Readings
+                </a>
+                <a href="{{ route('prayers') }}" class="pyc-tap px-2.5 py-1.5 rounded-xl border {{ in_array('rosary', $todaySources, true) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50' }}">
+                    {{ in_array('rosary', $todaySources, true) ? '✓' : '○' }} Rosary
+                </a>
+                <a href="{{ route('prayer-wall.index') }}" class="pyc-tap px-2.5 py-1.5 rounded-xl border {{ in_array('prayer_wall', $todaySources, true) ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50' }}">
+                    {{ in_array('prayer_wall', $todaySources, true) ? '✓' : '○' }} Prayer Wall
+                </a>
+            </div>
+        </div>
+    @endif
+
     @if(! $user->hasConfirmedTwoFactorAuthentication())
         <div class="rounded-2xl bg-sky-50 border border-sky-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -282,8 +325,8 @@
         </div>
     </div>
 
-    <!-- 4 Compact Status KPI Cards (Matching Reference Member Dashboard) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <!-- 4 Compact Status KPI Cards (Horizontal Snap Carousel on Mobile) -->
+    <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <!-- 1. Next Upcoming Event -->
         <div class="pyc-card p-5 flex flex-col justify-between space-y-3">
             <div>

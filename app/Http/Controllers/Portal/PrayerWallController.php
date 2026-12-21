@@ -123,6 +123,7 @@ class PrayerWallController extends Controller
         }
 
         $intention = PrayerIntention::query()->create($payload);
+        app(\App\Services\DailyStreakService::class)->recordActivity($user, 'prayer_wall');
 
         if ($visibility === 'priest_only') {
             User::role(PycRole::Priest->value)
@@ -202,6 +203,7 @@ class PrayerWallController extends Controller
             ]);
             $intention->increment('prayers_count');
             $prayed = true;
+            app(\App\Services\DailyStreakService::class)->recordActivity($user, 'prayer_wall');
         }
 
         $count = max(0, (int) ($intention->fresh()?->prayers_count ?? 0));

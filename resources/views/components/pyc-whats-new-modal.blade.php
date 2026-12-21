@@ -1,7 +1,9 @@
 @php
     $rollout = \App\Support\Shared\SystemRolloutsCatalog::latest();
+    $rolloutAlreadyDismissed = auth()->check() && (auth()->user()?->seen_rollout_version === $rollout['version']);
 @endphp
 
+@if(! $rolloutAlreadyDismissed)
 <div id="pycWhatsNewModal"
      class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
      role="dialog"
@@ -64,6 +66,20 @@
 
         window.pycMarkWhatsNewSeen = function () {
             try { localStorage.setItem(STORAGE_KEY, VERSION); } catch (_) {}
+            @auth
+                try {
+                    fetch(@json(route('member.rollouts.dismiss')), {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                        },
+                        body: JSON.stringify({ version: VERSION }),
+                    }).catch(function () {});
+                } catch (_) {}
+            @endauth
         };
 
         window.pycDismissWhatsNew = function () {
@@ -95,3 +111,4 @@
         }
     })();
 </script>
+@endif

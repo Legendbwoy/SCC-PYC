@@ -210,6 +210,7 @@ class DashboardController extends Controller
                 'myPrayersOffered' => $myPrayersOffered,
                 'societyCup' => $societyCup,
                 'secretSantaEntry' => $secretSantaEntry,
+                'streakSummary' => app(\App\Services\DailyStreakService::class)->summaryForUser($user),
             ]);
         }
 

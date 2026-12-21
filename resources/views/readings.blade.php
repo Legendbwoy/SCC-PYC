@@ -13,12 +13,21 @@
 </head>
 <body class="min-h-screen bg-[#F3F6FB] font-sans antialiased text-slate-900 overflow-x-hidden">
 
-    <!-- Top Royal Navy Header -->
-    <header class="bg-gradient-to-r from-[#071B3A] via-[#0F3060] to-[#1A4B90] text-white border-b-2 border-[#F5C542]">
-        <div class="mx-auto max-w-[1200px] px-3.5 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
-            <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0">
-                <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
-            </a>
+    <!-- Top Royal Navy Header (Sticky App Bar) -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-[#071B3A]/95 via-[#0F3060]/95 to-[#1A4B90]/95 backdrop-blur-xl text-white border-b-2 border-[#F5C542]">
+        <div class="mx-auto max-w-[1200px] px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-4 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="{{ route('home') }}" class="md:hidden pyc-tap inline-flex items-center justify-center h-9 w-9 rounded-xl bg-white/10 text-sky-100 hover:bg-white/20 shrink-0" aria-label="Back to Home">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+                </a>
+                <a href="{{ route('home') }}" class="focus:outline-none min-w-0 shrink-0 hidden md:block">
+                    <x-pyc-logo variant="dark" subtitle="Church Youth Council" size="sm" />
+                </a>
+                <div class="md:hidden min-w-0">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5C542] leading-none">Liturgy of the Word</p>
+                    <p class="text-sm font-extrabold text-white truncate">Daily Readings</p>
+                </div>
+            </div>
 
             <div class="flex items-center gap-2 sm:gap-5 shrink-0">
                 <a href="{{ route('home') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">&larr; Home</a>
@@ -26,18 +35,11 @@
                 <a href="{{ route('books') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Catholic Books</a>
                 <a href="{{ route('gallery') }}" class="hidden md:inline text-xs font-semibold text-sky-100 hover:text-[#F5C542] transition">Gallery</a>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
+                    <a href="{{ route('dashboard') }}" class="pyc-tap btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Portal</a>
                 @else
-                    <a href="{{ route('login') }}" class="btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
+                    <a href="{{ route('login') }}" class="pyc-tap btn-pyc-gold px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap">Sign In</a>
                 @endauth
             </div>
-        </div>
-        <div class="md:hidden flex items-center gap-2 overflow-x-auto px-3.5 pb-2.5 pt-1.5 border-t border-white/10 text-[11px] font-semibold">
-            <a href="{{ route('home') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">&larr; Home</a>
-            <a href="{{ route('prayers') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Prayers &amp; Rosary</a>
-            <a href="{{ route('books') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Catholic Books</a>
-            <a href="{{ route('games.index') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Games</a>
-            <a href="{{ route('gallery') }}" class="px-2.5 py-1 rounded-full bg-white/10 text-sky-100 whitespace-nowrap">Gallery</a>
         </div>
     </header>
 
@@ -207,6 +209,42 @@
                 </div>
             </section>
         @endif
+
+        @auth
+            <section class="pyc-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#F5C542]">
+                <div>
+                    <p class="text-xs font-extrabold text-[#0B2545]">Daily Scripture Habit</p>
+                    <p id="pycReadingsStreakMsg" class="text-xs text-slate-600">Finished today&apos;s readings? Log it to extend your Daily Faith Streak!</p>
+                </div>
+                <button type="button"
+                        id="pycReadingsStreakBtn"
+                        onclick="window.pycLogReadingsStreak?.()"
+                        class="pyc-tap btn-pyc-primary py-2 px-4 text-xs cursor-pointer">
+                    &#128293; Mark Readings Complete
+                </button>
+            </section>
+            <script>
+                window.pycLogReadingsStreak = async function () {
+                    const btn = document.getElementById('pycReadingsStreakBtn');
+                    const msg = document.getElementById('pycReadingsStreakMsg');
+                    if (btn) btn.disabled = true;
+                    try {
+                        const res = await fetch(@json(route('member.streak.checkin')), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @json(csrf_token()) },
+                            body: JSON.stringify({ source: 'readings' }),
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.streak) {
+                            if (btn) btn.textContent = `✓ Logged (${data.streak.current_streak}-Day Streak)`;
+                            if (msg) msg.textContent = `Awesome! You are on a ${data.streak.current_streak}-day streak (+${data.streak.points_awarded || 0} pts today).`;
+                        }
+                    } catch (_) {
+                        if (btn) btn.disabled = false;
+                    }
+                };
+            </script>
+        @endauth
     </main>
 
     <script>
@@ -396,5 +434,6 @@
     </script>
     <x-pyc-faith-chatbot />
     <x-pyc-rosary-loader overlay />
+    <x-pyc-faith-bottom-dock />
 </body>
 </html>

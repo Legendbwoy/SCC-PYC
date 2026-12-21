@@ -19,18 +19,26 @@
         </div>
 
         @can('payments.record_cash')
-            <div class="pyc-card p-6">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h2 class="text-sm font-extrabold text-slate-900">Record Manual Cash Payment</h2>
-                    @isset($minimumPayment)
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-[#0F2D59]">
-                            Min: {{ $minimumPayment->format() }} (can pay more)
-                        </span>
-                    @endisset
+            <div class="pyc-card p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 sm:mb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-sm font-extrabold text-slate-900">Record Manual Cash Payment</h2>
+                        @isset($minimumPayment)
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[10px] font-extrabold text-[#0F2D59]">
+                                Min: {{ $minimumPayment->format() }}
+                            </span>
+                        @endisset
+                    </div>
+                    <button type="button"
+                            onclick="document.getElementById('pycRecordCashForm')?.classList.toggle('hidden')"
+                            class="sm:hidden pyc-tap px-3 py-1.5 rounded-xl bg-[#0F2D59] text-white text-xs font-bold cursor-pointer">
+                        + Record Cash
+                    </button>
                 </div>
-                <form method="POST"
+                <form id="pycRecordCashForm"
+                      method="POST"
                       action="{{ route('payments.cash.store') }}"
-                      class="space-y-3"
+                      class="hidden sm:block space-y-3 mt-3 sm:mt-0"
                       data-swal-confirm="Record this manual cash payment and queue it for independent second-officer approval?"
                       data-swal-title="Record Manual Cash Payment"
                       data-swal-confirm-text="Yes, Record Cash"

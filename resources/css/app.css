@@ -445,3 +445,52 @@ body {
 body {
     overflow-x: clip;
 }
+
+html {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.pyc-tap {
+    transition: transform 0.1s ease, opacity 0.1s ease;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pyc-tap:active {
+    transform: scale(0.97);
+}
+
+.pyc-safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 639px) {
+    .pyc-snap-grid {
+        display: flex !important;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 0.75rem;
+        padding-bottom: 0.25rem;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .pyc-snap-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pyc-snap-grid > * {
+        flex: 0 0 82%;
+        scroll-snap-align: start;
+    }
+}

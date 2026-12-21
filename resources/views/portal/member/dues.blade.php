@@ -9,7 +9,7 @@
         </div>
     @else
         <!-- 4 Pastel KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="pyc-kpi-blue">
                 <p class="text-xs font-medium text-slate-500">Total Billed</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $statement['total_billed']->format() }}</p>

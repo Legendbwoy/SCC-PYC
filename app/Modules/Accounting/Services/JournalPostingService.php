@@ -153,8 +153,9 @@ class JournalPostingService implements AccountingPostingServiceInterface
         int $journalEntryId,
         string $reason,
         User $actor,
+        bool $authorizedByCaller = false,
     ): JournalEntry {
-        if (! $actor->can(PycPermission::AccountingReverse->value)) {
+        if (! $authorizedByCaller && ! $actor->can(PycPermission::AccountingReverse->value)) {
             throw new AuthorizationException('You are not authorized to reverse posted journal entries.');
         }
 

@@ -477,6 +477,7 @@ class PaymentService
                     (int) $locked->journal_entry_id,
                     "Resolved payment {$locked->reference} to {$targetLabel}",
                     $actor,
+                    true,
                 );
             }
 

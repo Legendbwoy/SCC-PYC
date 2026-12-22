@@ -44,5 +44,6 @@ interface AccountingPostingServiceInterface
         int $journalEntryId,
         string $reason,
         User $actor,
+        bool $authorizedByCaller = false,
     ): JournalEntry;
 }

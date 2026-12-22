@@ -52,7 +52,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Budget Title</label>
-                    <input type="text" name="title" value="{{ old('title') }}" required placeholder="e.g. 2026 Youth Week or Q4 Admin" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <input type="text" name="title" value="{{ old('title') }}" required placeholder="e.g. Boxing Day Celebration" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700">Theme (Optional)</label>
+                    <input type="text" name="theme" value="{{ old('theme') }}" placeholder="e.g. GRILLS AND VIBES" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Allocated Amount (GHS)</label>
@@ -106,13 +110,24 @@
                                     <p class="text-[11px] text-[#1E549F] font-semibold truncate">{{ $budget->event->title }}</p>
                                 @endif
                             </div>
-                            @if($canManageBudgets)
-                                <button type="button"
-                                        onclick="document.getElementById('pycEditBudget{{ $budget->id }}')?.classList.toggle('hidden')"
-                                        class="text-[11px] font-bold text-[#1E549F] hover:underline shrink-0">
-                                    Edit
-                                </button>
-                            @endif
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a href="{{ route('expenses.budgets.show', $budget) }}" title="Open Itemized Budget Sheet" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-sky-200 bg-sky-50 text-[11px] font-bold text-[#0F2D59] hover:bg-sky-100">
+                                    <x-pyc-icon name="eye" class="h-3 w-3" />
+                                    <span>Sheet</span>
+                                </a>
+                                <a href="{{ route('expenses.budgets.pdf', $budget) }}" title="Download Budget Sheet PDF" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#0F2D59] text-[11px] font-bold text-white hover:bg-[#1E549F]">
+                                    <x-pyc-icon name="download" class="h-3 w-3" />
+                                    <span>PDF</span>
+                                </a>
+                                @if($canManageBudgets)
+                                    <button type="button"
+                                            onclick="document.getElementById('pycEditBudget{{ $budget->id }}')?.classList.toggle('hidden')"
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E549F] hover:underline">
+                                        <x-pyc-icon name="edit" class="h-3 w-3" />
+                                        <span>Edit</span>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 text-xs pt-1">
@@ -207,7 +222,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Budget Allocation (Optional)</label>
-                    <select name="budget_id" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    <select name="budget_id" onchange="pycFilterBudgetSections(this.value)" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
                         <option value="">Unassigned / General Expense</option>
                         @foreach($activeBudgets as $b)
                             @php $bRec = $b->reconciliation(); @endphp
@@ -217,6 +232,33 @@
                         @endforeach
                     </select>
                 </div>
+                <div id="pycExpenseSectionWrap" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700">Budget Section (Optional)</label>
+                    <select name="budget_section_id" id="pycExpenseSectionSelect" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                        <option value="">— Whole Budget —</option>
+                        @foreach($activeBudgets as $b)
+                            @foreach($b->sections as $sec)
+                                <option value="{{ $sec->id }}" data-budget-id="{{ $b->id }}">{{ $sec->title }}</option>
+                            @endforeach
+                        @endforeach
+                    </select>
+                </div>
+                <script>
+                    window.pycFilterBudgetSections = function (budgetId) {
+                        const wrap = document.getElementById('pycExpenseSectionWrap');
+                        const sel = document.getElementById('pycExpenseSectionSelect');
+                        if (!wrap || !sel) return;
+                        let matches = 0;
+                        Array.from(sel.options).forEach((opt, idx) => {
+                            if (idx === 0) return;
+                            const show = budgetId && opt.dataset.budgetId === String(budgetId);
+                            opt.hidden = !show;
+                            if (show) matches++;
+                        });
+                        sel.value = '';
+                        wrap.classList.toggle('hidden', matches === 0);
+                    };
+                </script>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700">Payee / Vendor Name</label>
                     <input type="text" name="payee_name" required class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">

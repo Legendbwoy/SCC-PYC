@@ -18,6 +18,7 @@ class Budget extends Model
 
     protected $fillable = [
         'title',
+        'theme',
         'budget_type',
         'event_id',
         'allocated_pesewas',
@@ -40,6 +41,11 @@ class Budget extends Model
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class, 'budget_id');
+    }
+
+    public function sections(): HasMany
+    {
+        return $this->hasMany(BudgetSection::class, 'budget_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function creator(): BelongsTo

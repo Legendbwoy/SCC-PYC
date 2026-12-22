@@ -466,6 +466,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/', [ExpensesPortalController::class, 'index'])->name('index');
             Route::post('/', [ExpensesPortalController::class, 'store'])->name('store');
             Route::post('/budgets', [ExpensesPortalController::class, 'storeBudget'])->name('budgets.store');
+            Route::get('/budgets/{budget}', [ExpensesPortalController::class, 'showBudget'])->name('budgets.show');
+            Route::get('/budgets/{budget}/pdf', [ExpensesPortalController::class, 'budgetPdf'])->name('budgets.pdf');
             Route::put('/budgets/{budget}', [ExpensesPortalController::class, 'updateBudget'])->name('budgets.update');
             Route::get('/{expense}/attachment', [ExpensesPortalController::class, 'attachment'])->name('attachment');
             Route::post('/{expense}/approve', [ExpensesPortalController::class, 'approve'])->name('approve');

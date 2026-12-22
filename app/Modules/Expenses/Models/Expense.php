@@ -17,6 +17,7 @@ class Expense extends Model
         'reference',
         'expense_category_id',
         'budget_id',
+        'budget_section_id',
         'payee_name',
         'payee_contact',
         'description',
@@ -73,6 +74,11 @@ class Expense extends Model
     public function budget(): BelongsTo
     {
         return $this->belongsTo(Budget::class, 'budget_id');
+    }
+
+    public function budgetSection(): BelongsTo
+    {
+        return $this->belongsTo(BudgetSection::class, 'budget_section_id');
     }
 
     /**

@@ -59,6 +59,7 @@ class ExpenseService implements ExpenseApprovalServiceInterface
                 'reference' => $reference,
                 'expense_category_id' => $category->id,
                 'budget_id' => ! empty($data['budget_id']) ? (int) $data['budget_id'] : null,
+                'budget_section_id' => ! empty($data['budget_section_id']) ? (int) $data['budget_section_id'] : null,
                 'payee_name' => trim((string) $data['payee_name']),
                 'payee_contact' => $data['payee_contact'] ?? null,
                 'description' => trim((string) $data['description']),

@@ -13,14 +13,16 @@
                 <span>Download Official PDF</span>
             </a>
             @if($canManage)
-                <a href="{{ route('secretariat.edit', $document) }}" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#0F2D59] hover:bg-slate-50">
-                    Edit
+                <a href="{{ route('secretariat.edit', $document) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-[#0F2D59] hover:bg-slate-50">
+                    <x-pyc-icon name="edit" />
+                    <span>Edit</span>
                 </a>
                 @if($document->status === 'draft')
                     <form method="POST" action="{{ route('secretariat.publish', $document) }}">
                         @csrf
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-                            Publish &amp; Notify Audience
+                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                            <x-pyc-icon name="send" />
+                            <span>Publish &amp; Notify Audience</span>
                         </button>
                     </form>
                 @endif
@@ -68,6 +70,10 @@
                 .pyc-doc-body h2 { font-size: 1.25rem; font-weight: 800; color: #0F2D59; margin: 0.7rem 0 0.35rem; }
                 .pyc-doc-body h3 { font-size: 1.05rem; font-weight: 700; color: #1E549F; margin: 0.6rem 0 0.3rem; }
                 .pyc-doc-body p { margin: 0.4rem 0; }
+                .pyc-doc-body b, .pyc-doc-body strong { font-weight: 800; }
+                .pyc-doc-body i, .pyc-doc-body em { font-style: italic; }
+                .pyc-doc-body u { text-decoration: underline; }
+                .pyc-doc-body s, .pyc-doc-body strike { text-decoration: line-through; }
                 .pyc-doc-body ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
                 .pyc-doc-body ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
                 .pyc-doc-body blockquote { border-left: 4px solid #D99B16; padding-left: 0.9rem; margin: 0.6rem 0; color: #475569; font-style: italic; }

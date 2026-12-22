@@ -320,6 +320,7 @@
                                     <button type="button"
                                             onclick="document.getElementById('pycEditPendingCash{{ $pendingCash->id }}')?.classList.toggle('hidden')"
                                             class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                        <x-pyc-icon name="edit" class="h-3.5 w-3.5" />
                                         <span>Edit</span>
                                     </button>
                                     <form method="POST"
@@ -330,6 +331,7 @@
                                           data-swal-variant="danger">
                                         @csrf
                                         <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 font-bold text-white hover:bg-slate-900 cursor-pointer">
+                                            <x-pyc-icon name="x" class="h-3.5 w-3.5" />
                                             <span>Retract / Cancel</span>
                                         </button>
                                     </form>

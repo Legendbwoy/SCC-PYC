@@ -523,63 +523,53 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-right text-xs">
-                                @if($pay->receipt)
-                                    <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="{{ route('payments.receipt.show', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-[#0F2D59] hover:bg-sky-100">
+                                @php
+                                    $canResolveType = $pay->payment_status === 'posted' && (
+                                        auth()->user()->can('accounting.post')
+                                        || auth()->user()->can('payments.verify_manual')
+                                        || auth()->user()->can('dues.generate')
+                                        || auth()->user()->can('dues.adjust')
+                                    );
+                                @endphp
+                                <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    @if($pay->receipt)
+                                        <a href="{{ route('payments.receipt.show', $pay) }}" title="Preview Receipt {{ $pay->receipt->receipt_number }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-mono font-bold text-[#0F2D59] hover:bg-sky-100">
                                             <x-pyc-icon name="eye" />
                                             <span>Preview {{ $pay->receipt->receipt_number }}</span>
                                         </a>
-                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
+                                        <a href="{{ route('payments.receipt.pdf', $pay) }}" title="Download Receipt PDF" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0F2D59] font-bold text-white hover:bg-[#1E549F]">
                                             <x-pyc-icon name="download" />
                                             <span>PDF</span>
                                         </a>
-                                        @if($pay->payment_status === 'posted' && auth()->user()->can('accounting.post'))
-                                            <details class="inline-block text-left relative">
-                                                <summary class="list-none inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
-                                                    <span>Resolve Type</span>
-                                                </summary>
-                                                <form method="POST" action="{{ route('payments.resolve-type', $pay) }}" class="absolute right-0 mt-1 w-72 rounded-xl bg-white p-3.5 shadow-xl border border-slate-200 z-40 space-y-2.5">
-                                                    @csrf
-                                                    <p class="text-[11px] font-extrabold text-slate-800">Reassign {{ $pay->reference }} &amp; Update Receipt:</p>
-                                                    <select name="target_type"
-                                                            onchange="const f = this.form; f.querySelector('[data-res-ev]').classList.toggle('hidden', this.value !== 'event'); f.querySelector('[data-res-camp]').classList.toggle('hidden', this.value !== 'campaign');"
-                                                            class="pyc-input py-1.5 text-xs bg-white w-full font-semibold">
-                                                        <option value="dues" @selected(($pay->payment_type ?? 'dues') === 'dues')>Monthly Dues / General</option>
-                                                        <option value="event" @selected(($pay->payment_type ?? 'dues') === 'event')>Event Payment</option>
-                                                        <option value="campaign">Specific Campaign</option>
-                                                    </select>
-                                                    <div data-res-ev class="{{ ($pay->payment_type ?? 'dues') === 'event' ? '' : 'hidden' }}">
-                                                        <select name="event_id" class="pyc-input py-1.5 text-xs bg-white w-full">
-                                                            <option value="">— Select Event —</option>
-                                                            @foreach($payableEvents as $ev)
-                                                                <option value="{{ $ev->id }}" @selected((int) $pay->event_id === (int) $ev->id)>{{ $ev->title }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <div data-res-camp class="hidden">
-                                                        <select name="campaign_id" class="pyc-input py-1.5 text-xs bg-white w-full">
-                                                            <option value="">— Select Campaign —</option>
-                                                            @foreach($payableCampaigns as $camp)
-                                                                <option value="{{ $camp->id }}">{{ $camp->title }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    <button type="submit" class="btn-pyc-primary w-full py-1.5 text-[11px]">Confirm &amp; Correct Receipt</button>
-                                                </form>
-                                            </details>
-                                        @endif
-                                    </div>
-                                @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
-                                    <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                    @elseif($pay->method === 'paystack' && $pay->payment_status === 'pending')
+                                        <form method="POST" action="{{ route('payments.verify', $pay) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                                <x-pyc-icon name="refresh" />
+                                                <span>Verify Paystack</span>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+
+                                    @if($canResolveType)
+                                        <button type="button"
+                                                onclick="pycOpenResolveTypeModal(@js([
+                                                    'action' => route('payments.resolve-type', $pay),
+                                                    'reference' => $pay->reference,
+                                                    'amount' => $pay->amountMoney()->format(),
+                                                    'payer' => $pay->payerDisplayName(),
+                                                    'payment_type' => $pay->payment_type ?? 'dues',
+                                                    'event_id' => $pay->event_id ? (string) $pay->event_id : '',
+                                                ]))"
+                                                title="Resolve or reassign payment type"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">
                                             <x-pyc-icon name="refresh" />
-                                            <span>Verify Paystack</span>
+                                            <span>Resolve</span>
                                         </button>
-                                    </form>
-                                @else
-                                    <span class="text-slate-400">—</span>
-                                @endif
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -594,4 +584,89 @@
             {{ $payments->links() }}
         </div>
     </div>
+    {{-- Resolve / Reassign Posted Payment Type Modal --}}
+    <div id="pycResolveTypeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-3xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 bg-[#0F2D59] text-white flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Payment Resolution</p>
+                    <h3 id="pycResolveModalTitle" class="text-base font-extrabold truncate">Reassign Payment Type</h3>
+                </div>
+                <button type="button" onclick="pycCloseResolveTypeModal()" class="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm font-bold cursor-pointer">&times;</button>
+            </div>
+            <form id="pycResolveTypeForm" method="POST" action="" class="p-6 space-y-4 text-xs">
+                @csrf
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
+                    <p class="font-bold text-slate-900" id="pycResolveModalMeta"></p>
+                    <p class="text-[11px] text-slate-500">Moves allocations off the old payment type, re-posts the ledger, and revises the official receipt without sending any SMS.</p>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Reassign To</label>
+                    <select id="pycResolveTargetType" name="target_type" onchange="pycToggleResolveTargetFields()" class="pyc-input py-2 bg-white w-full font-semibold">
+                        <option value="event">Event Payment</option>
+                        <option value="campaign">Specific Contribution Campaign</option>
+                        <option value="dues">Monthly Dues / General</option>
+                    </select>
+                </div>
+
+                <div id="pycResolveEventWrap">
+                    <label class="block font-semibold text-slate-700 mb-1">Select Event</label>
+                    <select id="pycResolveEventId" name="event_id" class="pyc-input py-2 bg-white w-full">
+                        <option value="">— Select Event —</option>
+                        @foreach($payableEvents as $ev)
+                            <option value="{{ $ev->id }}">{{ $ev->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div id="pycResolveCampaignWrap" class="hidden">
+                    <label class="block font-semibold text-slate-700 mb-1">Select Contribution Campaign</label>
+                    <select id="pycResolveCampaignId" name="campaign_id" class="pyc-input py-2 bg-white w-full">
+                        <option value="">— Select Campaign —</option>
+                        @foreach($payableCampaigns as $camp)
+                            <option value="{{ $camp->id }}">{{ $camp->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="pycCloseResolveTypeModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold hover:bg-slate-50 cursor-pointer">Cancel</button>
+                    <button type="submit" class="btn-pyc-primary px-5 py-2">Apply &amp; Revise Receipt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        window.pycToggleResolveTargetFields = function () {
+            const type = document.getElementById('pycResolveTargetType')?.value || 'dues';
+            document.getElementById('pycResolveEventWrap')?.classList.toggle('hidden', type !== 'event');
+            document.getElementById('pycResolveCampaignWrap')?.classList.toggle('hidden', type !== 'campaign');
+        };
+
+        window.pycOpenResolveTypeModal = function (payload) {
+            const modal = document.getElementById('pycResolveTypeModal');
+            const form = document.getElementById('pycResolveTypeForm');
+            if (!modal || !form || !payload) return;
+
+            form.action = payload.action;
+            document.getElementById('pycResolveModalTitle').textContent = 'Resolve ' + (payload.reference || 'Payment');
+            document.getElementById('pycResolveModalMeta').textContent = (payload.payer || 'Member') + ' • ' + (payload.amount || '');
+
+            const typeSelect = document.getElementById('pycResolveTargetType');
+            if (typeSelect) {
+                typeSelect.value = 'event';
+            }
+            const evSelect = document.getElementById('pycResolveEventId');
+            if (evSelect) evSelect.value = payload.event_id || '';
+
+            window.pycToggleResolveTargetFields();
+            modal.classList.remove('hidden');
+        };
+
+        window.pycCloseResolveTypeModal = function () {
+            document.getElementById('pycResolveTypeModal')?.classList.add('hidden');
+        };
+    </script>
 @endcomponent

@@ -438,7 +438,12 @@ class PaymentService
         ?ContributionCampaign $campaign,
         User $actor,
     ): Payment {
-        if (! $actor->can(PycPermission::AccountingPost->value)) {
+        $canResolve = $actor->can(PycPermission::AccountingPost->value)
+            || $actor->can(PycPermission::PaymentsVerifyManual->value)
+            || $actor->can(PycPermission::DuesGenerate->value)
+            || $actor->can(PycPermission::DuesAdjust->value);
+
+        if (! $canResolve) {
             throw new AuthorizationException('You are not authorized to reassign posted payments.');
         }
 

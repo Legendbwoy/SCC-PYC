@@ -371,7 +371,7 @@ class PaymentsPortalController extends Controller
         );
 
         return redirect()
-            ->route('payments.index')
+            ->back()
             ->with('status', "Resolved payment {$resolved->reference} ({$resolved->amountMoney()->format()}) and updated the official receipt.");
     }
 

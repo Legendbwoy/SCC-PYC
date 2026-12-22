@@ -41,7 +41,14 @@ class ContributionsController extends Controller
             'currentPeriod' => Carbon::now($tz)->format('Y-m'),
             'totals' => $this->balanceService->totals(),
             'types' => ContributionType::query()->where('is_active', true)->orderBy('id')->get(),
-            'campaigns' => ContributionCampaign::query()->with('type')->withCount('obligations')->latest('id')->get(),
+            'campaigns' => ContributionCampaign::query()
+                ->with('type')
+                ->withCount([
+                    'obligations',
+                    'obligations as paid_obligations_count' => static fn ($q) => $q->where('amount_allocated_pesewas', '>', 0),
+                ])
+                ->latest('id')
+                ->get(),
             'arrearsSummary' => $this->balanceService->arrearsSummary()->take(25),
         ]);
     }
@@ -203,16 +210,25 @@ class ContributionsController extends Controller
                 ->whereIn('member_obligation_id', $obligationIds)
                 ->exists());
 
-        if ($hasPaidObligations) {
+        $hasActiveDirectPayments = \App\Modules\Payments\Models\Payment::query()
+            ->where('contribution_campaign_id', $campaign->id)
+            ->whereIn('approval_status', ['awaiting_approval', 'approved'])
+            ->exists();
+
+        if ($hasPaidObligations || $hasActiveDirectPayments) {
             return redirect()
                 ->route('contributions.index')
-                ->withErrors(['campaign' => "Cannot delete '{$campaign->title}' because payments have already been allocated to it. You can set its status to Closed instead."]);
+                ->withErrors(['campaign' => "Cannot delete '{$campaign->title}' because payments are still linked or allocated to it. Click 'Open / Resolve' to move those payments to another type first."]);
         }
 
         $title = $campaign->title;
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($campaign): void {
             \App\Modules\Events\Models\PycEvent::query()
+                ->where('contribution_campaign_id', $campaign->id)
+                ->update(['contribution_campaign_id' => null]);
+
+            \App\Modules\Payments\Models\Payment::query()
                 ->where('contribution_campaign_id', $campaign->id)
                 ->update(['contribution_campaign_id' => null]);
 

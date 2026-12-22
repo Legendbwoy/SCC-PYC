@@ -66,8 +66,11 @@ class PaymentsPortalController extends Controller
         }
 
         if ($campaignIdFilter > 0) {
-            $query->whereHas('allocations.obligation', static function ($q) use ($campaignIdFilter): void {
-                $q->where('contribution_campaign_id', $campaignIdFilter);
+            $query->where(static function ($q) use ($campaignIdFilter): void {
+                $q->where('contribution_campaign_id', $campaignIdFilter)
+                    ->orWhereHas('allocations.obligation', static function ($oq) use ($campaignIdFilter): void {
+                        $oq->where('contribution_campaign_id', $campaignIdFilter);
+                    });
             });
         }
 

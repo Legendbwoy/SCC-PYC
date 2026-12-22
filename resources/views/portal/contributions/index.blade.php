@@ -128,15 +128,42 @@
                         @foreach($campaigns as $camp)
                             <tr class="hover:bg-slate-50/60">
                                 <td class="px-5 py-3">
-                                    <p class="font-bold text-slate-900">{{ $camp->title }}</p>
-                                    <p class="text-slate-500 capitalize">{{ $camp->frequency }} &bull; {{ $camp->type?->name }}</p>
+                                    <a href="{{ route('payments.index', ['campaign_id' => $camp->id]) }}" class="font-bold text-[#0F2D59] hover:text-[#1E549F] hover:underline">
+                                        {{ $camp->title }}
+                                    </a>
+                                    <p class="text-slate-500 capitalize">
+                                        {{ str_replace('_', ' ', $camp->frequency) }} &bull; {{ $camp->type?->name }}
+                                        @if(($camp->paid_obligations_count ?? 0) > 0)
+                                            <span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                                {{ $camp->paid_obligations_count }} paid
+                                            </span>
+                                        @endif
+                                    </p>
                                 </td>
                                 <td class="px-5 py-3 font-mono font-bold text-[#0F2D59]">{{ $camp->amountMoney()->format() }}</td>
                                 <td class="px-5 py-3 text-slate-600">{{ $camp->effective_from->format('d M Y') }}</td>
-                                <td class="px-5 py-3 text-right font-mono font-semibold">{{ number_format($camp->obligations_count) }}</td>
+                                <td class="px-5 py-3 text-right font-mono font-semibold">
+                                    <a href="{{ route('contributions.obligations', ['campaign_id' => $camp->id]) }}" class="text-[#1E549F] hover:underline" title="View obligations for this payment type">
+                                        {{ number_format($camp->obligations_count) }}
+                                    </a>
+                                </td>
                                 @can('dues.generate')
                                     <td class="px-5 py-3 text-right">
                                         <div class="inline-flex items-center justify-end gap-1.5">
+                                            <a href="{{ route('payments.index', ['campaign_id' => $camp->id]) }}"
+                                               title="Open & resolve payments for {{ $camp->title }}"
+                                               aria-label="Open and resolve payments for {{ $camp->title }}"
+                                               class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-[#0F2D59] hover:bg-sky-100 transition">
+                                                <x-pyc-icon name="banknotes" class="h-4 w-4" />
+                                                <span class="sr-only">Open / Resolve</span>
+                                            </a>
+                                            <a href="{{ route('contributions.obligations', ['campaign_id' => $camp->id]) }}"
+                                               title="View obligations for {{ $camp->title }}"
+                                               aria-label="View obligations for {{ $camp->title }}"
+                                               class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#1E549F] transition">
+                                                <x-pyc-icon name="eye" class="h-4 w-4" />
+                                                <span class="sr-only">View Obligations</span>
+                                            </a>
                                             <button type="button"
                                                     onclick="pycOpenEditCampaign(@js([
                                                         'id' => $camp->id,
@@ -148,8 +175,11 @@
                                                         'allow_partial_payments' => (bool) $camp->allow_partial_payments,
                                                         'allow_advance_payments' => (bool) $camp->allow_advance_payments,
                                                     ]))"
-                                                    class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[#0F2D59] text-[11px] font-bold hover:bg-slate-50 cursor-pointer">
-                                                Edit
+                                                    title="Edit {{ $camp->title }}"
+                                                    aria-label="Edit {{ $camp->title }}"
+                                                    class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F2D59] hover:bg-slate-50 transition cursor-pointer">
+                                                <x-pyc-icon name="edit" class="h-4 w-4" />
+                                                <span class="sr-only">Edit</span>
                                             </button>
                                             <form method="POST"
                                                   action="{{ route('contributions.campaigns.destroy', $camp) }}"
@@ -159,8 +189,12 @@
                                                   data-swal-variant="danger">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold hover:bg-rose-100 cursor-pointer">
-                                                    Delete
+                                                <button type="submit"
+                                                        title="Delete {{ $camp->title }}"
+                                                        aria-label="Delete {{ $camp->title }}"
+                                                        class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+                                                    <x-pyc-icon name="trash" class="h-4 w-4" />
+                                                    <span class="sr-only">Delete</span>
                                                 </button>
                                             </form>
                                         </div>

@@ -701,14 +701,23 @@ class NotificationOrchestrator
         });
 
         $queueName = $this->resolveQueueName($data);
+        $useAfterResponse = ! app()->runningInConsole() && $data->campaignId === null;
 
         /** @var NotificationDelivery $delivery */
         $sentInApp = false;
         foreach ($createdDeliveries as $delivery) {
             if ($delivery->channel === 'sms') {
-                SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                if ($useAfterResponse) {
+                    SendSmsNotificationJob::dispatchAfterResponse($delivery->id);
+                } else {
+                    SendSmsNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                }
             } elseif ($delivery->channel === 'email') {
-                SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                if ($useAfterResponse) {
+                    SendEmailNotificationJob::dispatchAfterResponse($delivery->id);
+                } else {
+                    SendEmailNotificationJob::dispatch($delivery->id)->onQueue($queueName);
+                }
             } elseif ($delivery->channel === 'in_app' && $data->recipient->userId !== null) {
                 $user = User::query()->find($data->recipient->userId);
                 if ($user !== null) {

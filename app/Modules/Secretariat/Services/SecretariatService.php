@@ -219,6 +219,7 @@ class SecretariatService
             ]);
         });
 
+        $emails = [];
         foreach ($recipients as $user) {
             try {
                 $user->notify(new PortalAlertNotification(
@@ -234,8 +235,27 @@ class SecretariatService
             }
 
             if (! empty($user->email)) {
+                $emails[] = $user->email;
+            }
+        }
+
+        if ($emails !== []) {
+            $immediateEmails = array_slice($emails, 0, 20);
+            $queuedEmails = array_slice($emails, 20);
+
+            dispatch(static function () use ($immediateEmails, $document, $letterhead, $pdfBase64): void {
+                foreach ($immediateEmails as $email) {
+                    try {
+                        Mail::to($email)->send(new SecretariatDocumentMail($document, $letterhead, $pdfBase64));
+                    } catch (\Throwable) {
+                        // Fail safely per recipient
+                    }
+                }
+            })->afterResponse();
+
+            foreach ($queuedEmails as $email) {
                 try {
-                    Mail::to($user->email)->queue(new SecretariatDocumentMail($document, $letterhead, $pdfBase64));
+                    Mail::to($email)->queue(new SecretariatDocumentMail($document, $letterhead, $pdfBase64));
                 } catch (\Throwable) {
                     // Fail safely if mail queue/transport throws
                 }

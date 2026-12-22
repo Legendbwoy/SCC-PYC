@@ -73,6 +73,8 @@ class ReportsPortalController extends Controller
                 'member_arrears',
                 'trial_balance',
                 'income_expenditure',
+                'balance_sheet',
+                'cost_accounting',
                 'expenses_register',
                 'budget_reconciliation',
             ])],

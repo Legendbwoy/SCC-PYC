@@ -102,7 +102,48 @@ class SystemSettingController extends Controller
             'branding.x_url' => ['group' => 'branding', 'value' => $validated['x_url'] ?? '', 'public' => true],
             'branding.primary_color' => ['group' => 'branding', 'value' => $validated['primary_color'], 'public' => true],
             'branding.accent_color' => ['group' => 'branding', 'value' => $validated['accent_color'], 'public' => true],
+            'letterhead.diocese' => ['group' => 'branding', 'value' => $validated['letterhead_diocese'] ?? '', 'public' => true],
+            'letterhead.subtitle' => ['group' => 'branding', 'value' => $validated['letterhead_subtitle'] ?? '', 'public' => true],
+            'letterhead.header_line1' => ['group' => 'branding', 'value' => $validated['letterhead_header_line1'] ?? '', 'public' => true],
+            'letterhead.header_line2' => ['group' => 'branding', 'value' => $validated['letterhead_header_line2'] ?? '', 'public' => true],
+            'letterhead.location_tag' => ['group' => 'branding', 'value' => $validated['letterhead_location_tag'] ?? '', 'public' => true],
+            'letterhead.motto' => ['group' => 'branding', 'value' => $validated['letterhead_motto'] ?? '', 'public' => true],
+            'letterhead.email' => ['group' => 'branding', 'value' => $validated['letterhead_email'] ?? '', 'public' => true],
+            'letterhead.location' => ['group' => 'branding', 'value' => $validated['letterhead_location'] ?? '', 'public' => true],
+            'letterhead.footer' => ['group' => 'branding', 'value' => $validated['letterhead_footer'] ?? '', 'public' => true],
+            'letterhead.signatory' => ['group' => 'branding', 'value' => $validated['letterhead_signatory'] ?? '', 'public' => true],
+            'letterhead.layout_mode' => ['group' => 'branding', 'value' => $validated['letterhead_layout_mode'] ?? 'first_last', 'public' => true],
         ];
+
+        $this->settingService->set(
+            key: 'letterhead.watermark_enabled',
+            value: $request->boolean('letterhead_watermark_enabled') ? '1' : '0',
+            group: 'branding',
+            type: 'boolean',
+            isPublic: true,
+            actor: $actor,
+        );
+
+        foreach ([
+            'letterhead_header_image' => ['setting' => 'letterhead.header_image_path', 'clear' => 'clear_letterhead_header_image'],
+            'letterhead_watermark_image' => ['setting' => 'letterhead.watermark_image_path', 'clear' => 'clear_letterhead_watermark_image'],
+            'letterhead_footer_image' => ['setting' => 'letterhead.footer_image_path', 'clear' => 'clear_letterhead_footer_image'],
+        ] as $inputName => $meta) {
+            if ($request->boolean($meta['clear'])) {
+                $oldPath = (string) ($this->settingService->get($meta['setting']) ?? '');
+                if ($oldPath !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+                }
+                $this->settingService->set($meta['setting'], '', 'branding', 'string', true, $actor);
+            } elseif ($request->hasFile($inputName)) {
+                $oldPath = (string) ($this->settingService->get($meta['setting']) ?? '');
+                if ($oldPath !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($oldPath)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+                }
+                $storedPath = $request->file($inputName)->store('letterheads', 'public');
+                $this->settingService->set($meta['setting'], $storedPath ?: '', 'branding', 'string', true, $actor);
+            }
+        }
 
         foreach ($mappings as $key => $meta) {
             $this->settingService->set(

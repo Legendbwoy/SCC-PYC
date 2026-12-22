@@ -33,8 +33,10 @@
                     <span>Governance Overview (PDF)</span>
                 </a>
                 @foreach([
-                    'trial_balance' => 'Trial Balance',
+                    'balance_sheet' => 'Balance Sheet',
                     'income_expenditure' => 'Income & Expenditure',
+                    'trial_balance' => 'Trial Balance',
+                    'cost_accounting' => 'Cost Accounting',
                     'member_arrears' => 'Member Arrears',
                     'membership_register' => 'Membership Register',
                     'expenses_register' => 'Expenses Register',
@@ -151,6 +153,211 @@
                 <span class="font-mono text-sm font-extrabold text-emerald-800">{{ $snapshot['finance']['bank_book']['net_formatted'] }}</span>
             </div>
             <p class="text-xs text-slate-600">{{ count($snapshot['finance']['bank_book']['lines']) }} posted journal line(s) in period.</p>
+        </div>
+    </div>
+
+    <!-- Statement of Financial Position (Balance Sheet) & Income/Expenditure -->
+    @php
+        $bs = $snapshot['finance']['balance_sheet'];
+        $ie = $snapshot['finance']['income_expenditure'];
+        $tb = $snapshot['finance']['trial_balance'];
+        $ca = $snapshot['finance']['cost_accounting'];
+    @endphp
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Balance Sheet -->
+        <div class="pyc-card overflow-hidden">
+            <div class="pyc-card-header flex-wrap gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Statement of Financial Position (Balance Sheet)</h2>
+                    <p class="text-xs text-slate-500">As of {{ $bs['as_of'] }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold {{ $bs['is_balanced'] ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                    {{ $bs['is_balanced'] ? 'Balanced' : 'Variance Detected' }}
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="pyc-thead">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold">Code</th>
+                            <th class="px-4 py-2.5 text-left font-semibold">Account</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-[#0F2D59] uppercase text-[10px]">Assets</td></tr>
+                        @forelse($bs['assets'] as $a)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $a['code'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $a['name'] }}</td>
+                                <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $a['formatted_amount'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-4 py-2 text-slate-400">No asset balances recorded.</td></tr>
+                        @endforelse
+                        <tr class="bg-sky-50/70 font-extrabold">
+                            <td colspan="2" class="px-4 py-2.5 text-[#0F2D59]">Total Assets</td>
+                            <td class="px-4 py-2.5 text-right font-mono text-[#0F2D59]">{{ $bs['total_assets']['formatted'] ?? 'GHS 0.00' }}</td>
+                        </tr>
+
+                        <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-[#0F2D59] uppercase text-[10px]">Liabilities &amp; Equity / Accumulated Funds</td></tr>
+                        @foreach($bs['liabilities'] as $l)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $l['code'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $l['name'] }}</td>
+                                <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $l['formatted_amount'] }}</td>
+                            </tr>
+                        @endforeach
+                        @foreach($bs['equity'] as $eq)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $eq['code'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $eq['name'] }}</td>
+                                <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $eq['formatted_amount'] }}</td>
+                            </tr>
+                        @endforeach
+                        <tr>
+                            <td class="px-4 py-2 font-mono text-slate-500">3900</td>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Accumulated Surplus / (Deficit)</td>
+                            <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $bs['accumulated_surplus']['formatted'] ?? 'GHS 0.00' }}</td>
+                        </tr>
+                        <tr class="bg-emerald-50/70 font-extrabold">
+                            <td colspan="2" class="px-4 py-2.5 text-emerald-900">Total Liabilities &amp; Funds</td>
+                            <td class="px-4 py-2.5 text-right font-mono text-emerald-900">{{ $bs['total_liabilities_and_funds']['formatted'] ?? 'GHS 0.00' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Income & Expenditure Statement -->
+        <div class="pyc-card overflow-hidden">
+            <div class="pyc-card-header flex-wrap gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Income &amp; Expenditure Statement</h2>
+                    <p class="text-xs text-slate-500">{{ $ie['from_date'] }} to {{ $ie['to_date'] }}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-50 text-[#0F2D59]">
+                    Net: {{ $ie['net_surplus']['formatted'] ?? 'GHS 0.00' }}
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="pyc-thead">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold">Code</th>
+                            <th class="px-4 py-2.5 text-left font-semibold">Revenue / Expense Account</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-emerald-800 uppercase text-[10px]">Recognized Income</td></tr>
+                        @forelse($ie['income'] as $inc)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $inc['code'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $inc['name'] }}</td>
+                                <td class="px-4 py-2 text-right font-mono font-bold text-emerald-700">{{ $inc['formatted_amount'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-4 py-2 text-slate-400">No income posted in period.</td></tr>
+                        @endforelse
+                        <tr class="bg-emerald-50/60 font-extrabold">
+                            <td colspan="2" class="px-4 py-2 text-emerald-900">Total Income</td>
+                            <td class="px-4 py-2 text-right font-mono text-emerald-900">{{ $ie['total_income']['formatted'] ?? 'GHS 0.00' }}</td>
+                        </tr>
+
+                        <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-rose-800 uppercase text-[10px]">Expenditure</td></tr>
+                        @forelse($ie['expenses'] as $exp)
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $exp['code'] }}</td>
+                                <td class="px-4 py-2 font-semibold text-slate-800">{{ $exp['name'] }}</td>
+                                <td class="px-4 py-2 text-right font-mono font-bold text-rose-700">{{ $exp['formatted_amount'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="3" class="px-4 py-2 text-slate-400">No expenses posted in period.</td></tr>
+                        @endforelse
+                        <tr class="bg-rose-50/60 font-extrabold">
+                            <td colspan="2" class="px-4 py-2 text-rose-900">Total Expenditure</td>
+                            <td class="px-4 py-2 text-right font-mono text-rose-900">{{ $ie['total_expenses']['formatted'] ?? 'GHS 0.00' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cost Accounting & Cost-Center Profitability -->
+    <div class="pyc-card overflow-hidden">
+        <div class="pyc-card-header flex-wrap gap-3">
+            <div>
+                <h2 class="text-base font-extrabold text-slate-900">Cost Accounting &amp; Cost-Center Analysis</h2>
+                <p class="text-xs text-slate-500">Unit economics, category cost pools, and event vs. operational cost-center profitability.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 font-bold text-slate-700">Cost / Member: {{ $ca['cost_per_member_formatted'] }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-50 font-bold text-emerald-800">Rev / Member: {{ $ca['revenue_per_member_formatted'] }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-sky-50 font-extrabold text-[#0F2D59]">Operating Ratio: {{ $ca['operating_ratio_pct'] }}%</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="pyc-thead">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold">Cost Pool (Category)</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Vouchers</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Avg Cost</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Total &amp; Share</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($ca['by_category'] as $cat)
+                            <tr>
+                                <td class="px-4 py-2.5">
+                                    <p class="font-bold text-slate-900">{{ $cat['category'] }}</p>
+                                    <p class="font-mono text-[10px] text-slate-400">Acct {{ $cat['account_code'] }}</p>
+                                </td>
+                                <td class="px-4 py-2.5 text-right font-mono">{{ $cat['voucher_count'] }}</td>
+                                <td class="px-4 py-2.5 text-right font-mono text-slate-600">{{ $cat['avg_formatted'] }}</td>
+                                <td class="px-4 py-2.5 text-right font-mono">
+                                    <span class="font-bold text-slate-900">{{ $cat['total_formatted'] }}</span>
+                                    <span class="block text-[10px] text-slate-500">{{ $cat['share_pct'] }}%</span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No approved/paid costs in this period.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="pyc-thead">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold">Cost Center</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Revenue</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Direct Cost</th>
+                            <th class="px-4 py-2.5 text-right font-semibold">Net / Unit Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($ca['cost_centers'] as $cc)
+                            <tr>
+                                <td class="px-4 py-2.5">
+                                    <p class="font-bold text-slate-900">{{ $cc['name'] }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $cc['type'] }}</p>
+                                </td>
+                                <td class="px-4 py-2.5 text-right font-mono text-emerald-700 font-semibold">{{ $cc['revenue_formatted'] }}</td>
+                                <td class="px-4 py-2.5 text-right font-mono text-rose-700 font-semibold">{{ $cc['cost_formatted'] }}</td>
+                                <td class="px-4 py-2.5 text-right font-mono">
+                                    <span class="font-extrabold {{ $cc['net_pesewas'] >= 0 ? 'text-emerald-700' : 'text-rose-600' }}">{{ $cc['net_formatted'] }}</span>
+                                    <span class="block text-[10px] text-slate-500">{{ $cc['cost_per_attendee_formatted'] }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

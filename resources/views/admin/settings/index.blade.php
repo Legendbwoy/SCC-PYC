@@ -7,7 +7,7 @@
         <div class="lg:col-span-2 pyc-card p-6">
             <h2 class="text-base font-extrabold text-slate-900 mb-4">Church &amp; Youth Council Identity</h2>
 
-            <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-4">
+            <form method="POST" action="{{ route('admin.settings.update') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @method('PUT')
 
@@ -126,6 +126,139 @@
                                 <input type="url" name="x_url" value="{{ old('x_url', $branding['x_url'] ?? '') }}" placeholder="https://x.com/..."
                                        class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
                             </div>
+                        </div>
+                    </div>
+
+                    @php
+                        $settingsReader = app(\App\Support\Shared\SystemSettingService::class);
+                        $lhPreview = app(\App\Modules\Secretariat\Services\SecretariatService::class)->letterhead();
+                    @endphp
+                    <div class="sm:col-span-2 pt-3 border-t border-slate-100 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-extrabold text-[#0F2D59] uppercase tracking-wider">Official Secretariat Letterhead Studio (Minutes &amp; Letters)</p>
+                                <p class="text-[11px] text-slate-500">Maintained by Admin. Page 1 displays the Header &amp; Watermark, middle pages stay clean, and the Last Page displays the Footer.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Header Line 1 (Navy Bold)</label>
+                                <input type="text" name="letterhead_header_line1" value="{{ old('letterhead_header_line1', $lhPreview['header_line1']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Header Line 2 (Navy Bold)</label>
+                                <input type="text" name="letterhead_header_line2" value="{{ old('letterhead_header_line2', $lhPreview['header_line2']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Location / Parish Tag (Gold)</label>
+                                <input type="text" name="letterhead_location_tag" value="{{ old('letterhead_location_tag', $lhPreview['location_tag']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Footer Motto (Gold)</label>
+                                <input type="text" name="letterhead_motto" value="{{ old('letterhead_motto', $lhPreview['motto']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Footer Email</label>
+                                <input type="text" name="letterhead_email" value="{{ old('letterhead_email', $lhPreview['email']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Footer Location</label>
+                                <input type="text" name="letterhead_location" value="{{ old('letterhead_location', $lhPreview['location']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Default Signatory Title</label>
+                                <input type="text" name="letterhead_signatory" value="{{ old('letterhead_signatory', $lhPreview['signatory']) }}"
+                                       class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700">Multi-Page Layout Rule</label>
+                                <select name="letterhead_layout_mode" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+                                    <option value="first_last" @selected(old('letterhead_layout_mode', $lhPreview['layout_mode']) === 'first_last')>Page 1 Header Only • Middle Clean • Last Page Footer Only</option>
+                                    <option value="every_page" @selected(old('letterhead_layout_mode', $lhPreview['layout_mode']) === 'every_page')>Standard Single-Flow</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" name="letterhead_watermark_enabled" value="1" @checked(old('letterhead_watermark_enabled', $lhPreview['watermark_enabled'])) class="rounded border-slate-300 text-[#0F2D59]">
+                                    <span>Display centered crest watermark on Page 1</span>
+                                </label>
+                            </div>
+
+                            <!-- Optional Custom Uploaded Letterhead Graphics -->
+                            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Custom Header Banner (optional)</label>
+                                    <input type="file" name="letterhead_header_image" accept="image/*" class="block w-full text-[11px] text-slate-600">
+                                    @if(!empty($lhPreview['header_image_data_uri']))
+                                        <label class="inline-flex items-center gap-1 text-[10px] text-rose-600 font-semibold mt-1">
+                                            <input type="checkbox" name="clear_letterhead_header_image" value="1">
+                                            <span>Remove custom header</span>
+                                        </label>
+                                    @endif
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Custom Watermark Crest (optional)</label>
+                                    <input type="file" name="letterhead_watermark_image" accept="image/*" class="block w-full text-[11px] text-slate-600">
+                                    @if($settingsReader->get('letterhead.watermark_image_path'))
+                                        <label class="inline-flex items-center gap-1 text-[10px] text-rose-600 font-semibold mt-1">
+                                            <input type="checkbox" name="clear_letterhead_watermark_image" value="1">
+                                            <span>Reset to CYC crest</span>
+                                        </label>
+                                    @endif
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Custom Footer Graphic (optional)</label>
+                                    <input type="file" name="letterhead_footer_image" accept="image/*" class="block w-full text-[11px] text-slate-600">
+                                    @if(!empty($lhPreview['footer_image_data_uri']))
+                                        <label class="inline-flex items-center gap-1 text-[10px] text-rose-600 font-semibold mt-1">
+                                            <input type="checkbox" name="clear_letterhead_footer_image" value="1">
+                                            <span>Remove custom footer</span>
+                                        </label>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Letterhead Preview Card -->
+                        <div class="rounded-2xl border border-slate-300 bg-white overflow-hidden shadow-xs">
+                            @if(!empty($lhPreview['header_image_data_uri']))
+                                <img src="{{ $lhPreview['header_image_data_uri'] }}" alt="Custom Letterhead Header" class="w-full h-auto block">
+                            @else
+                                <div class="px-5 pt-4 pb-3 flex items-center gap-4">
+                                    @if(!empty($lhPreview['logo_data_uri']))
+                                        <img src="{{ $lhPreview['logo_data_uri'] }}" alt="CYC Crest" class="h-14 w-14 rounded-full object-contain shrink-0">
+                                    @endif
+                                    <div class="flex-1 text-center">
+                                        <p class="text-sm sm:text-base font-extrabold tracking-wide text-[#0F2D59]">{{ $lhPreview['header_line1'] }}</p>
+                                        <p class="text-sm sm:text-base font-extrabold tracking-wide text-[#0F2D59]">{{ $lhPreview['header_line2'] }}</p>
+                                        <p class="text-xs font-extrabold tracking-widest text-[#D99B16] mt-0.5">{{ $lhPreview['location_tag'] }}</p>
+                                    </div>
+                                </div>
+                                <div class="h-1.5 bg-[#0F2D59]"></div>
+                                <div class="h-1 bg-[#D99B16] mt-0.5"></div>
+                            @endif
+                            <div class="relative px-6 py-8 text-center text-[11px] text-slate-400">
+                                @if($lhPreview['watermark_enabled'] && !empty($lhPreview['watermark_image_data_uri']))
+                                    <img src="{{ $lhPreview['watermark_image_data_uri'] }}" alt="" class="mx-auto h-24 w-24 opacity-10 pointer-events-none select-none">
+                                @endif
+                                <p class="mt-2">Document body &amp; minutes appear here (Page 1 Header &amp; Watermark &rarr; Middle Pages Clean &rarr; Last Page Footer)</p>
+                            </div>
+                            @if(!empty($lhPreview['footer_image_data_uri']))
+                                <img src="{{ $lhPreview['footer_image_data_uri'] }}" alt="Custom Letterhead Footer" class="w-full h-auto block">
+                            @else
+                                <div class="border-t-2 border-[#D99B16] mx-5 py-3 text-center text-[11px]">
+                                    <p class="font-extrabold text-[#D99B16]">{{ $lhPreview['motto'] }}</p>
+                                    <p class="text-[#0F2D59] font-semibold">Email: <span class="underline">{{ $lhPreview['email'] }}</span></p>
+                                    <p class="text-slate-700 font-semibold">Location: {{ $lhPreview['location'] }}</p>
+                                </div>
+                            @endif
                         </div>
                     </div>
 

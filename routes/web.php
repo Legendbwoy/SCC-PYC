@@ -267,6 +267,19 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
         Route::post('/readings/reflection', [PublicReadingsController::class, 'saveReflection'])
             ->name('readings.reflection.save');
 
+        // Secretariat (General Secretary Minutes & Official Letters)
+        Route::prefix('secretariat')->name('secretariat.')->group(function (): void {
+            Route::get('/', [\App\Http\Controllers\Portal\SecretariatController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Portal\SecretariatController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Portal\SecretariatController::class, 'store'])->name('store');
+            Route::get('/{document}', [\App\Http\Controllers\Portal\SecretariatController::class, 'show'])->name('show');
+            Route::get('/{document}/edit', [\App\Http\Controllers\Portal\SecretariatController::class, 'edit'])->name('edit');
+            Route::put('/{document}', [\App\Http\Controllers\Portal\SecretariatController::class, 'update'])->name('update');
+            Route::post('/{document}/publish', [\App\Http\Controllers\Portal\SecretariatController::class, 'publish'])->name('publish');
+            Route::get('/{document}/pdf', [\App\Http\Controllers\Portal\SecretariatController::class, 'pdf'])->name('pdf');
+            Route::delete('/{document}', [\App\Http\Controllers\Portal\SecretariatController::class, 'destroy'])->name('destroy');
+        });
+
         // Youth Prayer Wall
         Route::get('/prayer-wall', [\App\Http\Controllers\Portal\PrayerWallController::class, 'index'])
             ->name('prayer-wall.index');

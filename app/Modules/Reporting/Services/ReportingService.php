@@ -13,6 +13,7 @@ use App\Modules\Events\Models\LiturgicalDuty;
 use App\Modules\Events\Models\PycEvent;
 use App\Modules\Expenses\Models\Budget;
 use App\Modules\Expenses\Models\Expense;
+use App\Modules\Payments\Models\Payment;
 use App\Modules\Membership\Models\Member;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Modules\Membership\Models\MemberSubmission;
@@ -160,6 +161,7 @@ class ReportingService
                 'trial_balance' => $trialBalance,
                 'income_expenditure' => $incomeExpenditure,
                 'balance_sheet' => $balanceSheet,
+                'cost_accounting' => $this->costAccounting($fromDate, $toDate),
                 'cash_book' => $this->accountLedger('1010', $fromDate, $toDate),
                 'bank_book' => $this->accountLedger('1020', $fromDate, $toDate),
             ],
@@ -211,6 +213,125 @@ class ReportingService
             'lines' => $lines,
             'net_pesewas' => $net,
             'net_formatted' => Money::fromPesewas($net)->format(),
+        ];
+    }
+
+    /**
+     * Cost Accounting & Cost-Center Analysis (by Category, Event/Operational Cost Center, and Unit Metrics).
+     *
+     * @return array<string, mixed>
+     */
+    public function costAccounting(string $fromDate, string $toDate): array
+    {
+        $approvedStatuses = ['approved', 'paid'];
+
+        $expenses = Expense::query()
+            ->with(['category', 'event', 'budget'])
+            ->whereIn('status', $approvedStatuses)
+            ->whereBetween('expense_date', [$fromDate, $toDate])
+            ->get();
+
+        $totalSpentPesewas = (int) $expenses->sum('amount_pesewas');
+        $activeMembers = max(1, Member::query()->where('status', 'active')->count());
+        $incomeExp = $this->financialReporting->incomeAndExpenditure($fromDate, $toDate);
+        $totalIncomePesewas = (int) ($incomeExp['total_income']['amount_pesewas'] ?? 0);
+
+        $byCategory = $expenses
+            ->groupBy(static fn (Expense $e): string => (string) ($e->category?->name ?? 'Uncategorized'))
+            ->map(static function ($group, string $catName) use ($totalSpentPesewas): array {
+                $sum = (int) $group->sum('amount_pesewas');
+                $count = $group->count();
+                $accountCode = (string) ($group->first()?->category?->expense_account_code ?? '5000');
+                $sharePct = $totalSpentPesewas > 0 ? round(($sum / $totalSpentPesewas) * 100, 1) : 0.0;
+                $avgPesewas = $count > 0 ? (int) round($sum / $count) : 0;
+
+                return [
+                    'category' => $catName,
+                    'account_code' => $accountCode,
+                    'voucher_count' => $count,
+                    'total_pesewas' => $sum,
+                    'total_formatted' => Money::fromPesewas($sum, 'GHS')->format(),
+                    'avg_formatted' => Money::fromPesewas($avgPesewas, 'GHS')->format(),
+                    'share_pct' => $sharePct,
+                ];
+            })
+            ->sortByDesc('total_pesewas')
+            ->values()
+            ->all();
+
+        $eventCosts = $expenses->whereNotNull('event_id')->groupBy('event_id');
+        $eventRevenues = Payment::query()
+            ->where('payment_status', 'posted')
+            ->whereNotNull('event_id')
+            ->whereBetween('posted_at', [Carbon::parse($fromDate)->startOfDay(), Carbon::parse($toDate)->endOfDay()])
+            ->selectRaw('event_id, SUM(amount_pesewas) as total_rev')
+            ->groupBy('event_id')
+            ->pluck('total_rev', 'event_id');
+
+        $eventIds = array_values(array_unique(array_merge(
+            $eventCosts->keys()->map(static fn ($k): int => (int) $k)->all(),
+            $eventRevenues->keys()->map(static fn ($k): int => (int) $k)->all(),
+        )));
+
+        $costCenters = [];
+        if ($eventIds !== []) {
+            $events = PycEvent::query()
+                ->withCount(['registrations as attended_count' => static fn ($q) => $q->where('status', 'attended')])
+                ->whereIn('id', $eventIds)
+                ->orderByDesc('starts_at')
+                ->get();
+
+            foreach ($events as $ev) {
+                $rev = (int) ($eventRevenues->get($ev->id) ?? 0);
+                $cost = (int) ($eventCosts->get($ev->id)?->sum('amount_pesewas') ?? 0);
+                $net = $rev - $cost;
+                $attended = (int) ($ev->attended_count ?? 0);
+                $costPerAttendee = $attended > 0 ? (int) round($cost / $attended) : 0;
+
+                $costCenters[] = [
+                    'name' => $ev->title,
+                    'type' => 'Event Cost Center',
+                    'revenue_pesewas' => $rev,
+                    'revenue_formatted' => Money::fromPesewas($rev, 'GHS')->format(),
+                    'cost_pesewas' => $cost,
+                    'cost_formatted' => Money::fromPesewas($cost, 'GHS')->format(),
+                    'net_pesewas' => $net,
+                    'net_formatted' => ($net < 0 ? '-' : '') . Money::fromPesewas(abs($net), 'GHS')->format(),
+                    'attended' => $attended,
+                    'cost_per_attendee_formatted' => $attended > 0 ? Money::fromPesewas($costPerAttendee, 'GHS')->format() : '—',
+                ];
+            }
+        }
+
+        $nonEventCost = (int) $expenses->whereNull('event_id')->sum('amount_pesewas');
+        $nonEventRev = max(0, $totalIncomePesewas - (int) $eventRevenues->sum());
+        $nonEventNet = $nonEventRev - $nonEventCost;
+        $costCenters[] = [
+            'name' => 'General & Operational (Non-Event)',
+            'type' => 'Administrative / Dues',
+            'revenue_pesewas' => $nonEventRev,
+            'revenue_formatted' => Money::fromPesewas($nonEventRev, 'GHS')->format(),
+            'cost_pesewas' => $nonEventCost,
+            'cost_formatted' => Money::fromPesewas($nonEventCost, 'GHS')->format(),
+            'net_pesewas' => $nonEventNet,
+            'net_formatted' => ($nonEventNet < 0 ? '-' : '') . Money::fromPesewas(abs($nonEventNet), 'GHS')->format(),
+            'attended' => $activeMembers,
+            'cost_per_attendee_formatted' => Money::fromPesewas((int) round($nonEventCost / $activeMembers), 'GHS')->format() . ' / member',
+        ];
+
+        $costPerMember = (int) round($totalSpentPesewas / $activeMembers);
+        $revPerMember = (int) round($totalIncomePesewas / $activeMembers);
+        $operatingRatioPct = $totalIncomePesewas > 0 ? round(($totalSpentPesewas / $totalIncomePesewas) * 100, 1) : 0.0;
+
+        return [
+            'total_cost_formatted' => Money::fromPesewas($totalSpentPesewas, 'GHS')->format(),
+            'total_cost_pesewas' => $totalSpentPesewas,
+            'voucher_count' => $expenses->count(),
+            'cost_per_member_formatted' => Money::fromPesewas($costPerMember, 'GHS')->format(),
+            'revenue_per_member_formatted' => Money::fromPesewas($revPerMember, 'GHS')->format(),
+            'operating_ratio_pct' => $operatingRatioPct,
+            'by_category' => $byCategory,
+            'cost_centers' => $costCenters,
         ];
     }
 
@@ -338,6 +459,48 @@ class ReportingService
                         ];
                     })->all(),
             ],
+
+            'balance_sheet' => (function () use ($toDate): array {
+                $bs = $this->financialReporting->balanceSheet(Carbon::parse($toDate)->endOfDay());
+                $rows = [];
+                foreach ($bs['assets'] as $a) {
+                    $rows[] = ['ASSETS', $a['code'], $a['name'], $a['formatted_amount']];
+                }
+                $rows[] = ['ASSETS', '', 'TOTAL ASSETS', $bs['total_assets']['formatted'] ?? 'GHS 0.00'];
+                foreach ($bs['liabilities'] as $l) {
+                    $rows[] = ['LIABILITIES', $l['code'], $l['name'], $l['formatted_amount']];
+                }
+                foreach ($bs['equity'] as $eq) {
+                    $rows[] = ['EQUITY & FUNDS', $eq['code'], $eq['name'], $eq['formatted_amount']];
+                }
+                $rows[] = ['EQUITY & FUNDS', '3900', 'Accumulated Surplus / (Deficit)', $bs['accumulated_surplus']['formatted'] ?? 'GHS 0.00'];
+                $rows[] = ['TOTAL', '', 'TOTAL LIABILITIES & FUNDS', $bs['total_liabilities_and_funds']['formatted'] ?? 'GHS 0.00'];
+
+                return [
+                    'title' => 'Statement of Financial Position (Balance Sheet)',
+                    'period_label' => 'As of ' . $bs['as_of'],
+                    'headers' => ['Section', 'Account Code', 'Account Name', 'Balance (GHS)'],
+                    'rows' => $rows,
+                ];
+            })(),
+
+            'cost_accounting' => (function () use ($fromDate, $toDate, $periodLabel): array {
+                $ca = $this->costAccounting($fromDate, $toDate);
+                $rows = [];
+                foreach ($ca['by_category'] as $cat) {
+                    $rows[] = ['Category Cost', $cat['account_code'], $cat['category'], (string) $cat['voucher_count'], $cat['total_formatted'], $cat['avg_formatted'], $cat['share_pct'] . '%'];
+                }
+                foreach ($ca['cost_centers'] as $cc) {
+                    $rows[] = [$cc['type'], 'CC', $cc['name'] . ' (Rev: ' . $cc['revenue_formatted'] . ')', (string) $cc['attended'], $cc['cost_formatted'], $cc['cost_per_attendee_formatted'], 'Net: ' . $cc['net_formatted']];
+                }
+
+                return [
+                    'title' => 'Cost Accounting & Cost-Center Analysis',
+                    'period_label' => $periodLabel,
+                    'headers' => ['Classification', 'Code', 'Cost Pool / Center', 'Units / Vouchers', 'Total Cost', 'Unit / Avg Cost', 'Share / Net Margin'],
+                    'rows' => $rows,
+                ];
+            })(),
 
             default => throw new \InvalidArgumentException("Unsupported report type [{$reportType}]."),
         };

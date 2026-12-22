@@ -116,7 +116,7 @@ class OutstandingBalanceService
     /**
      * @return array{expected: Money, adjusted: Money, collected: Money, outstanding: Money}
      */
-    public function totals(?int $campaignId = null, ?string $period = null): array
+    public function totals(?int $campaignId = null, ?string $period = null, ?string $frequency = null): array
     {
         $query = MemberObligation::query();
 
@@ -126,6 +126,10 @@ class OutstandingBalanceService
 
         if ($period !== null && $period !== '') {
             $query->where('period_key', $period);
+        }
+
+        if ($frequency !== null && $frequency !== '') {
+            $query->whereHas('campaign', static fn ($cq) => $cq->where('frequency', $frequency));
         }
 
         $rows = $query->get();

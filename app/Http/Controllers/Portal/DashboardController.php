@@ -218,6 +218,7 @@ class DashboardController extends Controller
             : collect();
 
         $duesTotals = $balanceService->totals();
+        $monthlyDuesTotals = $balanceService->totals(frequency: 'monthly');
         $totalPostedPesewas = (int) Payment::query()
             ->where('payment_status', 'posted')
             ->sum('amount_pesewas');
@@ -329,6 +330,7 @@ class DashboardController extends Controller
             'user' => $user,
             'monthlyDues' => $monthlyDues,
             'duesTotals' => $duesTotals,
+            'monthlyDuesCollected' => $monthlyDuesTotals['collected'],
             'totalReceipts' => Money::fromPesewas($totalPostedPesewas, $currency),
             'thisMonthReceipts' => Money::fromPesewas($thisMonthDuesPesewas, $currency),
             'paystackNetReceipts' => Money::fromPesewas($paystackNetPesewas, $currency),

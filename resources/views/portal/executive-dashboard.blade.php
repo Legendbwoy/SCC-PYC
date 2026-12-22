@@ -68,7 +68,7 @@
             <div class="pyc-card p-5 flex items-end justify-between gap-3">
                 <div>
                     <p class="text-xs font-bold text-slate-500">2) Monthly Dues Collected</p>
-                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ $duesTotals['collected']->format() }}</p>
+                    <p class="mt-1.5 text-2xl font-extrabold text-slate-900">{{ ($monthlyDuesCollected ?? $duesTotals['collected'])->format() }}</p>
                     <p class="mt-1 text-xs font-semibold text-blue-700">Rate: {{ $monthlyDues->format() }} / mo</p>
                 </div>
                 <svg class="h-10 w-20 text-[#1E549F] shrink-0" viewBox="0 0 80 36" fill="none"><path d="M2 28 C16 24, 24 26, 36 18 C46 12, 56 16, 66 8 C72 5, 75 6, 78 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>

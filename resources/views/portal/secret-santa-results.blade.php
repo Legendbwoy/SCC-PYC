@@ -3,6 +3,77 @@
     'heading' => 'CYC Secret Santa Pairings',
     'subheading' => 'Complete officer & admin overview of who is gifting who.',
 ])
+    <!-- Admin / Officer Schedule & End Controls -->
+    <div class="pyc-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-extrabold text-[#0B2545]">Secret Santa Schedule &amp; Availability</h2>
+                    @if(!$santaEnabled)
+                        <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">Ended &amp; Hidden</span>
+                    @elseif($isVotingOpen)
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">Active &bull; Draws Open</span>
+                    @else
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase">Draws Closed &bull; Receipt Mode</span>
+                    @endif
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Configure draw closing &amp; receipt dates, close draws early, or end Secret Santa completely so it no longer appears for draws.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                @if($santaEnabled)
+                    <form method="POST" action="{{ route('secret-santa.config') }}"
+                          data-swal-confirm="End Secret Santa now? The floating Santa button, draws, and dashboard banner will be hidden from all members and guests."
+                          data-swal-title="End Secret Santa"
+                          data-swal-confirm-text="Yes, End & Hide"
+                          data-swal-variant="danger">
+                        @csrf
+                        <input type="hidden" name="config_action" value="end_completely">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">
+                            End &amp; Hide Secret Santa
+                        </button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('secret-santa.config') }}">
+                        @csrf
+                        <input type="hidden" name="config_action" value="reopen">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                            Re-enable Secret Santa
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <form method="POST" action="{{ route('secret-santa.config') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-100 text-xs items-end">
+            @csrf
+            <input type="hidden" name="config_action" value="save">
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Draws Close At</label>
+                <input type="datetime-local" name="voting_closes_at" value="{{ $votingClosesAt->format('Y-m-d\TH:i') }}" required class="pyc-input py-2 w-full">
+            </div>
+            <div>
+                <label class="block font-semibold text-slate-700 mb-1">Receipts &amp; Scan Open At</label>
+                <input type="datetime-local" name="receipt_opens_at" value="{{ $receiptOpensAt->format('Y-m-d\TH:i') }}" required class="pyc-input py-2 w-full">
+            </div>
+            <div class="space-y-1.5 pb-1">
+                <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="santa_enabled" value="1" @checked($santaEnabled) class="rounded border-slate-300 text-[#0F2D59]">
+                    <span>Show Secret Santa</span>
+                </label>
+                <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="draws_closed" value="1" @checked($drawsManuallyClosed) class="rounded border-slate-300 text-rose-600">
+                    <span>Close Draws Now</span>
+                </label>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="btn-pyc-primary py-2.5 px-5 text-xs w-full sm:w-auto">
+                    Save Schedule
+                </button>
+            </div>
+        </form>
+    </div>
+
     <!-- Officer Testing / Demo Controls (Bypasses Timeline) -->
     <div class="pyc-card p-4 sm:p-5 border-l-4 border-l-[#0F2D59] flex flex-wrap items-center justify-between gap-3">
         <div>

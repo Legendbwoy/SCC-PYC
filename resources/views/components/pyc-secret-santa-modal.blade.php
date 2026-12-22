@@ -3,8 +3,13 @@
     $santaIsOfficer = auth()->user()?->isExecutiveOfficer() ?? false;
     $santaUserPhone = auth()->user()?->phone ?? '';
     $santaUserName = auth()->user()?->name ?? '';
+    $santaEnabled = \App\Models\SecretSantaEntry::isEnabled();
     $santaVotingOpen = \App\Models\SecretSantaEntry::isVotingOpen();
+    $santaReceiptOpen = \App\Models\SecretSantaEntry::isReceiptDay();
+    $santaClosesLabel = \App\Models\SecretSantaEntry::votingClosesAt()->format('D, M j (g:i A)');
 @endphp
+
+@if($santaEnabled || $santaIsOfficer)
 
 <style>
     @keyframes pycSnowFall {
@@ -39,6 +44,7 @@
 </style>
 
 <!-- Floating Middle-Left Santa Image Trigger -->
+@if($santaEnabled)
 <button type="button"
         id="pycSecretSantaFab"
         onclick="window.pycOpenSecretSanta()"
@@ -67,6 +73,7 @@
         Secret Santa
     </span>
 </button>
+@endif
 
 <!-- Christmas Secret Santa Modal -->
 <div id="pycSecretSantaModal"
@@ -87,7 +94,14 @@
             <div class="relative flex items-start justify-between gap-3">
                 <div>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F5C542] text-[#081F3F] text-[10px] font-extrabold uppercase tracking-wider">
-                        &#127876; {{ $santaVotingOpen ? 'Voting Open until Wed, Dec 23 (11:59 PM)' : 'Gift Exchange Receipt • Thu Dec 24+' }}
+                        &#127876;
+                        @if($santaVotingOpen && $santaReceiptOpen)
+                            Draws Open until {{ $santaClosesLabel }} &bull; Receipts Live!
+                        @elseif($santaVotingOpen)
+                            Draws Open until {{ $santaClosesLabel }}
+                        @else
+                            Gift Exchange Receipt &bull; {{ \App\Models\SecretSantaEntry::receiptOpensAt()->format('D, M j') }}+
+                        @endif
                     </span>
                     <h2 id="pycSecretSantaTitle" class="mt-2 text-lg sm:text-xl font-extrabold tracking-tight text-white">
                         {{ $santaVotingOpen ? 'CYC Secret Santa Draw' : 'Secret Santa Gift Receipt' }} &#127873;
@@ -115,6 +129,18 @@
                         <button type="button" onclick="window.pycSetSantaDemoMode('receipt')"
                                 class="px-2.5 py-1 rounded-lg bg-[#991B1B] text-[#F5C542] cursor-pointer">Demo Receipt &amp; Scan</button>
                     </div>
+                </div>
+            @endif
+            @if($santaVotingOpen && $santaReceiptOpen)
+                <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 p-1 text-xs font-extrabold">
+                    <button type="button" onclick="window.pycSetSantaMode('draw')" id="pycSantaModeBtn-draw"
+                            class="py-2 rounded-xl bg-[#0F2D59] text-white cursor-pointer">
+                        &#127873; Draw Secret Santa
+                    </button>
+                    <button type="button" onclick="window.pycSetSantaMode('receipt')" id="pycSantaModeBtn-receipt"
+                            class="py-2 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer">
+                        &#128247; Gift Receipt &amp; Scan
+                    </button>
                 </div>
             @endif
             <div id="pycSantaError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
@@ -623,6 +649,26 @@
             }
         });
 
+        window.pycSetSantaMode = function (mode) {
+            const drawBtn = document.getElementById('pycSantaModeBtn-draw');
+            const recBtn = document.getElementById('pycSantaModeBtn-receipt');
+            const receiptBox = document.getElementById('pycSantaReceiptMode');
+            const step1 = document.getElementById('pycSantaStep1');
+            ['pycSantaStep1', 'pycSantaStep2', 'pycSantaStep3', 'pycSantaStep4'].forEach((id) => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+            if (mode === 'receipt') {
+                receiptBox?.classList.remove('hidden');
+                if (drawBtn) drawBtn.className = 'py-2 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer';
+                if (recBtn) recBtn.className = 'py-2 rounded-xl bg-[#991B1B] text-[#F5C542] cursor-pointer';
+            } else {
+                receiptBox?.classList.add('hidden');
+                step1?.classList.remove('hidden');
+                if (drawBtn) drawBtn.className = 'py-2 rounded-xl bg-[#0F2D59] text-white cursor-pointer';
+                if (recBtn) recBtn.className = 'py-2 rounded-xl text-slate-600 hover:text-slate-900 cursor-pointer';
+            }
+        };
+
         // ---------------- THURSDAY RECEIPT & CAMERA SCANNER ----------------
         window.pycSwitchSantaReceiptTab = function (tab) {
             clearError();
@@ -791,3 +837,4 @@
         };
     })();
 </script>
+@endif

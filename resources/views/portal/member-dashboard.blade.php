@@ -49,6 +49,7 @@
     @endslot
 
     <!-- Secret Santa Assignment Banner -->
+    @if(\App\Models\SecretSantaEntry::isEnabled())
     <div class="rounded-2xl bg-gradient-to-r from-[#7F1D1D] via-[#B91C1C] to-[#14532D] text-white border-2 border-[#F5C542] p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
         @if(!empty($secretSantaEntry) && $secretSantaEntry->assignedEntry)
             <div class="flex items-center gap-3 min-w-0">
@@ -89,6 +90,7 @@
             </button>
         @endif
     </div>
+    @endif
 
     @if(!empty($streakSummary))
         @php

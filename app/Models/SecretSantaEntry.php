@@ -35,19 +35,67 @@ class SecretSantaEntry extends Model
         ];
     }
 
+    public static function isEnabled(): bool
+    {
+        try {
+            $val = app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.enabled');
+
+            return $val === null ? true : filter_var($val, FILTER_VALIDATE_BOOLEAN);
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    public static function areDrawsManuallyClosed(): bool
+    {
+        try {
+            $val = app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.draws_closed');
+
+            return $val === null ? false : filter_var($val, FILTER_VALIDATE_BOOLEAN);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public static function votingClosesAt(): CarbonImmutable
     {
-        return CarbonImmutable::parse('2026-12-23 23:59:59', 'Africa/Accra');
+        try {
+            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.voting_closes_at') ?? ''));
+            if ($raw !== '') {
+                return CarbonImmutable::parse($raw, 'Africa/Accra');
+            }
+        } catch (\Throwable) {
+            // fallback to default
+        }
+
+        return CarbonImmutable::parse('2026-12-25 23:59:59', 'Africa/Accra');
+    }
+
+    public static function receiptOpensAt(): CarbonImmutable
+    {
+        try {
+            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.receipt_opens_at') ?? ''));
+            if ($raw !== '') {
+                return CarbonImmutable::parse($raw, 'Africa/Accra');
+            }
+        } catch (\Throwable) {
+            // fallback to default
+        }
+
+        return CarbonImmutable::parse('2026-12-24 00:00:00', 'Africa/Accra');
     }
 
     public static function isVotingOpen(): bool
     {
-        return CarbonImmutable::now('Africa/Accra')->lte(self::votingClosesAt());
+        return self::isEnabled()
+            && ! self::areDrawsManuallyClosed()
+            && CarbonImmutable::now('Africa/Accra')->lte(self::votingClosesAt());
     }
 
     public static function isReceiptDay(): bool
     {
-        return ! self::isVotingOpen();
+        return self::isEnabled()
+            && CarbonImmutable::now('Africa/Accra')->gte(self::receiptOpensAt());
     }
 
     public static function normalizePhone(?string $raw): string

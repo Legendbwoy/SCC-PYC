@@ -40,7 +40,52 @@ class SecretSantaController extends Controller
             'drawnCount' => $drawnCount,
             'pendingCount' => max(0, $totalCount - $drawnCount),
             'isVotingOpen' => SecretSantaEntry::isVotingOpen(),
+            'santaEnabled' => SecretSantaEntry::isEnabled(),
+            'drawsManuallyClosed' => SecretSantaEntry::areDrawsManuallyClosed(),
+            'votingClosesAt' => SecretSantaEntry::votingClosesAt(),
+            'receiptOpensAt' => SecretSantaEntry::receiptOpensAt(),
         ]);
+    }
+
+    public function updateConfig(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->isExecutiveOfficer() || $actor->can('settings.manage'), 403);
+
+        $settings = app(\App\Support\Shared\SystemSettingService::class);
+        $action = $request->input('config_action', 'save');
+
+        if ($action === 'end_completely') {
+            $settings->set('secret_santa.enabled', '0', 'events', 'boolean', true, $actor);
+            $settings->set('secret_santa.draws_closed', '1', 'events', 'boolean', true, $actor);
+
+            return back()->with('status', 'Secret Santa has been ended and hidden from members & guests.');
+        }
+
+        if ($action === 'reopen') {
+            $settings->set('secret_santa.enabled', '1', 'events', 'boolean', true, $actor);
+            $settings->set('secret_santa.draws_closed', '0', 'events', 'boolean', true, $actor);
+
+            return back()->with('status', 'Secret Santa has been re-enabled and draws are open.');
+        }
+
+        $validated = $request->validate([
+            'voting_closes_at' => ['required', 'date'],
+            'receipt_opens_at' => ['required', 'date'],
+            'santa_enabled' => ['nullable', 'boolean'],
+            'draws_closed' => ['nullable', 'boolean'],
+        ]);
+
+        $closesAt = \Carbon\CarbonImmutable::parse($validated['voting_closes_at'], 'Africa/Accra')->format('Y-m-d H:i:s');
+        $receiptAt = \Carbon\CarbonImmutable::parse($validated['receipt_opens_at'], 'Africa/Accra')->format('Y-m-d H:i:s');
+
+        $settings->set('secret_santa.enabled', $request->boolean('santa_enabled') ? '1' : '0', 'events', 'boolean', true, $actor);
+        $settings->set('secret_santa.draws_closed', $request->boolean('draws_closed') ? '1' : '0', 'events', 'boolean', true, $actor);
+        $settings->set('secret_santa.voting_closes_at', $closesAt, 'events', 'string', true, $actor);
+        $settings->set('secret_santa.receipt_opens_at', $receiptAt, 'events', 'string', true, $actor);
+
+        return back()->with('status', 'Secret Santa schedule and status updated.');
     }
 
     public function destroyEntry(Request $request, SecretSantaEntry $entry): RedirectResponse
@@ -69,9 +114,13 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
+        if (! SecretSantaEntry::isEnabled()) {
+            return response()->json(['message' => 'Secret Santa has ended for this season.'], 422);
+        }
+
         if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
-                'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026). Use the Receipt tab to reveal or scan QR codes!',
+                'message' => 'Secret Santa voting closed at End of Day on Friday (25 Dec 2026). Use the Receipt tab to reveal or scan QR codes!',
             ], 422);
         }
 
@@ -152,9 +201,13 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
+        if (! SecretSantaEntry::isEnabled()) {
+            return response()->json(['message' => 'Secret Santa has ended for this season.'], 422);
+        }
+
         if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
-                'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026).',
+                'message' => 'Secret Santa voting closed at End of Day on Friday (25 Dec 2026).',
             ], 422);
         }
 
@@ -272,9 +325,13 @@ class SecretSantaController extends Controller
             return response()->json(['message' => 'Secret Santa table is not ready yet.'], 503);
         }
 
+        if (! SecretSantaEntry::isEnabled()) {
+            return response()->json(['message' => 'Secret Santa has ended for this season.'], 422);
+        }
+
         if (! SecretSantaEntry::isVotingOpen()) {
             return response()->json([
-                'message' => 'Secret Santa voting closed at End of Day on Wednesday (23 Dec 2026).',
+                'message' => 'Secret Santa voting closed at End of Day on Friday (25 Dec 2026).',
             ], 422);
         }
 

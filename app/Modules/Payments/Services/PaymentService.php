@@ -439,7 +439,8 @@ class PaymentService
         User $actor,
     ): Payment {
         $canResolve = $actor->can(PycPermission::AccountingPost->value)
-            || $actor->can(PycPermission::PaymentsVerifyManual->value)
+            || $actor->can(PycPermission::PaymentsVerifyCash->value)
+            || $actor->can(PycPermission::PaymentsApprove->value)
             || $actor->can(PycPermission::DuesGenerate->value)
             || $actor->can(PycPermission::DuesAdjust->value);
 

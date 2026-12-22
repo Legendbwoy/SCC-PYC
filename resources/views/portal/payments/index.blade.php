@@ -526,7 +526,8 @@
                                 @php
                                     $canResolveType = $pay->payment_status === 'posted' && (
                                         auth()->user()->can('accounting.post')
-                                        || auth()->user()->can('payments.verify_manual')
+                                        || auth()->user()->can('payments.verify_cash')
+                                        || auth()->user()->can('payments.approve')
                                         || auth()->user()->can('dues.generate')
                                         || auth()->user()->can('dues.adjust')
                                     );

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scc-cyc-app-v2026-12-20-2';
+const CACHE_NAME = 'scc-cyc-app-v2026-12-22-1';
 const PRECACHE_URLS = [
   '/games',
   '/manifest.webmanifest',
@@ -51,5 +51,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(fetch(event.request));
+  // Let browser handle all other requests natively without intercepting/rejecting FetchEvent
+  return;
 });

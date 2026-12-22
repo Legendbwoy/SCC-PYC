@@ -63,7 +63,19 @@
                 @endif
             </div>
 
-            <div class="prose max-w-none text-sm text-slate-800 leading-relaxed">
+            <style>
+                .pyc-doc-body h1 { font-size: 1.5rem; font-weight: 800; color: #0F2D59; margin: 0.75rem 0 0.4rem; }
+                .pyc-doc-body h2 { font-size: 1.25rem; font-weight: 800; color: #0F2D59; margin: 0.7rem 0 0.35rem; }
+                .pyc-doc-body h3 { font-size: 1.05rem; font-weight: 700; color: #1E549F; margin: 0.6rem 0 0.3rem; }
+                .pyc-doc-body p { margin: 0.4rem 0; }
+                .pyc-doc-body ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+                .pyc-doc-body ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+                .pyc-doc-body blockquote { border-left: 4px solid #D99B16; padding-left: 0.9rem; margin: 0.6rem 0; color: #475569; font-style: italic; }
+                .pyc-doc-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.85rem; }
+                .pyc-doc-body th, .pyc-doc-body td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+                .pyc-doc-body th { background: #f1f5f9; font-weight: 700; color: #0F2D59; }
+            </style>
+            <div class="pyc-doc-body max-w-none text-sm text-slate-800 leading-relaxed">
                 {!! $document->body_html !!}
             </div>
 

@@ -89,28 +89,90 @@
                 <div class="h-1 bg-[#D99B16] mt-0.5"></div>
             @endif
 
-            <!-- Rich Text Toolbar -->
+            <style>
+                #pycRichEditor { outline: none; }
+                #pycRichEditor h1 { font-size: 1.5rem; font-weight: 800; color: #0F2D59; margin: 0.75rem 0 0.4rem; }
+                #pycRichEditor h2 { font-size: 1.25rem; font-weight: 800; color: #0F2D59; margin: 0.7rem 0 0.35rem; }
+                #pycRichEditor h3 { font-size: 1.05rem; font-weight: 700; color: #1E549F; margin: 0.6rem 0 0.3rem; }
+                #pycRichEditor p { margin: 0.4rem 0; }
+                #pycRichEditor ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
+                #pycRichEditor ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
+                #pycRichEditor li { margin: 0.2rem 0; }
+                #pycRichEditor blockquote { border-left: 4px solid #D99B16; padding-left: 0.9rem; margin: 0.6rem 0; color: #475569; font-style: italic; background: #fffbeb; padding-top: 0.35rem; padding-bottom: 0.35rem; border-radius: 0 0.5rem 0.5rem 0; }
+                #pycRichEditor hr { border: 0; border-top: 1px solid #cbd5e1; margin: 0.85rem 0; }
+                #pycRichEditor table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.85rem; }
+                #pycRichEditor th, #pycRichEditor td { border: 1px solid #cbd5e1; padding: 0.45rem 0.65rem; text-align: left; }
+                #pycRichEditor th { background: #f1f5f9; font-weight: 700; color: #0F2D59; }
+            </style>
+
+            <!-- Rich Text Toolbar (mousedown preventDefault preserves editor selection) -->
             <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-                <button type="button" onclick="pycExec('bold')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-extrabold hover:bg-slate-100 cursor-pointer" title="Bold">B</button>
-                <button type="button" onclick="pycExec('italic')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white italic font-serif hover:bg-slate-100 cursor-pointer" title="Italic">I</button>
-                <button type="button" onclick="pycExec('underline')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white underline hover:bg-slate-100 cursor-pointer" title="Underline">U</button>
-                <span class="h-5 w-px bg-slate-300 mx-1"></span>
-                <button type="button" onclick="pycExec('formatBlock', 'H2')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold hover:bg-slate-100 cursor-pointer">H2</button>
-                <button type="button" onclick="pycExec('formatBlock', 'H3')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold hover:bg-slate-100 cursor-pointer">H3</button>
-                <button type="button" onclick="pycExec('formatBlock', 'P')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer">Normal</button>
-                <span class="h-5 w-px bg-slate-300 mx-1"></span>
-                <button type="button" onclick="pycExec('insertUnorderedList')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer">&bull; List</button>
-                <button type="button" onclick="pycExec('insertOrderedList')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer">1. List</button>
-                <button type="button" onclick="pycExec('formatBlock', 'BLOCKQUOTE')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer">&ldquo;Quote&rdquo;</button>
-                <button type="button" onclick="pycExec('insertHorizontalRule')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer">Divider</button>
-                <span class="h-5 w-px bg-slate-300 mx-1"></span>
-                <button type="button" onclick="pycInsertMinutesTemplate()" class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-[#0F2D59] font-bold hover:bg-sky-100 cursor-pointer">Insert Minutes Outline</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('undo')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Undo">&#8630;</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('redo')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Redo">&#8631;</button>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('bold')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-extrabold hover:bg-slate-100 cursor-pointer" title="Bold (Ctrl+B)">B</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('italic')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white italic font-serif hover:bg-slate-100 cursor-pointer" title="Italic (Ctrl+I)">I</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('underline')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white underline hover:bg-slate-100 cursor-pointer" title="Underline (Ctrl+U)">U</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('strikeThrough')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white line-through hover:bg-slate-100 cursor-pointer" title="Strikethrough">S</button>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <select onmousedown="pycSaveSelection()" onchange="pycApplyBlock(this)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer" title="Text Style">
+                    <option value="">Format...</option>
+                    <option value="P">Normal Text</option>
+                    <option value="H1">Title (H1)</option>
+                    <option value="H2">Section (H2)</option>
+                    <option value="H3">Sub-section (H3)</option>
+                    <option value="BLOCKQUOTE">Quote / Resolution</option>
+                </select>
+
+                <select onmousedown="pycSaveSelection()" onchange="pycApplyFontSize(this)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer" title="Font Size">
+                    <option value="">Size...</option>
+                    <option value="2">Small</option>
+                    <option value="3">Normal</option>
+                    <option value="4">Medium</option>
+                    <option value="5">Large</option>
+                </select>
+
+                <select onmousedown="pycSaveSelection()" onchange="pycApplyColor(this)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer" title="Text Color">
+                    <option value="">Color...</option>
+                    <option value="#0f172a">Black / Slate</option>
+                    <option value="#0F2D59">CYC Navy</option>
+                    <option value="#B45309">CYC Gold</option>
+                    <option value="#047857">Emerald</option>
+                    <option value="#BE123C">Crimson</option>
+                </select>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('justifyLeft')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Align Left">Left</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('justifyCenter')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Align Center">Center</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('justifyRight')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Align Right">Right</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('justifyFull')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Justify">Justify</button>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('insertUnorderedList')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Bullet List">&bull; List</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('insertOrderedList')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Numbered List">1. List</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('indent')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Indent">&rarr;I</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('outdent')" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Outdent">&larr;I</button>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycInsertTable()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Insert 3x3 Table">Table</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('insertHorizontalRule')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 cursor-pointer" title="Horizontal Divider">Divider</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycExec('removeFormat')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer" title="Clear Formatting">Clear</button>
+                <span class="h-5 w-px bg-slate-300 mx-0.5"></span>
+
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycInsertMinutesTemplate()" class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-[#0F2D59] font-bold hover:bg-sky-100 cursor-pointer">Minutes Outline</button>
+                <button type="button" onmousedown="event.preventDefault()" onclick="pycInsertLetterTemplate()" class="px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 font-bold hover:bg-amber-100 cursor-pointer">Letter Outline</button>
             </div>
 
             <div class="p-6 bg-white">
                 <div id="pycRichEditor"
                      contenteditable="true"
-                     class="min-h-[340px] rounded-2xl border border-slate-200 p-5 text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1E549F] prose max-w-none">{!! old('body_html', $document?->body_html ?? '<p>Begin typing your official minutes or letter here...</p>') !!}</div>
+                     class="min-h-[360px] rounded-2xl border border-slate-200 p-5 text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#1E549F]">{!! old('body_html', $document?->body_html ?? '<p>Begin typing your official minutes or letter here...</p>') !!}</div>
+                <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Tip: Select text first to apply bold, headings, colors, or lists.</span>
+                    <span id="pycWordCount">0 words &bull; 0 chars</span>
+                </div>
                 <textarea id="pycBodyHtmlInput" name="body_html" class="hidden">{{ old('body_html', $document?->body_html ?? '') }}</textarea>
             </div>
 
@@ -151,18 +213,77 @@
     </form>
 
     <script>
-        window.pycExec = function (cmd, val) {
+        let pycSavedRange = null;
+
+        window.pycSaveSelection = function () {
+            const sel = window.getSelection();
+            const ed = document.getElementById('pycRichEditor');
+            if (sel && sel.rangeCount > 0 && ed && ed.contains(sel.anchorNode)) {
+                pycSavedRange = sel.getRangeAt(0).cloneRange();
+            }
+        };
+
+        window.pycRestoreSelection = function () {
             const ed = document.getElementById('pycRichEditor');
             if (ed) ed.focus();
-            document.execCommand(cmd, false, val || null);
+            if (pycSavedRange) {
+                const sel = window.getSelection();
+                if (sel) {
+                    sel.removeAllRanges();
+                    sel.addRange(pycSavedRange);
+                }
+            }
+        };
+
+        window.pycExec = function (cmd, val) {
+            window.pycRestoreSelection();
+            try {
+                document.execCommand('styleWithCSS', false, false);
+            } catch (e) {}
+            document.execCommand(cmd, false, val ?? null);
+            window.pycSaveSelection();
             window.pycSyncEditor();
+        };
+
+        window.pycApplyBlock = function (selectEl) {
+            const tag = selectEl.value;
+            if (!tag) return;
+            window.pycExec('formatBlock', '<' + tag + '>');
+            selectEl.value = '';
+        };
+
+        window.pycApplyFontSize = function (selectEl) {
+            const size = selectEl.value;
+            if (!size) return;
+            window.pycExec('fontSize', size);
+            selectEl.value = '';
+        };
+
+        window.pycApplyColor = function (selectEl) {
+            const color = selectEl.value;
+            if (!color) return;
+            window.pycExec('foreColor', color);
+            selectEl.value = '';
+        };
+
+        window.pycInsertTable = function () {
+            const html = '<table><thead><tr><th>Item / Agenda</th><th>Person Responsible</th><th>Status / Action</th></tr></thead>'
+                + '<tbody><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'
+                + '<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p><br></p>';
+            window.pycExec('insertHTML', html);
         };
 
         window.pycSyncEditor = function () {
             const ed = document.getElementById('pycRichEditor');
             const ta = document.getElementById('pycBodyHtmlInput');
+            const wc = document.getElementById('pycWordCount');
             if (ed && ta) {
                 ta.value = ed.innerHTML.trim();
+            }
+            if (ed && wc) {
+                const text = (ed.innerText || '').trim();
+                const words = text ? text.split(/\s+/).length : 0;
+                wc.textContent = words + ' word' + (words === 1 ? '' : 's') + ' • ' + text.length + ' chars';
             }
         };
 
@@ -183,11 +304,36 @@
             ed.innerHTML = '<h3>1. Opening Prayer &amp; Welcome</h3><p>The meeting was called to order with an opening prayer led by...</p>'
                 + '<h3>2. Reading &amp; Adoption of Previous Minutes</h3><p>Minutes of the previous sitting were read and adopted...</p>'
                 + '<h3>3. Matters Arising &amp; Agenda Items</h3><ul><li>Item 1: ...</li><li>Item 2: ...</li></ul>'
-                + '<h3>4. Financial &amp; Committee Updates</h3><p>Summary of reports presented...</p>'
-                + '<h3>5. Action Items &amp; Closing</h3><p>Closing prayer and adjournment at...</p>';
+                + '<h3>4. Action Tracker</h3><table><thead><tr><th>Action Item</th><th>Owner</th><th>Due Date</th></tr></thead><tbody><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>'
+                + '<h3>5. Closing Prayer &amp; Adjournment</h3><p>Closing prayer and adjournment at...</p>';
             window.pycSyncEditor();
         };
 
-        document.getElementById('pycSecretariatForm')?.addEventListener('submit', window.pycSyncEditor);
+        window.pycInsertLetterTemplate = function () {
+            const ed = document.getElementById('pycRichEditor');
+            if (!ed) return;
+            ed.innerHTML = '<p>Dear Rev. Father / Brothers and Sisters in Christ,</p>'
+                + '<h3>RE: OFFICIAL COMMUNICATION FROM ST. CECILIA CYC</h3>'
+                + '<p>Greetings in the name of our Lord Jesus Christ...</p>'
+                + '<p>We write to formally inform you that...</p>'
+                + '<ul><li>Key Point 1</li><li>Key Point 2</li></ul>'
+                + '<p>Thank you for your continued support and prayers.</p>'
+                + '<p>Yours in Christ,</p>';
+            window.pycSyncEditor();
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const ed = document.getElementById('pycRichEditor');
+            if (ed) {
+                ['keyup', 'mouseup', 'input', 'blur'].forEach(evt => {
+                    ed.addEventListener(evt, function () {
+                        window.pycSaveSelection();
+                        window.pycSyncEditor();
+                    });
+                });
+                window.pycSyncEditor();
+            }
+            document.getElementById('pycSecretariatForm')?.addEventListener('submit', window.pycSyncEditor);
+        });
     </script>
 @endcomponent

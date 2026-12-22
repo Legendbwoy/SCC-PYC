@@ -638,7 +638,11 @@ class PaymentService
             if ($locked->receipt !== null && $receiptAllocations !== []) {
                 $snapshot = is_array($locked->receipt->snapshot) ? $locked->receipt->snapshot : [];
                 $snapshot['allocations'] = $receiptAllocations;
-                $locked->receipt->update(['snapshot' => $snapshot]);
+                $snapshot['resolved_at'] = now()->toIso8601String();
+                $snapshot['resolved_by'] = $actor->name;
+                DB::table('receipts')
+                    ->where('id', $locked->receipt->id)
+                    ->update(['snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR)]);
             }
 
             $this->auditLogger->log(

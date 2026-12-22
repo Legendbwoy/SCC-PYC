@@ -62,7 +62,7 @@ class ReportingService
         $syncErrorsCount = MemberSubmission::query()->where('sync_status', 'validation_failed')->count();
         $duplicatesCount = Member::query()->where('is_duplicate_flagged', true)->where('status', 'pending')->count();
 
-        $duesTotals = $this->balanceService->totals();
+        $duesTotals = $this->balanceService->totals(frequency: 'monthly');
         $trialBalance = $this->financialReporting->trialBalance($asOf);
         $incomeExpenditure = $this->financialReporting->incomeAndExpenditure($fromDate, $toDate);
         $balanceSheet = $this->financialReporting->balanceSheet($asOf);
@@ -466,15 +466,15 @@ class ReportingService
                 foreach ($bs['assets'] as $a) {
                     $rows[] = ['ASSETS', $a['code'], $a['name'], $a['formatted_amount']];
                 }
-                $rows[] = ['ASSETS', '', 'TOTAL ASSETS', $bs['total_assets']['formatted'] ?? 'GHS 0.00'];
+                $rows[] = ['ASSETS', '', 'TOTAL ASSETS', $bs['total_assets']['formatted_amount'] ?? 'GHS 0.00'];
                 foreach ($bs['liabilities'] as $l) {
                     $rows[] = ['LIABILITIES', $l['code'], $l['name'], $l['formatted_amount']];
                 }
                 foreach ($bs['equity'] as $eq) {
                     $rows[] = ['EQUITY & FUNDS', $eq['code'], $eq['name'], $eq['formatted_amount']];
                 }
-                $rows[] = ['EQUITY & FUNDS', '3900', 'Accumulated Surplus / (Deficit)', $bs['accumulated_surplus']['formatted'] ?? 'GHS 0.00'];
-                $rows[] = ['TOTAL', '', 'TOTAL LIABILITIES & FUNDS', $bs['total_liabilities_and_funds']['formatted'] ?? 'GHS 0.00'];
+                $rows[] = ['EQUITY & FUNDS', '3900', 'Accumulated Surplus / (Deficit)', $bs['accumulated_surplus']['formatted_amount'] ?? 'GHS 0.00'];
+                $rows[] = ['TOTAL', '', 'TOTAL LIABILITIES & FUNDS', $bs['total_liabilities_and_funds']['formatted_amount'] ?? 'GHS 0.00'];
 
                 return [
                     'title' => 'Statement of Financial Position (Balance Sheet)',

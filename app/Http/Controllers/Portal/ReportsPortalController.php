@@ -50,6 +50,10 @@ class ReportsPortalController extends Controller
 
         return view('portal.reports.index', [
             'snapshot' => $this->reportingService->executiveSnapshot($fromDate, $toDate),
+            'trialBalanceDataset' => $this->reportingService->buildExportDataset('trial_balance', $fromDate, $toDate),
+            'arrearsDataset' => $this->reportingService->buildExportDataset('member_arrears', $fromDate, $toDate),
+            'membershipDataset' => $this->reportingService->buildExportDataset('membership_register', $fromDate, $toDate),
+            'expensesDataset' => $this->reportingService->buildExportDataset('expenses_register', $fromDate, $toDate),
             'budgetReport' => [
                 'rows' => $budgetRows,
                 'allocated_formatted' => Money::fromPesewas($totalAllocated, 'GHS')->format(),

@@ -21,38 +21,46 @@
         </form>
 
         @can('reports.export')
-            <div class="flex flex-wrap gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
                 <a href="{{ route('reports.comprehensive-pdf', ['from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
                    class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0F2D59] to-[#1E549F] px-3.5 py-2 font-extrabold text-[#F5C542] hover:opacity-95 shadow-sm">
                     <x-pyc-icon name="download" />
-                    <span>Export Full CYC Report (PDF)</span>
+                    <span>Full CYC Report (PDF)</span>
                 </a>
                 <a href="{{ route('reports.executive-summary') }}"
                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 font-bold text-white hover:bg-slate-800 shadow-2xs">
                     <x-pyc-icon name="download" />
                     <span>Governance Overview (PDF)</span>
                 </a>
-                @foreach([
-                    'balance_sheet' => 'Balance Sheet',
-                    'income_expenditure' => 'Income & Expenditure',
-                    'trial_balance' => 'Trial Balance',
-                    'cost_accounting' => 'Cost Accounting',
-                    'member_arrears' => 'Member Arrears',
-                    'membership_register' => 'Membership Register',
-                    'expenses_register' => 'Expenses Register',
-                    'budget_reconciliation' => 'Budget Reconciliation',
-                ] as $key => $label)
-                    <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50/80">
-                        <span class="px-2.5 py-1.5 font-semibold text-slate-700">{{ $label }}:</span>
-                        <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => $key, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
-                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-sky-50 font-bold text-[#0F2D59] border-l border-slate-200"><x-pyc-icon name="download" class="h-3 w-3" /><span>PDF</span></a>
-                        <a href="{{ route('reports.export', ['format' => 'csv', 'report' => $key, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}"
-                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white hover:bg-emerald-50 font-bold text-emerald-700 border-l border-slate-200"><x-pyc-icon name="download" class="h-3 w-3" /><span>Excel CSV</span></a>
-                    </div>
-                @endforeach
             </div>
         @endcan
     </div>
+
+    <!-- Report Section Tabs (View Everything On-Screen First) -->
+    <div class="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white p-1.5 border border-slate-200 shadow-2xs text-xs font-extrabold">
+        <button type="button" data-report-tab="overview" onclick="pycSwitchReportTab('overview')"
+                class="pyc-rep-tab px-3.5 py-2 rounded-xl bg-[#0F2D59] text-white cursor-pointer">
+            Overview &amp; Charts
+        </button>
+        <button type="button" data-report-tab="statements" onclick="pycSwitchReportTab('statements')"
+                class="pyc-rep-tab px-3.5 py-2 rounded-xl text-slate-600 hover:text-[#0F2D59] cursor-pointer">
+            Financial Statements
+        </button>
+        <button type="button" data-report-tab="costing" onclick="pycSwitchReportTab('costing')"
+                class="pyc-rep-tab px-3.5 py-2 rounded-xl text-slate-600 hover:text-[#0F2D59] cursor-pointer">
+            Cost Accounting
+        </button>
+        <button type="button" data-report-tab="budgets" onclick="pycSwitchReportTab('budgets')"
+                class="pyc-rep-tab px-3.5 py-2 rounded-xl text-slate-600 hover:text-[#0F2D59] cursor-pointer">
+            Budgets
+        </button>
+        <button type="button" data-report-tab="registers" onclick="pycSwitchReportTab('registers')"
+                class="pyc-rep-tab px-3.5 py-2 rounded-xl text-slate-600 hover:text-[#0F2D59] cursor-pointer">
+            Registers &amp; Arrears
+        </button>
+    </div>
+
+    <div id="pycReportPanel-overview" class="pyc-rep-panel space-y-6">
 
     <!-- 4 Growth Margin & Executive KPI Cards -->
     <div class="pyc-snap-grid grid-cols-1 sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -155,6 +163,7 @@
             <p class="text-xs text-slate-600">{{ count($snapshot['finance']['bank_book']['lines']) }} posted journal line(s) in period.</p>
         </div>
     </div>
+    </div>{{-- End Overview Tab --}}
 
     <!-- Statement of Financial Position (Balance Sheet) & Income/Expenditure -->
     @php
@@ -163,6 +172,18 @@
         $tb = $snapshot['finance']['trial_balance'];
         $ca = $snapshot['finance']['cost_accounting'];
     @endphp
+    <div id="pycReportPanel-statements" class="pyc-rep-panel hidden space-y-6">
+        @can('reports.export')
+            <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+                @foreach(['balance_sheet' => 'Balance Sheet', 'income_expenditure' => 'Income & Expenditure', 'trial_balance' => 'Trial Balance'] as $ek => $el)
+                    <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-white">
+                        <span class="px-2.5 py-1.5 font-semibold text-slate-700">{{ $el }}:</span>
+                        <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => $ek, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-2.5 py-1.5 hover:bg-sky-50 font-bold text-[#0F2D59] border-l border-slate-200">PDF</a>
+                        <a href="{{ route('reports.export', ['format' => 'csv', 'report' => $ek, 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-2.5 py-1.5 hover:bg-emerald-50 font-bold text-emerald-700 border-l border-slate-200">CSV</a>
+                    </div>
+                @endforeach
+            </div>
+        @endcan
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Balance Sheet -->
         <div class="pyc-card overflow-hidden">
@@ -197,7 +218,7 @@
                         @endforelse
                         <tr class="bg-sky-50/70 font-extrabold">
                             <td colspan="2" class="px-4 py-2.5 text-[#0F2D59]">Total Assets</td>
-                            <td class="px-4 py-2.5 text-right font-mono text-[#0F2D59]">{{ $bs['total_assets']['formatted'] ?? 'GHS 0.00' }}</td>
+                            <td class="px-4 py-2.5 text-right font-mono text-[#0F2D59]">{{ $bs['total_assets']['formatted_amount'] ?? 'GHS 0.00' }}</td>
                         </tr>
 
                         <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-[#0F2D59] uppercase text-[10px]">Liabilities &amp; Equity / Accumulated Funds</td></tr>
@@ -218,11 +239,11 @@
                         <tr>
                             <td class="px-4 py-2 font-mono text-slate-500">3900</td>
                             <td class="px-4 py-2 font-semibold text-slate-800">Accumulated Surplus / (Deficit)</td>
-                            <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $bs['accumulated_surplus']['formatted'] ?? 'GHS 0.00' }}</td>
+                            <td class="px-4 py-2 text-right font-mono font-bold text-slate-900">{{ $bs['accumulated_surplus']['formatted_amount'] ?? 'GHS 0.00' }}</td>
                         </tr>
                         <tr class="bg-emerald-50/70 font-extrabold">
                             <td colspan="2" class="px-4 py-2.5 text-emerald-900">Total Liabilities &amp; Funds</td>
-                            <td class="px-4 py-2.5 text-right font-mono text-emerald-900">{{ $bs['total_liabilities_and_funds']['formatted'] ?? 'GHS 0.00' }}</td>
+                            <td class="px-4 py-2.5 text-right font-mono text-emerald-900">{{ $bs['total_liabilities_and_funds']['formatted_amount'] ?? 'GHS 0.00' }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -237,7 +258,7 @@
                     <p class="text-xs text-slate-500">{{ $ie['from_date'] }} to {{ $ie['to_date'] }}</p>
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-50 text-[#0F2D59]">
-                    Net: {{ $ie['net_surplus']['formatted'] ?? 'GHS 0.00' }}
+                    Net: {{ $ie['net_surplus']['formatted_amount'] ?? 'GHS 0.00' }}
                 </span>
             </div>
             <div class="overflow-x-auto">
@@ -262,7 +283,7 @@
                         @endforelse
                         <tr class="bg-emerald-50/60 font-extrabold">
                             <td colspan="2" class="px-4 py-2 text-emerald-900">Total Income</td>
-                            <td class="px-4 py-2 text-right font-mono text-emerald-900">{{ $ie['total_income']['formatted'] ?? 'GHS 0.00' }}</td>
+                            <td class="px-4 py-2 text-right font-mono text-emerald-900">{{ $ie['total_income']['formatted_amount'] ?? 'GHS 0.00' }}</td>
                         </tr>
 
                         <tr class="bg-slate-50/80"><td colspan="3" class="px-4 py-2 font-extrabold text-rose-800 uppercase text-[10px]">Expenditure</td></tr>
@@ -277,7 +298,7 @@
                         @endforelse
                         <tr class="bg-rose-50/60 font-extrabold">
                             <td colspan="2" class="px-4 py-2 text-rose-900">Total Expenditure</td>
-                            <td class="px-4 py-2 text-right font-mono text-rose-900">{{ $ie['total_expenses']['formatted'] ?? 'GHS 0.00' }}</td>
+                            <td class="px-4 py-2 text-right font-mono text-rose-900">{{ $ie['total_expenses']['formatted_amount'] ?? 'GHS 0.00' }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -285,7 +306,47 @@
         </div>
     </div>
 
+        <!-- On-Screen Trial Balance -->
+        <div class="pyc-card overflow-hidden">
+            <div class="pyc-card-header">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Trial Balance</h2>
+                    <p class="text-xs text-slate-500">{{ $trialBalanceDataset['period_label'] }}</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="pyc-thead">
+                        <tr>
+                            @foreach($trialBalanceDataset['headers'] as $th)
+                                <th class="px-4 py-2.5 text-left font-semibold">{{ $th }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($trialBalanceDataset['rows'] as $tr)
+                            <tr>
+                                @foreach($tr as $cell)
+                                    <td class="px-4 py-2 font-mono text-slate-800">{{ $cell }}</td>
+                                @endforeach
+                            </tr>
+                        @empty
+                            <tr><td colspan="{{ count($trialBalanceDataset['headers']) }}" class="px-4 py-6 text-center text-slate-400">No ledger balances yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>{{-- End Statements Tab --}}
+
     <!-- Cost Accounting & Cost-Center Profitability -->
+    <div id="pycReportPanel-costing" class="pyc-rep-panel hidden space-y-4">
+        @can('reports.export')
+            <div class="flex justify-end gap-2 text-xs">
+                <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => 'cost_accounting', 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-[#0F2D59] hover:bg-sky-50">Export Cost Accounting PDF</a>
+                <a href="{{ route('reports.export', ['format' => 'csv', 'report' => 'cost_accounting', 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-emerald-700 hover:bg-emerald-50">Export Excel CSV</a>
+            </div>
+        @endcan
     <div class="pyc-card overflow-hidden">
         <div class="pyc-card-header flex-wrap gap-3">
             <div>
@@ -360,8 +421,16 @@
             </div>
         </div>
     </div>
+    </div>{{-- End Costing Tab --}}
 
     <!-- Budget Reconciliation & Balances Report -->
+    <div id="pycReportPanel-budgets" class="pyc-rep-panel hidden space-y-4">
+        @can('reports.export')
+            <div class="flex justify-end gap-2 text-xs">
+                <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => 'budget_reconciliation', 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-[#0F2D59] hover:bg-sky-50">Export Budgets PDF</a>
+                <a href="{{ route('reports.export', ['format' => 'csv', 'report' => 'budget_reconciliation', 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold text-emerald-700 hover:bg-emerald-50">Export Excel CSV</a>
+            </div>
+        @endcan
     <div class="pyc-card overflow-hidden">
         <div class="pyc-card-header flex-wrap gap-3">
             <div>
@@ -422,6 +491,67 @@
             </table>
         </div>
     </div>
+    </div>{{-- End Budgets Tab --}}
+
+    <!-- Registers & Arrears Tab (Viewable On-Screen) -->
+    <div id="pycReportPanel-registers" class="pyc-rep-panel hidden space-y-6">
+        @foreach([
+            ['key' => 'member_arrears', 'dataset' => $arrearsDataset],
+            ['key' => 'expenses_register', 'dataset' => $expensesDataset],
+            ['key' => 'membership_register', 'dataset' => $membershipDataset],
+        ] as $regBlock)
+            @php $ds = $regBlock['dataset']; @endphp
+            <div class="pyc-card overflow-hidden">
+                <div class="pyc-card-header flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">{{ $ds['title'] }}</h2>
+                        <p class="text-xs text-slate-500">{{ $ds['period_label'] }} &bull; {{ count($ds['rows']) }} record(s)</p>
+                    </div>
+                    @can('reports.export')
+                        <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden bg-white text-xs">
+                            <a href="{{ route('reports.export', ['format' => 'pdf', 'report' => $regBlock['key'], 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 hover:bg-sky-50 font-bold text-[#0F2D59]">PDF</a>
+                            <a href="{{ route('reports.export', ['format' => 'csv', 'report' => $regBlock['key'], 'from' => $snapshot['from_date'], 'to' => $snapshot['to_date']]) }}" class="px-3 py-1.5 hover:bg-emerald-50 font-bold text-emerald-700 border-l border-slate-200">Excel CSV</a>
+                        </div>
+                    @endcan
+                </div>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="min-w-full divide-y divide-slate-200 text-xs">
+                        <thead class="pyc-thead sticky top-0">
+                            <tr>
+                                @foreach($ds['headers'] as $h)
+                                    <th class="px-4 py-2.5 text-left font-semibold">{{ $h }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($ds['rows'] as $row)
+                                <tr class="hover:bg-slate-50/70">
+                                    @foreach($row as $cell)
+                                        <td class="px-4 py-2 text-slate-700">{{ $cell }}</td>
+                                    @endforeach
+                                </tr>
+                            @empty
+                                <tr><td colspan="{{ count($ds['headers']) }}" class="px-4 py-6 text-center text-slate-400">No records found for this period.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endforeach
+    </div>
+
+    <script>
+        window.pycSwitchReportTab = function (tab) {
+            document.querySelectorAll('.pyc-rep-panel').forEach((p) => p.classList.add('hidden'));
+            document.getElementById('pycReportPanel-' + tab)?.classList.remove('hidden');
+            document.querySelectorAll('.pyc-rep-tab').forEach((b) => {
+                const active = b.getAttribute('data-report-tab') === tab;
+                b.className = active
+                    ? 'pyc-rep-tab px-3.5 py-2 rounded-xl bg-[#0F2D59] text-white cursor-pointer'
+                    : 'pyc-rep-tab px-3.5 py-2 rounded-xl text-slate-600 hover:text-[#0F2D59] cursor-pointer';
+            });
+        };
+    </script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {

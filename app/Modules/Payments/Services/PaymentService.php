@@ -540,7 +540,12 @@ class PaymentService
                 ]];
             } elseif ($targetType === 'campaign' && $campaign !== null) {
                 $campaign->loadMissing('type');
-                $creditAccountCode = (string) ($campaign->type?->income_account_code ?: '4000');
+                $isNonDuesCampaign = $campaign->frequency !== 'monthly'
+                    || str_contains(strtolower((string) ($campaign->type?->name ?? '')), 'event');
+                $creditAccountCode = (string) ($campaign->type?->income_account_code ?: ($isNonDuesCampaign ? '4100' : '4000'));
+                if ($isNonDuesCampaign && $creditAccountCode === '4000') {
+                    $creditAccountCode = '4100';
+                }
 
                 if ($locked->member_id !== null) {
                     $campPeriod = 'CAMP-' . now('Africa/Accra')->format('Y-m');

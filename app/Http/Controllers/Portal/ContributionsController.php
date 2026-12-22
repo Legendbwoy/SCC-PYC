@@ -210,12 +210,12 @@ class ContributionsController extends Controller
                 ->whereIn('member_obligation_id', $obligationIds)
                 ->exists());
 
-        $hasActiveDirectPayments = \App\Modules\Payments\Models\Payment::query()
-            ->where('contribution_campaign_id', $campaign->id)
+        $hasEventPayments = \App\Modules\Payments\Models\Payment::query()
+            ->whereHas('event', static fn ($eq) => $eq->where('contribution_campaign_id', $campaign->id))
             ->whereIn('approval_status', ['awaiting_approval', 'approved'])
             ->exists();
 
-        if ($hasPaidObligations || $hasActiveDirectPayments) {
+        if ($hasPaidObligations || $hasEventPayments) {
             return redirect()
                 ->route('contributions.index')
                 ->withErrors(['campaign' => "Cannot delete '{$campaign->title}' because payments are still linked or allocated to it. Click 'Open / Resolve' to move those payments to another type first."]);
@@ -225,10 +225,6 @@ class ContributionsController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($campaign): void {
             \App\Modules\Events\Models\PycEvent::query()
-                ->where('contribution_campaign_id', $campaign->id)
-                ->update(['contribution_campaign_id' => null]);
-
-            \App\Modules\Payments\Models\Payment::query()
                 ->where('contribution_campaign_id', $campaign->id)
                 ->update(['contribution_campaign_id' => null]);
 

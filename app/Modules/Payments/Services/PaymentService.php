@@ -575,9 +575,6 @@ class PaymentService
             $locked->update([
                 'payment_type' => $targetType === 'event' ? 'event' : 'dues',
                 'event_id' => $targetType === 'event' ? $event?->id : null,
-                'contribution_campaign_id' => $targetType === 'campaign'
-                    ? $campaign?->id
-                    : ($targetType === 'event' ? $event?->contribution_campaign_id : null),
                 'requested_allocations' => $explicitAllocations !== [] ? $explicitAllocations : null,
                 'journal_entry_id' => null,
             ]);

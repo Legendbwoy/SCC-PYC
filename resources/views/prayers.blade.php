@@ -861,17 +861,40 @@
                 return sorted[0];
             }
 
+            let adminDefaultsLoaded = false;
+
             function populateVoices() {
                 const leaderEl = document.getElementById('pycVoiceLeader');
                 const respEl = document.getElementById('pycVoiceResponse');
                 if (!leaderEl || !respEl) return;
 
-                const prevLeader = leaderEl.value;
-                const prevResp = respEl.value;
-
                 availableVoices = ('speechSynthesis' in window)
                     ? [...(window.speechSynthesis.getVoices() || [])].sort((a, b) => voiceHumanScore(b, 'en') - voiceHumanScore(a, 'en'))
                     : [];
+
+                if (leaderEl.tagName !== 'SELECT' || respEl.tagName !== 'SELECT') {
+                    if (!adminDefaultsLoaded) {
+                        const leaderParishVoices = parishVoices.filter(v => v.id !== 'church:response');
+                        const respParishVoices = parishVoices.filter(v => v.id !== 'church:leader');
+                        const naturalVoices = availableVoices.filter(v => voiceHumanScore(v, 'en') >= 60 || voiceHumanScore(v, 'la') >= 120);
+
+                        if (!leaderEl.value) {
+                            if (leaderParishVoices.length > 0) leaderEl.value = leaderParishVoices[0].id;
+                            else if (neuralEnabled && neuralVoices.length > 0) leaderEl.value = neuralVoices[0].id;
+                            else if (studioEnabled && studioVoices.length > 0) leaderEl.value = studioVoices[0].id;
+                            else if (naturalVoices.length > 0) leaderEl.value = naturalVoices[0].voiceURI;
+                        }
+                        if (!respEl.value || respEl.value === 'solo') {
+                            if (respParishVoices.length > 0) respEl.value = respParishVoices[0].id;
+                            else respEl.value = 'chorus:congregation';
+                        }
+                    }
+                    pycUpdateVoiceHint();
+                    return;
+                }
+
+                const prevLeader = leaderEl.value;
+                const prevResp = respEl.value;
 
                 const leaderParishVoices = parishVoices.filter(v => v.id !== 'church:response');
                 const respParishVoices = parishVoices.filter(v => v.id !== 'church:leader');
@@ -980,9 +1003,11 @@
                     const rEl = document.getElementById('pycVoiceResponse');
                     if (data.defaultLeaderVoice && lEl) {
                         lEl.value = data.defaultLeaderVoice;
+                        adminDefaultsLoaded = true;
                     }
                     if (data.defaultResponseVoice && rEl) {
                         rEl.value = data.defaultResponseVoice;
+                        adminDefaultsLoaded = true;
                     }
                     pycUpdateVoiceHint();
                 } catch (_) {}
@@ -992,7 +1017,7 @@
                 populateVoices();
                 window.speechSynthesis.onvoiceschanged = populateVoices;
             }
-            loadStudioVoices();
+            const studioVoicesReady = loadStudioVoices();
 
             function splitCallAndResponse(text, isLatin) {
                 const markers = isLatin
@@ -1286,6 +1311,7 @@
             }
 
             async function speakCurrentBead(token) {
+                await studioVoicesReady;
                 const b = beads[beadIndex];
                 if (!b || !isPlaying || token !== playToken) return;
 

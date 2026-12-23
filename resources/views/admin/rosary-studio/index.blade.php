@@ -595,13 +595,13 @@
         <div class="lg:col-span-4 space-y-6">
             <div class="pyc-card p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-base font-extrabold text-slate-900">Studio HD Voice Synthesis</h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $hasRosaryOpenAiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
-                        {{ $hasRosaryOpenAiKey ? 'Active' : 'Not Configured' }}
+                    <h2 class="text-base font-extrabold text-slate-900">Default Voices &amp; Studio HD</h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        {{ $hasRosaryOpenAiKey ? 'Studio HD Active' : 'Human Voices Active' }}
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Optionally configure a Cloud Voice Synthesis API key to enable Studio HD voices (Onyx, Nova, Echo, Shimmer, Fable). Generated audio is cached permanently on disk.
+                    Choose the default human voices used across the Interactive Rosary, Daily Readings, and Angelus. Optionally add a Cloud Voice Synthesis API key for Studio HD voices (Onyx, Nova, Echo, Shimmer, Fable).
                 </p>
                 <form method="POST" action="{{ route('admin.rosary-studio.settings') }}" class="space-y-3">
                     @csrf
@@ -678,7 +678,12 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Synthesis API Key</label>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <label class="block text-xs font-semibold text-slate-700">Voice Synthesis API Key (Optional)</label>
+                            <span class="text-[10px] font-bold {{ $hasRosaryOpenAiKey ? 'text-emerald-700' : 'text-slate-400' }}">
+                                {{ $hasRosaryOpenAiKey ? 'HD Key Set' : 'Optional' }}
+                            </span>
+                        </div>
                         <input type="password" name="rosary_openai_api_key" autocomplete="new-password"
                                placeholder="{{ $hasRosaryOpenAiKey ? '•••••••••••••••• (leave blank to keep)' : 'sk-...' }}"
                                class="pyc-input py-2 text-xs font-mono">

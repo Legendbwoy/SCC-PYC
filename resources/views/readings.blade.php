@@ -335,7 +335,7 @@
                 } catch (_) {}
             }
 
-            initVoices();
+            const initVoicesReady = initVoices();
 
             async function speakPassage(text, voiceId, rate, token, readingKey = null) {
                 if (!isPlaying || token !== playToken) return false;
@@ -416,6 +416,7 @@
             };
 
             async function playSequence(keys, token) {
+                await initVoicesReady;
                 const voiceId = document.getElementById('pycReadingsVoice')?.value || '';
                 const rate = parseFloat(document.getElementById('pycReadingsRate')?.value || '0.95');
 

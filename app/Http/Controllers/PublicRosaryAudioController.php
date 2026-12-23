@@ -260,10 +260,12 @@ class PublicRosaryAudioController extends Controller
         @unlink($tmpFile);
 
         try {
-            $result = Process::timeout(15)->run([
-                'python',
-                '-m',
-                'edge_tts',
+            $cmd = $this->resolveEdgeTtsCommand();
+            if ($cmd === null) {
+                return null;
+            }
+
+            $result = Process::timeout(15)->run(array_merge($cmd, [
                 '--voice',
                 $edgeVoice,
                 '--rate='.$rateStr,
@@ -271,7 +273,7 @@ class PublicRosaryAudioController extends Controller
                 $text,
                 '--write-media',
                 $mp3Tmp,
-            ]);
+            ]));
 
             if ($result->successful() && is_file($mp3Tmp) && filesize($mp3Tmp) > 0) {
                 $bytes = @file_get_contents($mp3Tmp);
@@ -292,15 +294,44 @@ class PublicRosaryAudioController extends Controller
         return null;
     }
 
+    private ?array $resolvedEdgeCmd = null;
+    private bool $edgeCmdChecked = false;
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function resolveEdgeTtsCommand(): ?array
+    {
+        if ($this->edgeCmdChecked) {
+            return $this->resolvedEdgeCmd;
+        }
+        $this->edgeCmdChecked = true;
+
+        $candidates = [
+            ['python3', '-m', 'edge_tts'],
+            ['python', '-m', 'edge_tts'],
+            ['edge-tts'],
+            ['py', '-m', 'edge_tts'],
+        ];
+
+        foreach ($candidates as $cmd) {
+            try {
+                $result = Process::timeout(4)->run(array_merge($cmd, ['--version']));
+                if ($result->successful()) {
+                    $this->resolvedEdgeCmd = $cmd;
+
+                    return $cmd;
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        return null;
+    }
+
     private function hasEdgeTts(): bool
     {
-        try {
-            $result = Process::timeout(4)->run(['python', '-m', 'edge_tts', '--version']);
-
-            return $result->successful();
-        } catch (\Throwable) {
-            return false;
-        }
+        return $this->resolveEdgeTtsCommand() !== null;
     }
 
     private function resolveOpenAiKey(): string

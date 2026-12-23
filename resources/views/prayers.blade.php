@@ -1158,32 +1158,110 @@
 
             async function playChorusEnsemble(urls, token) {
                 if (!isPlaying || token !== playToken || !urls.length) return false;
-                const pans = [-0.55, 0.0, 0.55];
-                const delays = [0, 26, 52];
+                const pans = [-0.45, 0.0, 0.45];
 
-                let ctx = null;
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) ctx = new AudioCtx();
-                } catch (_) {}
+                // Sample-accurate Web Audio sync + cadence alignment so all 3 voices stay together
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    let ctx = null;
+                    try {
+                        ctx = new AudioCtx();
+                        if (ctx.state === 'suspended') {
+                            await ctx.resume().catch(() => {});
+                        }
 
+                        const buffers = await Promise.all(urls.map(async (url) => {
+                            const res = await fetch(url);
+                            if (!res.ok) throw new Error('fetch failed');
+                            const arr = await res.arrayBuffer();
+                            return await ctx.decodeAudioData(arr);
+                        }));
+
+                        if (!isPlaying || token !== playToken) {
+                            ctx.close().catch(() => {});
+                            return false;
+                        }
+
+                        const sortedDurs = buffers.map(b => b.duration).sort((a, b) => a - b);
+                        const targetDur = sortedDurs[Math.floor(sortedDurs.length / 2)] || buffers[0].duration;
+                        const t0 = ctx.currentTime + 0.03;
+
+                        return await new Promise(resolve => {
+                            let settled = 0;
+                            const sources = [];
+                            let stopped = false;
+
+                            const cleanup = (ok) => {
+                                if (stopped) return;
+                                stopped = true;
+                                sources.forEach(s => { try { s.stop(); } catch (_) {} });
+                                activeChorusEls = [];
+                                ctx.close().catch(() => {});
+                                resolve(ok);
+                            };
+
+                            activeChorusEls = [{
+                                pause: () => cleanup(false),
+                            }];
+
+                            buffers.forEach((buf, idx) => {
+                                const src = ctx.createBufferSource();
+                                src.buffer = buf;
+                                const ratio = targetDur > 0 ? (buf.duration / targetDur) : 1.0;
+                                src.playbackRate.value = Math.min(1.08, Math.max(0.92, ratio));
+
+                                const gain = ctx.createGain();
+                                gain.gain.value = idx === 0 ? 0.62 : 0.48;
+
+                                if (typeof ctx.createStereoPanner === 'function') {
+                                    const panner = ctx.createStereoPanner();
+                                    panner.pan.value = pans[idx % pans.length];
+                                    src.connect(gain);
+                                    gain.connect(panner);
+                                    panner.connect(ctx.destination);
+                                } else {
+                                    src.connect(gain);
+                                    gain.connect(ctx.destination);
+                                }
+
+                                src.onended = () => {
+                                    settled++;
+                                    if (settled >= buffers.length) {
+                                        cleanup(isPlaying && token === playToken);
+                                    }
+                                };
+
+                                sources.push(src);
+                                src.start(t0);
+                            });
+                        });
+                    } catch (_) {
+                        if (ctx) ctx.close().catch(() => {});
+                    }
+                }
+
+                // Fallback: synchronized HTMLAudioElement start after readyState >= 3
                 const audios = urls.map((url, idx) => {
                     const a = new Audio(url);
                     a.crossOrigin = 'anonymous';
-                    a.volume = idx === 0 ? 0.85 : 0.72;
-                    if (ctx && typeof ctx.createStereoPanner === 'function') {
-                        try {
-                            const src = ctx.createMediaElementSource(a);
-                            const panner = ctx.createStereoPanner();
-                            panner.pan.value = pans[idx % pans.length];
-                            src.connect(panner);
-                            panner.connect(ctx.destination);
-                        } catch (_) {}
-                    }
+                    a.preload = 'auto';
+                    a.volume = idx === 0 ? 0.72 : 0.58;
                     return a;
                 });
 
                 activeChorusEls = audios;
+
+                await Promise.all(audios.map(a => new Promise(res => {
+                    if (a.readyState >= 3) return res();
+                    const done = () => { a.removeEventListener('canplaythrough', done); res(); };
+                    a.addEventListener('canplaythrough', done, { once: true });
+                    setTimeout(done, 1500);
+                })));
+
+                if (!isPlaying || token !== playToken) {
+                    activeChorusEls = [];
+                    return false;
+                }
 
                 return new Promise(resolve => {
                     let settled = 0;
@@ -1191,43 +1269,81 @@
                         settled++;
                         if (settled >= audios.length) {
                             activeChorusEls = [];
-                            if (ctx) ctx.close().catch(() => {});
                             resolve(isPlaying && token === playToken);
                         }
                     };
-
-                    audios.forEach((a, idx) => {
+                    audios.forEach(a => {
                         a.onended = finishOne;
                         a.onerror = finishOne;
-                        setTimeout(() => {
-                            if (!isPlaying || token !== playToken) {
-                                finishOne();
-                                return;
-                            }
-                            a.play().catch(finishOne);
-                        }, delays[idx] || 0);
+                        a.play().catch(finishOne);
                     });
                 });
             }
 
-            async function speakWithBackend(text, voiceId, shortLang, rate, token, withChoir = false) {
+            const studioInFlightCache = new Map();
+
+            function preloadAudioUrls(entry) {
+                const list = (entry?.urls && entry.urls.length) ? entry.urls : (entry?.url ? [entry.url] : []);
+                list.forEach(u => {
+                    try {
+                        const a = new Audio(u);
+                        a.preload = 'auto';
+                    } catch (_) {}
+                });
+            }
+
+            async function fetchBackendAudio(text, voiceId, shortLang, rate) {
                 const cacheKey = `${voiceId}|${shortLang}|${rate}|${text}`;
-                let cached = studioAudioCache.get(cacheKey);
-                if (!cached) {
-                    const res = await fetch('{{ route('rosary.speak') }}', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        },
-                        body: JSON.stringify({ text, voice: voiceId, lang: shortLang, speed: rate }),
-                    });
-                    if (!res.ok) return null;
-                    const data = await res.json();
-                    if (!data.available) return null;
-                    cached = { url: data.url, urls: Array.isArray(data.urls) ? data.urls : null };
-                    studioAudioCache.set(cacheKey, cached);
+                if (studioAudioCache.has(cacheKey)) {
+                    return studioAudioCache.get(cacheKey);
                 }
+                if (studioInFlightCache.has(cacheKey)) {
+                    return await studioInFlightCache.get(cacheKey);
+                }
+
+                const promise = (async () => {
+                    try {
+                        const res = await fetch('{{ route('rosary.speak') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            },
+                            body: JSON.stringify({ text, voice: voiceId, lang: shortLang, speed: rate }),
+                        });
+                        if (!res.ok) return null;
+                        const data = await res.json();
+                        if (!data.available) return null;
+                        const entry = { url: data.url, urls: Array.isArray(data.urls) ? data.urls : null };
+                        studioAudioCache.set(cacheKey, entry);
+                        preloadAudioUrls(entry);
+                        return entry;
+                    } catch (_) {
+                        return null;
+                    } finally {
+                        studioInFlightCache.delete(cacheKey);
+                    }
+                })();
+
+                studioInFlightCache.set(cacheKey, promise);
+                return await promise;
+            }
+
+            function prefetchSegment(text, voiceURI, langCode, rate) {
+                if (!text || !voiceURI) return;
+                const shortLang = langCode.startsWith('la') ? 'la' : 'en';
+                if (voiceURI === 'chorus:congregation' && neuralEnabled) {
+                    fetchBackendAudio(text, 'chorus:congregation', shortLang, rate);
+                } else if (voiceURI.startsWith('neural:') && neuralEnabled) {
+                    fetchBackendAudio(text, voiceURI, shortLang, rate);
+                } else if (voiceURI.startsWith('studio:') && studioEnabled) {
+                    fetchBackendAudio(text, voiceURI, shortLang, rate);
+                }
+            }
+
+            async function speakWithBackend(text, voiceId, shortLang, rate, token, withChoir = false) {
+                const cached = await fetchBackendAudio(text, voiceId, shortLang, rate);
+                if (!cached) return null;
 
                 if (cached.urls && cached.urls.length > 1) {
                     return await playChorusEnsemble(cached.urls, token);
@@ -1353,10 +1469,28 @@
                         ? [track.text]
                         : splitCallAndResponse(track.text, track.isLatin);
 
+                    if (parts.length > 1) {
+                        const respVoicePrefetch = respSetting === 'chorus:congregation' && studioEnabled ? 'studio:alloy' : respVoice;
+                        prefetchSegment(parts[1], respVoicePrefetch, track.lang, rate);
+                    }
+
                     for (let i = 0; i < parts.length; i++) {
                         const isResp = i > 0;
                         const isChorus = isResp && (respSetting === 'chorus:congregation' || respSetting === 'church:response' || respSetting === 'studio:alloy');
                         const voice = isResp ? (respSetting === 'chorus:congregation' && studioEnabled ? 'studio:alloy' : respVoice) : leaderVoice;
+
+                        // Prefetch next bead's opening while final part of current bead plays
+                        if (i === parts.length - 1 && beadIndex + 1 < beads.length) {
+                            const nb = beads[beadIndex + 1];
+                            if (nb?.prayer) {
+                                const nextText = track.isLatin ? nb.prayer.latin : nb.prayer.english;
+                                const nextParts = respSetting === 'solo' ? [nextText] : splitCallAndResponse(nextText, track.isLatin);
+                                if (nextParts[0]) {
+                                    prefetchSegment(nextParts[0], leaderVoice, track.lang, rate);
+                                }
+                            }
+                        }
+
                         document.getElementById('pycAudioStatus').textContent =
                             parts.length > 1
                                 ? (isResp ? (isChorus ? 'Congregation / Choir responding...' : 'Response speaking...') : 'Leader speaking...')

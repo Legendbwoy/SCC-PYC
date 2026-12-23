@@ -263,7 +263,7 @@ class ScriptureTextService
                 continue;
             }
             $citation = (string) $readings[$key];
-            $passage = $this->fetchCatholicBiblePassage($citation);
+            $passage = $this->fetchCatholicBiblePassage($citation, $key === 'psalm');
             $resolved[$key] = [
                 'label' => $label,
                 'citation' => $citation,
@@ -345,11 +345,55 @@ class ScriptureTextService
     }
 
     /**
+     * Common Roman Lectionary Responsorial Psalm antiphons (used when live Universalis is unavailable).
+     *
+     * @var array<int, string>
+     */
+    private const PSALM_RESPONSES = [
+        19 => 'Lord, you have the words of everlasting life.',
+        22 => 'My God, my God, why have you abandoned me?',
+        23 => 'The Lord is my shepherd; there is nothing I shall want.',
+        24 => 'Let the Lord enter; he is king of glory.',
+        25 => 'To you, O Lord, I lift my soul.',
+        27 => 'The Lord is my light and my salvation.',
+        29 => 'The Lord will bless his people with peace.',
+        33 => 'Lord, let your mercy be on us, as we place our trust in you.',
+        34 => 'Taste and see the goodness of the Lord.',
+        40 => 'Here I am, Lord; I come to do your will.',
+        45 => 'The queen stands at your right hand, arrayed in gold.',
+        47 => 'God mounts his throne to shouts of joy: a blare of trumpets for the Lord.',
+        51 => 'Create a clean heart in me, O God.',
+        67 => 'O God, let all the nations praise you!',
+        72 => 'Lord, every nation on earth will adore you.',
+        80 => 'Lord, make us turn to you; let us see your face and we shall be saved.',
+        85 => 'Lord, let us see your kindness, and grant us your salvation.',
+        89 => 'For ever I will sing the goodness of the Lord.',
+        90 => 'In every age, O Lord, you have been our refuge.',
+        91 => 'Be with me, Lord, when I am in trouble.',
+        95 => 'If today you hear his voice, harden not your hearts.',
+        96 => 'Today is born our Savior, Christ the Lord.',
+        98 => 'All the ends of the earth have seen the saving power of God.',
+        103 => 'The Lord is kind and merciful.',
+        104 => 'Lord, send out your Spirit, and renew the face of the earth.',
+        113 => 'Praise the name of the Lord.',
+        116 => 'Our blessing-cup is a communion with the Blood of Christ.',
+        117 => 'Go out to all the world and tell the Good News.',
+        118 => 'This is the day the Lord has made; let us rejoice and be glad.',
+        122 => 'Let us go rejoicing to the house of the Lord.',
+        126 => 'The Lord has done great things for us; we are filled with joy.',
+        128 => 'Blessed are those who fear the Lord.',
+        130 => 'With the Lord there is mercy, and fullness of redemption.',
+        138 => 'In the sight of the angels I will sing your praises, Lord.',
+        145 => 'The hand of the Lord feeds us; he answers all our needs.',
+        146 => 'Praise the Lord, my soul!',
+    ];
+
+    /**
      * @return array{reference: string, text: string}
      */
-    private function fetchCatholicBiblePassage(string $citation): array
+    private function fetchCatholicBiblePassage(string $citation, bool $isPsalm = false): array
     {
-        $cacheKey = sha1('dra|'.$citation);
+        $cacheKey = sha1(($isPsalm ? 'dra_ps_v3|' : 'dra_v3|').$citation);
         $cachePath = "scripture-cache/{$cacheKey}.json";
 
         if (Storage::disk('local')->exists($cachePath)) {
@@ -373,27 +417,54 @@ class ScriptureTextService
         $parts = array_filter(array_map('trim', explode(';', $normalized)));
         $texts = [];
         $lastBook = '';
+        $lastChapter = '';
 
         foreach ($parts as $part) {
-            if (preg_match('/^([1-3]?\s*[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d.*)$/', $part, $m)) {
+            if (preg_match('/^([1-3]?\s*[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(.*))?$/', $part, $m)) {
                 $lastBook = trim($m[1]);
-                $query = "{$lastBook} {$m[2]}";
-            } elseif ($lastBook !== '') {
-                $query = "{$lastBook} {$part}";
+                $lastChapter = $m[2];
+                $verseSpec = trim((string) ($m[3] ?? ''));
+            } elseif ($lastBook !== '' && preg_match('/^(\d+)(?::(.*))?$/', $part, $m)) {
+                $lastChapter = $m[1];
+                $verseSpec = trim((string) ($m[2] ?? ''));
             } else {
-                $query = $part;
+                $segmentText = $this->queryCatholicBibleApi($part);
+                if ($segmentText !== null) {
+                    $texts[] = $segmentText;
+                }
+                continue;
             }
 
-            $segmentText = $this->queryCatholicBibleApi($query);
-            if ($segmentText !== null) {
-                $texts[] = $segmentText;
+            if ($verseSpec === '') {
+                $segmentText = $this->queryCatholicBibleApi("{$lastBook} {$lastChapter}");
+                if ($segmentText !== null) {
+                    $texts[] = $segmentText;
+                }
+                continue;
+            }
+
+            // Expand comma-separated verse ranges (e.g. "1-4, 23-24" or "4-5, 8-10, 14")
+            $subRanges = array_values(array_unique(array_filter(array_map('trim', explode(',', $verseSpec)))));
+            foreach ($subRanges as $sub) {
+                $query = preg_match('/^\d+:/', $sub) === 1
+                    ? "{$lastBook} {$sub}"
+                    : "{$lastBook} {$lastChapter}:{$sub}";
+
+                $segmentText = $this->queryCatholicBibleApi($query);
+                if ($segmentText !== null) {
+                    $texts[] = $segmentText;
+                }
             }
         }
 
         if ($texts !== []) {
+            $bodyText = $isPsalm
+                ? $this->formatResponsorialPsalm($citation, $texts)
+                : implode("\n\n", $texts);
+
             $result = [
                 'reference' => $citation,
-                'text' => implode("\n\n", $texts),
+                'text' => $bodyText,
             ];
             Storage::disk('local')->put($cachePath, json_encode($result, JSON_THROW_ON_ERROR));
 
@@ -404,6 +475,33 @@ class ScriptureTextService
             'reference' => $citation,
             'text' => "Scripture passage: {$citation}.",
         ];
+    }
+
+    /**
+     * Format fallback Responsorial Psalm with official Response (R.) and stanzas.
+     *
+     * @param  list<string>  $stanzas
+     */
+    private function formatResponsorialPsalm(string $citation, array $stanzas): string
+    {
+        $responseLine = 'The Lord is kind and merciful.';
+        if (preg_match('/Ps\s+(\d+)/i', $citation, $pm)) {
+            $psNum = (int) $pm[1];
+            if (isset(self::PSALM_RESPONSES[$psNum])) {
+                $responseLine = self::PSALM_RESPONSES[$psNum];
+            }
+        } elseif (str_contains($citation, 'Is 12')) {
+            $responseLine = 'Cry out with joy and gladness: for among you is the great and Holy One of Israel.';
+        } elseif (str_contains($citation, 'Lk 1')) {
+            $responseLine = 'My soul rejoices in my God.';
+        }
+
+        $out = ["R. {$responseLine}"];
+        foreach ($stanzas as $stanza) {
+            $out[] = trim($stanza)."\nR. {$responseLine}";
+        }
+
+        return implode("\n\n", $out);
     }
 
     private function normalizeCitation(string $citation): ?string
@@ -419,9 +517,65 @@ class ScriptureTextService
             $clean = (string) preg_replace('/\b'.preg_quote($abbr, '/').'\b/', $info['api'], $clean);
         }
 
-        $clean = (string) preg_replace('/(\d+:\d+-\d+)(?:,\s*[\d-]+)+/', '$1', $clean);
-
         return trim($clean);
+    }
+
+    /**
+     * Map Hebrew/Lectionary chapter & verse references to Douay-Rheims (Vulgate) numbering.
+     */
+    private function mapToDouayRheimsQuery(string $query): string
+    {
+        if (! preg_match('/^([1-3]?\s*[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/', trim($query), $m)) {
+            return $query;
+        }
+
+        $book = trim($m[1]);
+        $chapter = (int) $m[2];
+        $vStart = isset($m[3]) ? (int) $m[3] : null;
+        $vEnd = isset($m[4]) ? (int) $m[4] : $vStart;
+
+        if (strcasecmp($book, 'Psalms') === 0) {
+            $draChapter = $chapter;
+            if ($chapter >= 11 && $chapter <= 113) {
+                $draChapter = $chapter - 1;
+            } elseif ($chapter === 114 || $chapter === 115) {
+                $draChapter = 113;
+            } elseif ($chapter === 116) {
+                $draChapter = ($vStart !== null && $vStart >= 10) ? 115 : 114;
+                if ($vStart !== null && $vStart >= 10) {
+                    $vStart -= 9;
+                    $vEnd = $vEnd !== null ? $vEnd - 9 : $vStart;
+                }
+            } elseif ($chapter >= 117 && $chapter <= 146) {
+                $draChapter = $chapter - 1;
+            } elseif ($chapter === 147) {
+                $draChapter = ($vStart !== null && $vStart >= 12) ? 147 : 146;
+                if ($vStart !== null && $vStart >= 12) {
+                    $vStart -= 11;
+                    $vEnd = $vEnd !== null ? $vEnd - 11 : $vStart;
+                }
+            }
+
+            if ($vStart === null) {
+                return "Psalms {$draChapter}";
+            }
+
+            return $vEnd !== null && $vEnd !== $vStart
+                ? "Psalms {$draChapter}:{$vStart}-{$vEnd}"
+                : "Psalms {$draChapter}:{$vStart}";
+        }
+
+        // Malachi 3:19-24 in Hebrew/Lectionary = Malachi 4:1-6 in Douay-Rheims
+        if (strcasecmp($book, 'Malachi') === 0 && $chapter === 3 && $vStart !== null && $vStart >= 19) {
+            $newStart = $vStart - 18;
+            $newEnd = ($vEnd !== null && $vEnd >= 19) ? $vEnd - 18 : $newStart;
+
+            return $newEnd !== $newStart
+                ? "Malachi 4:{$newStart}-{$newEnd}"
+                : "Malachi 4:{$newStart}";
+        }
+
+        return $query;
     }
 
     private function queryCatholicBibleApi(string $query): ?string
@@ -436,10 +590,11 @@ class ScriptureTextService
      */
     private function queryCatholicBibleApiWithVerses(string $query): ?array
     {
-        // Try Douay-Rheims Catholic Bible (dra) first, then WEB British Edition (webbe)
+        // Try Douay-Rheims Catholic Bible (dra, with Vulgate numbering) first, then WEB British Edition (webbe)
         foreach (['dra', 'webbe'] as $translation) {
             try {
-                $url = 'https://bible-api.com/'.rawurlencode($query).'?translation='.$translation;
+                $apiQuery = $translation === 'dra' ? $this->mapToDouayRheimsQuery($query) : $query;
+                $url = 'https://bible-api.com/'.rawurlencode($apiQuery).'?translation='.$translation;
                 $response = Http::timeout(6)->get($url);
                 if (! $response->successful()) {
                     continue;
@@ -450,13 +605,22 @@ class ScriptureTextService
                     continue;
                 }
 
+                $verseOffset = 0;
+                if ($translation === 'dra' && preg_match('/^Malachi\s+3:(\d+)/i', trim($query), $mm) && (int) $mm[1] >= 19) {
+                    $verseOffset = 18;
+                } elseif ($translation === 'dra' && preg_match('/^Psalms\s+116:(\d+)/i', trim($query), $pm116) && (int) $pm116[1] >= 10) {
+                    $verseOffset = 9;
+                } elseif ($translation === 'dra' && preg_match('/^Psalms\s+147:(\d+)/i', trim($query), $pm147) && (int) $pm147[1] >= 12) {
+                    $verseOffset = 11;
+                }
+
                 $verses = [];
                 if (is_array($data['verses'] ?? null)) {
                     foreach ($data['verses'] as $v) {
                         if (! is_array($v)) {
                             continue;
                         }
-                        $num = (int) ($v['verse'] ?? 0);
+                        $num = (int) ($v['verse'] ?? 0) + $verseOffset;
                         $vText = trim((string) preg_replace('/\s+/', ' ', (string) ($v['text'] ?? '')));
                         if ($num > 0 && $vText !== '') {
                             $verses[] = [
@@ -612,8 +776,12 @@ class ScriptureTextService
             default => $label.'.',
         };
 
+        // Strip visible verse numbers so the audio reader never reads verse digits aloud
+        $spokenBody = (string) preg_replace('/(^|\n)\s*\d{1,3}[a-z]?\s+/i', '$1', $body);
+        $spokenBody = (string) preg_replace('/(?<=[.!?;:’”"\'])\s+\d{1,3}[a-z]?\s+/i', ' ', $spokenBody);
+
         // Replace liturgical symbols like "R." or "℟." so neural voices speak "Response:" naturally
-        $spokenBody = str_replace(['℟.', 'R.', '℣.', 'V.'], ['Response:', 'Response:', '', ''], $body);
+        $spokenBody = str_replace(['℟.', 'R.', '℣.', 'V.'], ['Response:', 'Response:', '', ''], $spokenBody);
         $spokenBody = (string) preg_replace('/\b([A-Za-z0-9]+)\s*:\s*(\d+)/', '$1 chapter $2', $spokenBody);
 
         $outro = match ($key) {

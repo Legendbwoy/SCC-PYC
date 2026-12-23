@@ -146,9 +146,15 @@
             } catch (_) {}
         };
 
+        let activeAngelusAudio = null;
+
         window.pycStopAngelusVoice = function () {
             voicePlaying = false;
             activeVoiceIdx = -1;
+            if (activeAngelusAudio) {
+                activeAngelusAudio.pause();
+                activeAngelusAudio = null;
+            }
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
             }
@@ -157,11 +163,7 @@
             if (lbl) lbl.textContent = 'Play Voice';
         };
 
-        window.pycPlayAngelusVoice = function () {
-            if (!('speechSynthesis' in window)) {
-                if (window.pycToast) window.pycToast('warning', 'Voice synthesis is not supported in this browser.');
-                return;
-            }
+        window.pycPlayAngelusVoice = async function () {
             if (voicePlaying) {
                 window.pycStopAngelusVoice();
                 return;
@@ -170,18 +172,46 @@
             const lines = Array.from(document.querySelectorAll('[data-angelus-line]'));
             if (!lines.length) return;
 
-            window.speechSynthesis.cancel();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             voicePlaying = true;
             activeVoiceIdx = 0;
             const lbl = document.getElementById('pycAngelusPlayLabel');
             if (lbl) lbl.textContent = 'Playing...';
 
-            const voices = window.speechSynthesis.getVoices() || [];
+            let studioCfg = null;
+            try {
+                const res = await fetch('{{ route('rosary.voices') }}');
+                if (res.ok) studioCfg = await res.json();
+            } catch (_) {}
+
+            if (!voicePlaying) return;
+
+            const recordedFull = studioCfg?.parishRecordings?.['leader:en:angelus_full']
+                || studioCfg?.parishRecordings?.['response:en:angelus_full'];
+            const angelusVoice = studioCfg?.defaultAngelusVoice || 'neural:sonia';
+
+            // 1) Play Admin-recorded full Angelus if recorded
+            if (recordedFull && (angelusVoice === 'church:angelus' || !angelusVoice.startsWith('studio:'))) {
+                try {
+                    const audio = new Audio(recordedFull);
+                    activeAngelusAudio = audio;
+                    audio.onended = () => window.pycStopAngelusVoice();
+                    audio.onerror = () => window.pycStopAngelusVoice();
+                    await audio.play();
+                    return;
+                } catch (_) {
+                    activeAngelusAudio = null;
+                }
+            }
+
+            // 2) Play Admin-configured Human Neural / Studio HD voice line by line
+            const useCloudVoice = angelusVoice && (angelusVoice.startsWith('neural:') || angelusVoice.startsWith('studio:'));
+            const voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
             const preferredVoice = voices.find(function (v) {
                 return /^en/i.test(v.lang) && /natural|google|samantha|daniel|aria|jenny/i.test(v.name);
             }) || voices.find(function (v) { return /^en/i.test(v.lang); }) || null;
 
-            const speakNext = function () {
+            const speakNext = async function () {
                 if (!voicePlaying || activeVoiceIdx >= lines.length) {
                     window.pycStopAngelusVoice();
                     return;
@@ -192,6 +222,39 @@
                 el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
                 const text = (el.textContent || '').replace(/\bV\.\s*/g, '').replace(/\bR\.\s*/g, '').trim();
+
+                if (useCloudVoice) {
+                    try {
+                        const r = await fetch('{{ route('rosary.speak') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            },
+                            body: JSON.stringify({ text, voice: angelusVoice, lang: 'en', speed: 0.94 }),
+                        });
+                        if (r.ok) {
+                            const d = await r.json();
+                            if (d.available && d.url && voicePlaying) {
+                                const a = new Audio(d.url);
+                                activeAngelusAudio = a;
+                                a.onended = () => {
+                                    activeAngelusAudio = null;
+                                    activeVoiceIdx++;
+                                    speakNext();
+                                };
+                                a.onerror = () => window.pycStopAngelusVoice();
+                                await a.play();
+                                return;
+                            }
+                        }
+                    } catch (_) {}
+                }
+
+                if (!('speechSynthesis' in window) || !voicePlaying) {
+                    window.pycStopAngelusVoice();
+                    return;
+                }
                 const utter = new SpeechSynthesisUtterance(text);
                 if (preferredVoice) utter.voice = preferredVoice;
                 utter.rate = 0.94;

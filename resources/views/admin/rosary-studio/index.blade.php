@@ -38,12 +38,34 @@
                         </select>
                     </div>
                     <div class="min-w-0">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Rosary Prayer</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Prayer / Reading Slot</label>
                         <select id="pycStudioPrayerKey" name="prayer_key" onchange="pycUpdateTeleprompter()" class="pyc-input w-full py-2.5 text-xs bg-white">
-                            @foreach($rosaryCorePrayers as $pKey => $pMeta)
+                            @foreach(($studioPrayers ?? $rosaryCorePrayers) as $pKey => $pMeta)
                                 <option value="{{ $pKey }}">{{ $pMeta['title'] }}</option>
                             @endforeach
                         </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Version / Take Name (Optional)</label>
+                        <input type="text" name="version_label" placeholder="e.g. Fr. Joseph, Choir Take 2" class="pyc-input w-full py-2 text-xs bg-white">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Voice Group / Pack (Optional)</label>
+                        <input type="text" name="voice_group" list="pycVoiceGroupsList" placeholder="e.g. Parish Choir, Youth Pack" class="pyc-input w-full py-2 text-xs bg-white">
+                        <datalist id="pycVoiceGroupsList">
+                            @foreach($voiceGroups ?? [] as $vg)
+                                <option value="{{ $vg }}"></option>
+                            @endforeach
+                        </datalist>
+                    </div>
+                    <div class="pb-1.5">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" name="make_active" value="1" checked class="rounded border-slate-300 text-[#0F2D59]">
+                            <span>Set as Active Version for this Prayer</span>
+                        </label>
                     </div>
                 </div>
 
@@ -139,7 +161,7 @@
 
             <script>
                 (function () {
-                    const prayers = @json($rosaryCorePrayers);
+                    const prayers = @json($studioPrayers ?? $rosaryCorePrayers);
                     let mediaRecorder = null;
                     let audioChunks = [];
                     let recStream = null;
@@ -496,26 +518,67 @@
                 })();
             </script>
 
+            @if(!empty($voiceGroups))
+                <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-[#0F2D59]">Activate a Voice Group / Pack (All Prayers in Group):</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($voiceGroups as $vg)
+                            <form method="POST" action="{{ route('admin.rosary-studio.groups.activate') }}" class="inline">
+                                @csrf
+                                <input type="hidden" name="voice_group" value="{{ $vg }}">
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#0F2D59] text-white text-[11px] font-bold hover:bg-[#1E549F] cursor-pointer">
+                                    Use Group: {{ $vg }}
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             @if(!empty($parishRecordings))
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     @foreach($parishRecordings as $slotKey => $rec)
                         @php
-                            $pTitle = $rosaryCorePrayers[$rec['prayer_key']]['title'] ?? $rec['prayer_key'];
+                            $pTitle = ($studioPrayers ?? $rosaryCorePrayers)[$rec['prayer_key']]['title'] ?? $rec['prayer_key'];
+                            $isRecActive = array_key_exists('is_active', $rec) ? (bool) $rec['is_active'] : true;
                         @endphp
-                        <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+                        <div class="rounded-xl border {{ $isRecActive ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200 bg-white' }} p-3.5 space-y-2">
                             <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <p class="text-xs font-extrabold text-[#0B2545]">{{ $pTitle }}</p>
-                                    <p class="text-[10px] font-semibold text-[#1E549F] uppercase">
-                                        {{ ($rec['profile'] ?? '') === 'response' ? 'Church Response' : 'Church Leader' }} &bull; {{ strtoupper((string) ($rec['lang'] ?? 'en')) }}
+                                <div class="min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <p class="text-xs font-extrabold text-[#0B2545]">{{ $pTitle }}</p>
+                                        @if($isRecActive)
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold uppercase">Active</span>
+                                        @endif
+                                    </div>
+                                    <p class="text-[10px] font-semibold text-[#1E549F] uppercase mt-0.5">
+                                        {{ ($rec['profile'] ?? '') === 'response' ? 'Congregation / Response' : 'Lead Voice' }}
+                                        &bull; {{ strtoupper((string) ($rec['lang'] ?? 'en')) }}
+                                        @if(!empty($rec['version_label'])) &bull; {{ $rec['version_label'] }} @endif
                                     </p>
+                                    @if(!empty($rec['voice_group']))
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-sky-100 text-[#0F2D59] text-[10px] font-bold">
+                                            Group: {{ $rec['voice_group'] }}
+                                        </span>
+                                    @endif
                                 </div>
-                                <form method="POST" action="{{ route('admin.rosary-studio.audio.destroy') }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="slot_key" value="{{ $slotKey }}">
-                                    <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
-                                </form>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    @if(!$isRecActive)
+                                        <form method="POST" action="{{ route('admin.rosary-studio.audio.activate') }}">
+                                            @csrf
+                                            <input type="hidden" name="recording_key" value="{{ $slotKey }}">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-[#0F2D59] text-white text-[10px] font-bold hover:bg-[#1E549F] cursor-pointer">
+                                                Use Version
+                                            </button>
+                                        </form>
+                                    @endif
+                                    <form method="POST" action="{{ route('admin.rosary-studio.audio.destroy') }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="slot_key" value="{{ $slotKey }}">
+                                        <button type="submit" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Delete</button>
+                                    </form>
+                                </div>
                             </div>
                             <audio controls preload="none" src="{{ \App\Support\Shared\PublicStorage::url($rec['path']) }}" class="w-full h-8"></audio>
                         </div>
@@ -544,15 +607,15 @@
                     @csrf
                     @method('PUT')
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Rosary Leader Voice</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Rosary Leader Voice (Human Only)</label>
                         <select name="default_leader_voice" class="pyc-input py-2 text-xs bg-white">
                             @foreach([
-                                '' => 'Auto-Select Best Available Voice',
-                                'church:leader' => 'Church Leader Voice (Recorded)',
-                                'neural:andrew' => 'Natural Voice — Andrew (Male)',
-                                'neural:aria' => 'Natural Voice — Aria (Female)',
-                                'neural:christopher' => 'Natural Voice — Christopher (Male)',
-                                'neural:jenny' => 'Natural Voice — Jenny (Female)',
+                                '' => 'Auto-Select Best Human Voice',
+                                'church:leader' => 'Church Leader Voice (Active Recorded Set)',
+                                'neural:ryan' => 'Natural Human — Fr. Ryan (Male)',
+                                'neural:sonia' => 'Natural Human — Sr. Sonia (Female)',
+                                'neural:guy' => 'Natural Human — Brother Guy (Calm Male)',
+                                'neural:aria' => 'Natural Human — Aria (Warm Female)',
                                 'studio:onyx' => 'Studio HD — Fr. Thomas / Onyx (Male)',
                                 'studio:nova' => 'Studio HD — Sr. Clara / Nova (Female)',
                                 'studio:echo' => 'Studio HD — Daniel / Echo (Male)',
@@ -566,11 +629,12 @@
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Default Response Voice (2nd Half)</label>
                         <select name="default_response_voice" class="pyc-input py-2 text-xs bg-white">
                             @foreach([
-                                'chorus:congregation' => 'Choir / Congregation Chorus (3-Voice Unison)',
-                                'church:response' => 'Church Choir / Congregation (Recorded)',
+                                'chorus:congregation' => 'Choir / Congregation Chorus (3-Voice Human Unison)',
+                                'church:response' => 'Church Choir / Congregation (Active Recorded Set)',
                                 'solo' => 'Same as Leader (Solo)',
-                                'neural:aria' => 'Natural Voice — Aria (Female)',
-                                'neural:andrew' => 'Natural Voice — Andrew (Male)',
+                                'neural:sonia' => 'Natural Human — Sr. Sonia (Female)',
+                                'neural:aria' => 'Natural Human — Aria (Warm Female)',
+                                'neural:ryan' => 'Natural Human — Fr. Ryan (Male)',
                                 'studio:alloy' => 'Studio HD — Congregation Blend (Alloy)',
                                 'studio:shimmer' => 'Studio HD — Mary / Shimmer (Female)',
                             ] as $vKey => $vLabel)
@@ -579,13 +643,14 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Bible Reader Voice</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Bible Reader Voice (Human Only)</label>
                         <select name="default_bible_voice" class="pyc-input py-2 text-xs bg-white">
                             @foreach([
-                                'neural:ryan' => 'Natural Voice — Fr. Ryan (Male)',
-                                'neural:sonia' => 'Natural Voice — Sr. Sonia (Female)',
-                                'neural:guy' => 'Natural Voice — Brother Guy (Calm Male)',
-                                'neural:aria' => 'Natural Voice — Aria (Warm Female)',
+                                'church:bible' => 'Church Bible Reader (Active Recorded Set)',
+                                'neural:ryan' => 'Natural Human — Fr. Ryan (Male)',
+                                'neural:sonia' => 'Natural Human — Sr. Sonia (Female)',
+                                'neural:guy' => 'Natural Human — Brother Guy (Calm Male)',
+                                'neural:aria' => 'Natural Human — Aria (Warm Female)',
                                 'studio:onyx' => 'Studio HD — Fr. Thomas / Onyx (Male)',
                                 'studio:nova' => 'Studio HD — Sr. Clara / Nova (Female)',
                                 'studio:echo' => 'Studio HD — Daniel / Echo (Male)',
@@ -593,6 +658,22 @@
                                 'studio:fable' => 'Studio HD — Cantor / Fable (Expressive)',
                             ] as $vKey => $vLabel)
                                 <option value="{{ $vKey }}" @selected(($defaultBibleVoice ?? 'neural:ryan') === $vKey)>{{ $vLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Default Angelus Voice (Human Only)</label>
+                        <select name="default_angelus_voice" class="pyc-input py-2 text-xs bg-white">
+                            @foreach([
+                                'church:angelus' => 'Church Angelus Voice (Active Recorded Set)',
+                                'neural:sonia' => 'Natural Human — Sr. Sonia (Female)',
+                                'neural:ryan' => 'Natural Human — Fr. Ryan (Male)',
+                                'neural:aria' => 'Natural Human — Aria (Warm Female)',
+                                'neural:guy' => 'Natural Human — Brother Guy (Calm Male)',
+                                'studio:nova' => 'Studio HD — Sr. Clara / Nova (Female)',
+                                'studio:onyx' => 'Studio HD — Fr. Thomas / Onyx (Male)',
+                            ] as $vKey => $vLabel)
+                                <option value="{{ $vKey }}" @selected(($defaultAngelusVoice ?? 'neural:sonia') === $vKey)>{{ $vLabel }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -617,8 +698,8 @@
                 <ul class="space-y-2 text-xs">
                     @foreach($rosaryCorePrayers as $pKey => $pMeta)
                         @php
-                            $hasEn = isset($parishRecordings["leader:en:{$pKey}"]) || isset($parishRecordings["response:en:{$pKey}"]);
-                            $hasLa = isset($parishRecordings["leader:la:{$pKey}"]) || isset($parishRecordings["response:la:{$pKey}"]);
+                            $hasEn = collect($parishRecordings)->contains(fn ($r) => ($r['prayer_key'] ?? '') === $pKey && ($r['lang'] ?? 'en') === 'en');
+                            $hasLa = collect($parishRecordings)->contains(fn ($r) => ($r['prayer_key'] ?? '') === $pKey && ($r['lang'] ?? 'en') === 'la');
                         @endphp
                         <li class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
                             <span class="font-semibold text-slate-700">{{ $pMeta['title'] }}</span>

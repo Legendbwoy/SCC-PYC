@@ -298,7 +298,14 @@
                                     </div>
                                 </div>
 
-                                <div class="flex justify-end pt-1">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    @if(auth()->check() && auth()->user()->can('settings.manage'))
+                                        <a href="{{ route('admin.rosary-studio.index') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">
+                                            Configure Rosary Voices in Studio &rarr;
+                                        </a>
+                                    @else
+                                        <span></span>
+                                    @endif
                                     <button type="button" onclick="window.pycToggleRosarySettings(false)" class="btn-pyc-primary py-2 px-5 text-xs cursor-pointer">
                                         Done
                                     </button>
@@ -315,20 +322,10 @@
                         };
                     </script>
 
-                    <div class="rounded-xl border border-slate-200/80 bg-white">
-                            <select id="pycVoiceLeader"><option value="">Default System Voice</option></select>
-                            <select id="pycVoiceResponse"><option value="solo">Same as Leader (Solo)</option></select>
-                            <p id="pycVoiceEngineHint"></p>
-                        </div>
-
-                        @if(auth()->check() && auth()->user()->can('settings.manage'))
-                            <div class="flex justify-end">
-                                <a href="{{ route('admin.rosary-studio.index') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">
-                                    Configure Rosary Voices in Studio &rarr;
-                                </a>
-                            </div>
-                        @endif
-                    </div>
+                    {{-- Voice selection is governed centrally by Admin Rosary Studio --}}
+                    <input type="hidden" id="pycVoiceLeader" value="">
+                    <input type="hidden" id="pycVoiceResponse" value="solo">
+                    <p id="pycVoiceEngineHint" class="hidden"></p>
 
                     <!-- Mystery Meditation Strip (shown during decades) -->
                     <div id="pycRosaryMysteryBox" class="hidden rounded-xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-1">
@@ -981,10 +978,10 @@
 
                     const lEl = document.getElementById('pycVoiceLeader');
                     const rEl = document.getElementById('pycVoiceResponse');
-                    if (data.defaultLeaderVoice && lEl && [...lEl.options].some(o => o.value === data.defaultLeaderVoice)) {
+                    if (data.defaultLeaderVoice && lEl) {
                         lEl.value = data.defaultLeaderVoice;
                     }
-                    if (data.defaultResponseVoice && rEl && [...rEl.options].some(o => o.value === data.defaultResponseVoice)) {
+                    if (data.defaultResponseVoice && rEl) {
                         rEl.value = data.defaultResponseVoice;
                     }
                     pycUpdateVoiceHint();
@@ -1398,9 +1395,17 @@
                 speakCurrentBead(token);
             };
 
+            function pycTodayKey() {
+                const d = new Date();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${d.getFullYear()}-${m}-${day}`;
+            }
+
             window.pycSaveRosaryState = function () {
                 try {
                     const state = {
+                        savedDate: pycTodayKey(),
                         activeTab,
                         mysteryKey: activeMysteryKey,
                         beadIndex,
@@ -1424,6 +1429,8 @@
                     const hashTab = window.location.hash === '#rosary' ? 'rosary' : (window.location.hash === '#prayers' ? 'prayers' : null);
                     const raw = localStorage.getItem(STORAGE_KEY);
                     const s = raw ? JSON.parse(raw) : {};
+                    const isSameDay = s.savedDate === pycTodayKey();
+
                     const restoredTab = hashTab || s.activeTab;
                     if (restoredTab === 'rosary' || restoredTab === 'prayers') {
                         pycSwitchPrayerTab(restoredTab, true);
@@ -1435,13 +1442,7 @@
                         return;
                     }
                     if (!raw) return;
-                    if (s.mysteryKey && mysteriesData[s.mysteryKey]) {
-                        activeMysteryKey = s.mysteryKey;
-                        beads = buildRosaryBeads(activeMysteryKey);
-                    }
-                    if (typeof s.beadIndex === 'number' && s.beadIndex >= 0 && s.beadIndex < beads.length) {
-                        beadIndex = s.beadIndex;
-                    }
+
                     if (s.audioLang) document.getElementById('pycAudioLang').value = s.audioLang;
                     if (s.rate) document.getElementById('pycAudioRate').value = s.rate;
                     if (typeof s.autoAdvance === 'boolean') document.getElementById('pycAutoAdvance').checked = s.autoAdvance;
@@ -1449,6 +1450,22 @@
                     if (s.bgBellsVol) document.getElementById('pycBgBellsVol').value = s.bgBellsVol;
                     if (typeof s.bgBells === 'boolean') document.getElementById('pycBgBells').checked = s.bgBells;
                     pycUpdateVoiceHint();
+
+                    if (!isSameDay) {
+                        // Reset daily bead progress & mystery on a new day while keeping audio/bell preferences
+                        beadIndex = 0;
+                        beads = buildRosaryBeads(activeMysteryKey);
+                        window.pycSaveRosaryState();
+                        return;
+                    }
+
+                    if (s.mysteryKey && mysteriesData[s.mysteryKey]) {
+                        activeMysteryKey = s.mysteryKey;
+                        beads = buildRosaryBeads(activeMysteryKey);
+                    }
+                    if (typeof s.beadIndex === 'number' && s.beadIndex >= 0 && s.beadIndex < beads.length) {
+                        beadIndex = s.beadIndex;
+                    }
 
                     if (beadIndex > 0) {
                         const banner = document.getElementById('pycRosaryResumeBanner');

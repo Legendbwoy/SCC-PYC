@@ -102,14 +102,17 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 text-xs">
-                    <select id="pycReadingsVoice" class="pyc-input py-1.5 text-xs bg-white w-auto min-w-[190px]">
-                        <option value="">Loading voices...</option>
-                    </select>
+                    <input type="hidden" id="pycReadingsVoice" value="">
                     <select id="pycReadingsRate" class="pyc-input py-1.5 text-xs bg-white w-auto">
                         <option value="0.85">Contemplative (0.85x)</option>
                         <option value="0.95" selected>Natural (0.95x)</option>
                         <option value="1.05">Standard (1.05x)</option>
                     </select>
+                    @if(auth()->check() && auth()->user()->can('settings.manage'))
+                        <a href="{{ route('admin.rosary-studio.index') }}" class="text-[11px] font-bold text-[#1E549F] hover:underline">
+                            Studio Voice &rarr;
+                        </a>
+                    @endif
                     <a href="{{ route('prayers', ['mystery' => $liturgical['rosaryMysteryKey'] ?? 'joyful']) }}#rosary"
                        class="btn-pyc-gold py-1.5 px-4 text-xs">
                         Pray Today’s Rosary &rarr;
@@ -256,6 +259,7 @@
             let neuralVoices = [];
             let studioEnabled = false;
             let studioVoices = [];
+            let parishRecordings = {};
             let activeAudio = null;
             let isPlaying = false;
             let playToken = 0;
@@ -319,18 +323,36 @@
                         neuralVoices = Array.isArray(data.neuralVoices) ? data.neuralVoices : [];
                         studioEnabled = !!data.studioEnabled;
                         studioVoices = Array.isArray(data.voices) ? data.voices : [];
+                        parishRecordings = data.parishRecordings || {};
+                        const voiceInput = document.getElementById('pycReadingsVoice');
+                        if (voiceInput) {
+                            voiceInput.value = data.defaultBibleVoice
+                                || data.defaultLeaderVoice
+                                || (neuralEnabled && neuralVoices[0]?.id ? neuralVoices[0].id : '')
+                                || (studioEnabled && studioVoices[0]?.id ? studioVoices[0].id : '');
+                        }
                     }
                 } catch (_) {}
-                populateVoiceSelect();
             }
 
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.onvoiceschanged = populateVoiceSelect;
-            }
             initVoices();
 
-            async function speakPassage(text, voiceId, rate, token) {
+            async function speakPassage(text, voiceId, rate, token, readingKey = null) {
                 if (!isPlaying || token !== playToken) return false;
+
+                if (voiceId === 'church:bible' && readingKey) {
+                    const recUrl = parishRecordings[`leader:en:bible_${readingKey}`] || parishRecordings[`response:en:bible_${readingKey}`];
+                    if (recUrl) {
+                        return new Promise(resolve => {
+                            const a = new Audio(recUrl);
+                            activeAudio = a;
+                            a.onended = () => { activeAudio = null; resolve(isPlaying && token === playToken); };
+                            a.onerror = () => { activeAudio = null; resolve(false); };
+                            a.play().catch(() => resolve(false));
+                        });
+                    }
+                    voiceId = neuralEnabled && neuralVoices[0]?.id ? neuralVoices[0].id : '';
+                }
 
                 if (voiceId && (voiceId.startsWith('neural:') || voiceId.startsWith('studio:'))) {
                     const cacheKey = `${voiceId}|${rate}|${text}`;
@@ -405,7 +427,7 @@
                     highlightCard(key);
                     setPlayingUI(true, 'Pause Audio', `Reading: ${item.label} (${item.citation})`);
                     const spokenText = item.spokenText || `${item.label}. ${item.citation}. ${item.text}`;
-                    const ok = await speakPassage(spokenText, voiceId, rate, token);
+                    const ok = await speakPassage(spokenText, voiceId, rate, token, key);
                     if (!ok) return;
                 }
 

@@ -139,6 +139,59 @@ class CatholicPrayersCatalog
     }
 
     /**
+     * All prayers & reading slots recordable in the Admin Voice Studio (Rosary + Angelus + Daily Bible Readings).
+     *
+     * @return array<string, array{title: string, latinTitle: string, english: string, latin: string}>
+     */
+    public static function studioPrayers(): array
+    {
+        return array_merge(self::rosaryCorePrayers(), [
+            'angelus_full' => [
+                'title' => 'The Angelus (Full Prayer)',
+                'latinTitle' => 'Angelus Domini (Full)',
+                'english' => "V. The Angel of the Lord declared unto Mary.\nR. And she conceived of the Holy Spirit.\nHail Mary...\nV. Behold the handmaid of the Lord.\nR. Be it done unto me according to thy word.\nHail Mary...\nV. And the Word was made flesh.\nR. And dwelt among us.\nHail Mary...\nV. Pray for us, O holy Mother of God.\nR. That we may be made worthy of the promises of Christ.\nLet us pray: Pour forth, we beseech thee, O Lord, thy grace into our hearts...",
+                'latin' => "V. Angelus Domini nuntiavit Mariae.\nR. Et concepit de Spiritu Sancto.\nAve Maria...\nV. Ecce ancilla Domini.\nR. Fiat mihi secundum verbum tuum.\nAve Maria...\nV. Et Verbum caro factum est.\nR. Et habitavit in nobis.\nAve Maria...\nV. Ora pro nobis, sancta Dei Genetrix.\nR. Ut digni efficiamur promissionibus Christi.\nOremus: Gratiam tuam, quaesumus, Domine, mentibus nostris infunde...",
+            ],
+            'angelus_leader' => [
+                'title' => 'Angelus — Leader Versicles',
+                'latinTitle' => 'Angelus (Versus)',
+                'english' => "The Angel of the Lord declared unto Mary. • Behold the handmaid of the Lord. • And the Word was made flesh. • Pray for us, O holy Mother of God. • Let us pray: Pour forth, we beseech thee, O Lord, thy grace into our hearts...",
+                'latin' => "Angelus Domini nuntiavit Mariae. • Ecce ancilla Domini. • Et Verbum caro factum est. • Ora pro nobis, sancta Dei Genetrix.",
+            ],
+            'angelus_response' => [
+                'title' => 'Angelus — Congregation Responses',
+                'latinTitle' => 'Angelus (Responsa)',
+                'english' => "And she conceived of the Holy Spirit. • Be it done unto me according to thy word. • And dwelt among us. • That we may be made worthy of the promises of Christ. • Amen.",
+                'latin' => "Et concepit de Spiritu Sancto. • Fiat mihi secundum verbum tuum. • Et habitavit in nobis. • Ut digni efficiamur promissionibus Christi. • Amen.",
+            ],
+            'bible_first' => [
+                'title' => 'Daily Bible — First Reading',
+                'latinTitle' => 'Lectio Prima',
+                'english' => 'Read today’s First Reading shown in the teleprompter.',
+                'latin' => 'Lectio Prima (Today’s First Reading).',
+            ],
+            'bible_psalm' => [
+                'title' => 'Daily Bible — Responsorial Psalm',
+                'latinTitle' => 'Psalmus Responsorius',
+                'english' => 'Read today’s Responsorial Psalm (with Response) shown in the teleprompter.',
+                'latin' => 'Psalmus Responsorius (Today’s Psalm).',
+            ],
+            'bible_second' => [
+                'title' => 'Daily Bible — Second Reading',
+                'latinTitle' => 'Lectio Secunda',
+                'english' => 'Read today’s Second Reading (Sundays & Solemnities) shown in the teleprompter.',
+                'latin' => 'Lectio Secunda (Today’s Second Reading).',
+            ],
+            'bible_gospel' => [
+                'title' => 'Daily Bible — Holy Gospel',
+                'latinTitle' => 'Evangelium',
+                'english' => 'Read today’s Holy Gospel shown in the teleprompter.',
+                'latin' => 'Sanctum Evangelium (Today’s Gospel).',
+            ],
+        ]);
+    }
+
+    /**
      * @return array<int, array{key: string, name: string, description: string, prayers: array<int, array{id: string, title: string, latinTitle: string, occasion: string, english: string, latin: string}>}>
      */
     public static function categories(): array

@@ -572,6 +572,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/rosary-studio', [RosaryStudioController::class, 'index'])->name('rosary-studio.index');
             Route::put('/rosary-studio/settings', [RosaryStudioController::class, 'updateSettings'])->name('rosary-studio.settings');
             Route::post('/rosary-studio/audio', [RosaryStudioController::class, 'storeAudio'])->name('rosary-studio.audio.store');
+            Route::post('/rosary-studio/audio/activate', [RosaryStudioController::class, 'activateAudio'])->name('rosary-studio.audio.activate');
+            Route::post('/rosary-studio/groups/activate', [RosaryStudioController::class, 'activateGroup'])->name('rosary-studio.groups.activate');
             Route::delete('/rosary-studio/audio', [RosaryStudioController::class, 'destroyAudio'])->name('rosary-studio.audio.destroy');
 
             Route::post('/books', [PublicBooksController::class, 'storeBook'])->name('books.store');

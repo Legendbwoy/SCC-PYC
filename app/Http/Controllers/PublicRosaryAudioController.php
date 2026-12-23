@@ -65,15 +65,26 @@ class PublicRosaryAudioController extends Controller
         $hasResponse = false;
 
         if (is_array($parishDecoded)) {
-            foreach ($parishDecoded as $slotKey => $rec) {
-                if (! empty($rec['path']) && PublicStorage::disk()->exists($rec['path'])) {
+            foreach ($parishDecoded as $rawKey => $rec) {
+                if (! is_array($rec) || empty($rec['path']) || ! PublicStorage::disk()->exists($rec['path'])) {
+                    continue;
+                }
+
+                $profile = (string) ($rec['profile'] ?? '');
+                $lang = (string) ($rec['lang'] ?? 'en');
+                $prayerKey = (string) ($rec['prayer_key'] ?? '');
+                $slotKey = "{$profile}:{$lang}:{$prayerKey}";
+                $isActive = array_key_exists('is_active', $rec) ? (bool) $rec['is_active'] : true;
+
+                if ($isActive || ! isset($parishMap[$slotKey])) {
                     $parishMap[$slotKey] = PublicStorage::url($rec['path']);
-                    if (($rec['profile'] ?? '') === 'leader') {
-                        $hasLeader = true;
-                    }
-                    if (($rec['profile'] ?? '') === 'response') {
-                        $hasResponse = true;
-                    }
+                }
+
+                if ($profile === 'leader') {
+                    $hasLeader = true;
+                }
+                if ($profile === 'response') {
+                    $hasResponse = true;
                 }
             }
         }
@@ -115,6 +126,8 @@ class PublicRosaryAudioController extends Controller
             'parishRecordings' => $parishMap,
             'defaultLeaderVoice' => (string) ($this->settingService->get('rosary.default_leader_voice') ?? ''),
             'defaultResponseVoice' => (string) ($this->settingService->get('rosary.default_response_voice') ?? 'chorus:congregation'),
+            'defaultBibleVoice' => (string) ($this->settingService->get('rosary.default_bible_voice') ?? 'neural:ryan'),
+            'defaultAngelusVoice' => (string) ($this->settingService->get('rosary.default_angelus_voice') ?? 'neural:sonia'),
         ]);
     }
 

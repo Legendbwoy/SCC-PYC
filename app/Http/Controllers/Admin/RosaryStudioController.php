@@ -64,6 +64,7 @@ class RosaryStudioController extends Controller
             'parishRecordings' => $recordings,
             'voiceGroups' => $voiceGroups,
             'hasRosaryOpenAiKey' => $hasRosaryOpenAiKey,
+            'neuralEnabled' => app(\App\Http\Controllers\PublicRosaryAudioController::class)->isEdgeTtsAvailable(),
             'defaultLeaderVoice' => (string) ($this->settingService->get('rosary.default_leader_voice') ?? ''),
             'defaultResponseVoice' => (string) ($this->settingService->get('rosary.default_response_voice') ?? 'chorus:congregation'),
             'defaultBibleVoice' => (string) ($this->settingService->get('rosary.default_bible_voice') ?? 'neural:ryan'),

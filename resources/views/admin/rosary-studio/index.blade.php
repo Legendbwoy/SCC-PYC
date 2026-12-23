@@ -596,12 +596,21 @@
             <div class="pyc-card p-6 space-y-4">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-base font-extrabold text-slate-900">Default Voices &amp; Studio HD</h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {{ $hasRosaryOpenAiKey ? 'Studio HD Active' : 'Human Voices Active' }}
-                    </span>
+                    @if($hasRosaryOpenAiKey)
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Studio HD Active</span>
+                    @elseif(!empty($neuralEnabled))
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Human Voices Active</span>
+                    @else
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Browser &amp; Recorded Only</span>
+                    @endif
                 </div>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    Choose the default human voices used across the Interactive Rosary, Daily Readings, and Angelus. Optionally add a Cloud Voice Synthesis API key for Studio HD voices (Onyx, Nova, Echo, Shimmer, Fable).
+                    Choose the default human voices used across the Interactive Rosary, Daily Readings, and Angelus.
+                    @if(empty($neuralEnabled) && !$hasRosaryOpenAiKey)
+                        <span class="block mt-1 text-amber-700 font-semibold">Server-side Natural Human TTS (<code>edge-tts</code>) is not installed on this host, so Natural Human selections fall back to browser voices. Upload parish recordings or add a Studio HD API key for server-rendered audio.</span>
+                    @else
+                        Optionally add a Cloud Voice Synthesis API key for Studio HD voices (Onyx, Nova, Echo, Shimmer, Fable).
+                    @endif
                 </p>
                 <form method="POST" action="{{ route('admin.rosary-studio.settings') }}" class="space-y-3">
                     @csrf

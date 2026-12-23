@@ -329,9 +329,14 @@ class PublicRosaryAudioController extends Controller
         return null;
     }
 
-    private function hasEdgeTts(): bool
+    public function isEdgeTtsAvailable(): bool
     {
         return $this->resolveEdgeTtsCommand() !== null;
+    }
+
+    private function hasEdgeTts(): bool
+    {
+        return $this->isEdgeTtsAvailable();
     }
 
     private function resolveOpenAiKey(): string

@@ -858,6 +858,17 @@
                 }
 
                 const sorted = [...availableVoices].sort((a, b) => voiceHumanScore(b, isLatin ? 'la' : 'en') - voiceHumanScore(a, isLatin ? 'la' : 'en'));
+                if (preferredURI && (preferredURI.startsWith('neural:') || preferredURI.startsWith('studio:'))) {
+                    const isMale = ['neural:ryan', 'neural:guy', 'studio:onyx', 'studio:echo'].includes(preferredURI);
+                    const isFemale = ['neural:sonia', 'neural:aria', 'studio:nova', 'studio:shimmer'].includes(preferredURI);
+                    if (isMale) {
+                        const m = sorted.find(v => /ryan|guy|mark|david|daniel|george|male|man|james|arthur|thomas/i.test(v.name || ''));
+                        if (m) return m;
+                    } else if (isFemale) {
+                        const f = sorted.find(v => /sonia|aria|zira|samantha|victoria|karen|libby|jenny|female|woman|clara|mary/i.test(v.name || ''));
+                        if (f) return f;
+                    }
+                }
                 return sorted[0];
             }
 

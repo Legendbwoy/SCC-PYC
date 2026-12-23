@@ -394,7 +394,21 @@
                     const utter = new SpeechSynthesisUtterance(text);
                     utter.rate = rate;
                     const sysVoices = window.speechSynthesis.getVoices() || [];
-                    const found = sysVoices.find(v => v.voiceURI === voiceId);
+                    let found = sysVoices.find(v => v.voiceURI === voiceId);
+                    if (!found && voiceId) {
+                        const enVoices = sysVoices.filter(v => /^en/i.test(v.lang || ''));
+                        const pool = enVoices.length ? enVoices : sysVoices;
+                        const isMale = ['neural:ryan', 'neural:guy', 'studio:onyx', 'studio:echo'].includes(voiceId);
+                        const isFemale = ['neural:sonia', 'neural:aria', 'studio:nova', 'studio:shimmer'].includes(voiceId);
+                        if (isMale) {
+                            found = pool.find(v => /ryan|guy|mark|david|daniel|george|male|man|james|arthur|thomas/i.test(v.name || ''));
+                        } else if (isFemale) {
+                            found = pool.find(v => /sonia|aria|zira|samantha|victoria|karen|libby|jenny|female|woman|clara|mary/i.test(v.name || ''));
+                        }
+                        if (!found) {
+                            found = pool.find(v => /natural|online|google/i.test(v.name || '')) || pool[0];
+                        }
+                    }
                     if (found) utter.voice = found;
                     utter.onend = () => resolve(isPlaying && token === playToken);
                     utter.onerror = () => resolve(false);

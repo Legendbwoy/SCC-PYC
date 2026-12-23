@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Modules\Notifications\Models\GatewayCredential;
+use App\Support\Liturgical\EdgeTtsClient;
 use App\Support\Shared\PublicStorage;
 use App\Support\Shared\SystemSettingService;
 use Illuminate\Http\JsonResponse;
@@ -252,6 +253,16 @@ class PublicRosaryAudioController extends Controller
             return PublicStorage::url($relativePath);
         }
 
+        try {
+            $bytes = app(EdgeTtsClient::class)->synthesize($text, $edgeVoice, $rateStr);
+            if (is_string($bytes) && $bytes !== '') {
+                PublicStorage::disk()->put($relativePath, $bytes);
+
+                return PublicStorage::url($relativePath);
+            }
+        } catch (\Throwable) {
+        }
+
         $tmpFile = tempnam(sys_get_temp_dir(), 'pyc_tts_');
         if ($tmpFile === false) {
             return null;
@@ -331,7 +342,7 @@ class PublicRosaryAudioController extends Controller
 
     public function isEdgeTtsAvailable(): bool
     {
-        return $this->resolveEdgeTtsCommand() !== null;
+        return extension_loaded('openssl') || $this->resolveEdgeTtsCommand() !== null;
     }
 
     private function hasEdgeTts(): bool

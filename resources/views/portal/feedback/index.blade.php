@@ -99,28 +99,46 @@
             <div>{{ $items->links() }}</div>
         @endif
     @else
-        <!-- Member Rating & Review Form -->
+        <!-- Member Rating & Review Form (Single Editable Review per Member) -->
+        @php
+            $savedRating = (int) old('rating', $existingFeedback->rating ?? 5);
+            $savedCategory = old('category', $existingFeedback->category ?? array_key_first($categories));
+            $savedSubject = old('subject', $existingFeedback->subject ?? '');
+            $savedComment = old('comment', $existingFeedback->comment ?? '');
+            $savedConcern = (bool) old('is_concern', $existingFeedback->concern_flag ?? false);
+        @endphp
         <div class="pyc-card p-5 sm:p-6 space-y-4">
-            <div>
-                <h2 class="text-base font-extrabold text-[#0B2545]">How is your experience with CYC Portal?</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Tap a star rating below and let us know what you love or any concern we should fix.</p>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-[#0B2545]">
+                        {{ $existingFeedback ? 'Edit Your Rating & Review' : 'How is your experience with CYC Portal?' }}
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        {{ $existingFeedback ? 'You have already submitted a rating. You can update your stars, review, or concern anytime below.' : 'Tap a star rating below and let us know what you love or any concern we should fix.' }}
+                    </p>
+                </div>
+                @if($existingFeedback)
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase">
+                        Rated {{ $existingFeedback->updated_at?->diffForHumans() }}
+                    </span>
+                @endif
             </div>
 
             <form method="POST" action="{{ route('feedback.store') }}" class="space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-2">Your Rating *</label>
-                    <input type="hidden" name="rating" id="pycFeedbackRatingInput" value="5" required>
+                    <input type="hidden" name="rating" id="pycFeedbackRatingInput" value="{{ $savedRating }}" required>
                     <div class="inline-flex items-center gap-1.5" id="pycStarPicker">
                         @for($star = 1; $star <= 5; $star++)
                             <button type="button"
                                     data-star="{{ $star }}"
                                     onclick="window.pycSetFeedbackStars({{ $star }})"
-                                    class="pyc-tap text-3xl leading-none cursor-pointer text-amber-400 transition"
+                                    class="pyc-tap text-3xl leading-none cursor-pointer {{ $star <= $savedRating ? 'text-amber-400' : 'text-slate-300' }} transition"
                                     aria-label="Rate {{ $star }} stars">&#9733;</button>
                         @endfor
                     </div>
-                    <span id="pycStarLabel" class="ml-2 text-xs font-extrabold text-[#0F2D59]">5 / 5 — Excellent</span>
+                    <span id="pycStarLabel" class="ml-2 text-xs font-extrabold text-[#0F2D59]">{{ $savedRating }} / 5</span>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -128,28 +146,28 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
                         <select name="category" class="pyc-input bg-white text-xs">
                             @foreach($categories as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
+                                <option value="{{ $key }}" @selected($savedCategory === $key)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Subject / Topic (Optional)</label>
-                        <input type="text" name="subject" maxlength="120" placeholder="e.g. Rosary audio, Mobile speed, Dues..." class="pyc-input text-xs">
+                        <input type="text" name="subject" maxlength="120" value="{{ $savedSubject }}" placeholder="e.g. Rosary audio, Mobile speed, Dues..." class="pyc-input text-xs">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Review or Concern Details</label>
-                    <textarea name="comment" rows="3" maxlength="1500" placeholder="Share suggestions, compliments, or concerns..." class="pyc-input text-xs"></textarea>
+                    <textarea name="comment" rows="3" maxlength="1500" placeholder="Share suggestions, compliments, or concerns..." class="pyc-input text-xs">{{ $savedComment }}</textarea>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <label class="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 cursor-pointer">
-                        <input type="checkbox" name="is_concern" value="1" class="rounded border-slate-300 text-rose-600">
+                        <input type="checkbox" name="is_concern" value="1" @checked($savedConcern) class="rounded border-slate-300 text-rose-600">
                         <span>Flag as a concern for Admin follow-up</span>
                     </label>
                     <button type="submit" class="pyc-tap btn-pyc-primary py-2.5 px-6 text-xs">
-                        Submit Rating &amp; Review
+                        {{ $existingFeedback ? 'Update Rating & Review' : 'Submit Rating & Review' }}
                     </button>
                 </div>
             </form>
@@ -210,6 +228,7 @@
                         btn.classList.toggle('text-slate-300', s > val);
                     });
                 };
+                window.pycSetFeedbackStars({{ $savedRating }});
             })();
         </script>
     @endif

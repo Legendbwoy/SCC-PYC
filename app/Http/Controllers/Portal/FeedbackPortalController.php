@@ -39,6 +39,7 @@ class FeedbackPortalController extends Controller
             ]);
         }
 
+        $existingFeedback = null;
         if ($isAdminView) {
             $query = MemberFeedback::query()->with(['user', 'reviewer'])->latest('id');
 
@@ -66,6 +67,8 @@ class FeedbackPortalController extends Controller
                 ->latest('id')
                 ->paginate(15);
 
+            $existingFeedback = $items->first();
+
             $stats = [
                 'avg' => $items->count() > 0 ? round((float) $items->avg('rating'), 1) : 0.0,
                 'total' => $items->total(),
@@ -81,6 +84,7 @@ class FeedbackPortalController extends Controller
             'categories' => MemberFeedback::CATEGORIES,
             'stats' => $stats,
             'items' => $items,
+            'existingFeedback' => $existingFeedback,
         ]);
     }
 
@@ -102,15 +106,34 @@ class FeedbackPortalController extends Controller
             || $validated['category'] === 'concern'
             || $rating <= 3;
 
-        $feedback = MemberFeedback::query()->create([
-            'user_id' => $user->id,
+        $payload = [
             'rating' => $rating,
             'category' => $validated['category'],
             'subject' => ! empty($validated['subject']) ? trim(strip_tags((string) $validated['subject'])) : null,
             'comment' => ! empty($validated['comment']) ? trim(strip_tags((string) $validated['comment'])) : null,
             'concern_flag' => $isConcern,
+        ];
+
+        $existing = MemberFeedback::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->first();
+
+        if ($existing !== null) {
+            if ($isConcern && $existing->admin_status === 'resolved') {
+                $payload['admin_status'] = 'new';
+            }
+            $existing->update($payload);
+
+            return redirect()
+                ->route('feedback.index')
+                ->with('status', 'Your rating & review has been updated.');
+        }
+
+        $feedback = MemberFeedback::query()->create(array_merge($payload, [
+            'user_id' => $user->id,
             'admin_status' => 'new',
-        ]);
+        ]));
 
         return redirect()
             ->route('feedback.index')

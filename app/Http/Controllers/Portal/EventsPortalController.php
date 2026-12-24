@@ -27,9 +27,11 @@ class EventsPortalController extends Controller
         private readonly MediaManagementService $mediaService,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        abort_unless($request->user()?->canAccessEventsAdmin(), 403);
+        if (! $request->user()?->canAccessEventsAdmin()) {
+            return redirect()->route('member.events');
+        }
 
         return view('portal.events.index', [
             'events' => PycEvent::query()

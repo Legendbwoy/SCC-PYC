@@ -486,7 +486,7 @@
                         </div>
                     </details>
 
-                    <details class="relative">
+                    <details class="relative" data-pyc-dropdown>
                         <summary class="list-none relative rounded-xl p-2 text-sky-200 hover:bg-white/10 hover:text-white transition cursor-pointer"
                                  title="Notifications & Preferences">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
@@ -498,7 +498,7 @@
                                 </span>
                             @endif
                         </summary>
-                        <div class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                        <div class="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
                             <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                 <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
                                 @if($unreadBellCount > 0)
@@ -561,7 +561,7 @@
                         </div>
                     </details>
 
-                    <details class="relative group">
+                    <details class="relative group" data-pyc-dropdown>
                         <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2.5 py-1 hover:bg-white/10 transition cursor-pointer select-none">
                             @if($authUser->avatarUrl())
                                 <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-8 w-8 rounded-full object-cover ring-2 ring-[#F5C542]/60 shrink-0">
@@ -640,7 +640,7 @@
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg>
                     </button>
 
-                    <details class="relative">
+                    <details class="relative" data-pyc-dropdown>
                         <summary class="pyc-header-icon-btn list-none relative rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0F2D59] transition cursor-pointer"
                                  title="Notifications & Preferences">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
@@ -652,7 +652,7 @@
                                 </span>
                             @endif
                         </summary>
-                        <div class="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
+                        <div class="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl bg-white py-2 shadow-xl ring-1 ring-slate-200 z-50 text-xs text-slate-900">
                             <div class="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                                 <span class="font-extrabold text-[#0F2D59]">Notifications ({{ $unreadBellCount }} unread)</span>
                                 @if($unreadBellCount > 0)
@@ -715,7 +715,7 @@
                         </div>
                     </details>
 
-                    <details class="relative group">
+                    <details class="relative group" data-pyc-dropdown>
                         <summary class="list-none flex items-center gap-2.5 rounded-2xl px-2 py-1 hover:bg-slate-100/80 transition cursor-pointer select-none">
                             @if($authUser->avatarUrl())
                                 <img src="{{ $authUser->avatarUrl() }}" alt="{{ $authUser->name }}" class="h-9 w-9 rounded-full object-cover ring-2 ring-[#0F2D59]/15 shrink-0">
@@ -1380,6 +1380,32 @@
 
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildMobileCards);
             else buildMobileCards();
+
+            // Close notification & profile dropdowns when tapping/clicking outside or pressing Escape
+            document.addEventListener('click', function (e) {
+                document.querySelectorAll('details[data-pyc-dropdown][open]').forEach(function (el) {
+                    if (!el.contains(e.target)) {
+                        el.removeAttribute('open');
+                    }
+                });
+            }, true);
+
+            document.querySelectorAll('details[data-pyc-dropdown]').forEach(function (el) {
+                el.addEventListener('toggle', function () {
+                    if (!el.open) return;
+                    document.querySelectorAll('details[data-pyc-dropdown][open]').forEach(function (other) {
+                        if (other !== el) other.removeAttribute('open');
+                    });
+                });
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    document.querySelectorAll('details[data-pyc-dropdown][open]').forEach(function (el) {
+                        el.removeAttribute('open');
+                    });
+                }
+            });
 
             window.pycDeclineGameInvite = async function (roomId, btnEl) {
                 if (!roomId) return;

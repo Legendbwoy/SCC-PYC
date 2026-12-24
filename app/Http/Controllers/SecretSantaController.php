@@ -57,15 +57,15 @@ class SecretSantaController extends Controller
         $action = $request->input('config_action', 'save');
 
         if ($action === 'end_completely') {
-            $settings->set('secret_santa.enabled', '0', 'events', 'boolean', true, $actor);
-            $settings->set('secret_santa.draws_closed', '1', 'events', 'boolean', true, $actor);
+            $settings->set('secret_santa.enabled', '0', 'events', 'boolean', null, true, $actor);
+            $settings->set('secret_santa.draws_closed', '1', 'events', 'boolean', null, true, $actor);
 
             return back()->with('status', 'Secret Santa has been ended and hidden from members & guests.');
         }
 
         if ($action === 'reopen') {
-            $settings->set('secret_santa.enabled', '1', 'events', 'boolean', true, $actor);
-            $settings->set('secret_santa.draws_closed', '0', 'events', 'boolean', true, $actor);
+            $settings->set('secret_santa.enabled', '1', 'events', 'boolean', null, true, $actor);
+            $settings->set('secret_santa.draws_closed', '0', 'events', 'boolean', null, true, $actor);
 
             return back()->with('status', 'Secret Santa has been re-enabled and draws are open.');
         }
@@ -80,10 +80,10 @@ class SecretSantaController extends Controller
         $closesAt = \Carbon\CarbonImmutable::parse($validated['voting_closes_at'], 'Africa/Accra')->format('Y-m-d H:i:s');
         $receiptAt = \Carbon\CarbonImmutable::parse($validated['receipt_opens_at'], 'Africa/Accra')->format('Y-m-d H:i:s');
 
-        $settings->set('secret_santa.enabled', $request->boolean('santa_enabled') ? '1' : '0', 'events', 'boolean', true, $actor);
-        $settings->set('secret_santa.draws_closed', $request->boolean('draws_closed') ? '1' : '0', 'events', 'boolean', true, $actor);
-        $settings->set('secret_santa.voting_closes_at', $closesAt, 'events', 'string', true, $actor);
-        $settings->set('secret_santa.receipt_opens_at', $receiptAt, 'events', 'string', true, $actor);
+        $settings->set('secret_santa.enabled', $request->boolean('santa_enabled') ? '1' : '0', 'events', 'boolean', null, true, $actor);
+        $settings->set('secret_santa.draws_closed', $request->boolean('draws_closed') ? '1' : '0', 'events', 'boolean', null, true, $actor);
+        $settings->set('secret_santa.voting_closes_at', $closesAt, 'events', 'string', null, true, $actor);
+        $settings->set('secret_santa.receipt_opens_at', $receiptAt, 'events', 'string', null, true, $actor);
 
         return back()->with('status', 'Secret Santa schedule and status updated.');
     }

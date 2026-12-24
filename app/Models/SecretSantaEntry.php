@@ -38,7 +38,7 @@ class SecretSantaEntry extends Model
     public static function isEnabled(): bool
     {
         try {
-            $val = app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.enabled');
+            $val = app(\App\Support\Shared\SystemSettingService::class)->get('santa.enabled');
 
             return $val === null ? true : filter_var($val, FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable) {
@@ -49,7 +49,7 @@ class SecretSantaEntry extends Model
     public static function areDrawsManuallyClosed(): bool
     {
         try {
-            $val = app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.draws_closed');
+            $val = app(\App\Support\Shared\SystemSettingService::class)->get('santa.draws_closed');
 
             return $val === null ? false : filter_var($val, FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable) {
@@ -60,7 +60,7 @@ class SecretSantaEntry extends Model
     public static function votingClosesAt(): CarbonImmutable
     {
         try {
-            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.voting_closes_at') ?? ''));
+            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('santa.voting_closes_at') ?? ''));
             if ($raw !== '') {
                 return CarbonImmutable::parse($raw, 'Africa/Accra');
             }
@@ -74,7 +74,7 @@ class SecretSantaEntry extends Model
     public static function receiptOpensAt(): CarbonImmutable
     {
         try {
-            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('secret_santa.receipt_opens_at') ?? ''));
+            $raw = trim((string) (app(\App\Support\Shared\SystemSettingService::class)->get('santa.receipt_opens_at') ?? ''));
             if ($raw !== '') {
                 return CarbonImmutable::parse($raw, 'Africa/Accra');
             }

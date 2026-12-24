@@ -215,7 +215,11 @@ class NotificationOrchestrator
                         'gsm_segments' => $gsm['segments'],
                         'status' => DeliveryStatus::Queued->value,
                     ]);
-                    SendSmsNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
+                    if (! app()->runningInConsole()) {
+                        SendSmsNotificationJob::dispatchAfterResponse($delivery->id);
+                    } else {
+                        SendSmsNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
+                    }
                     $createdForRecipient++;
                 } elseif ($channel === 'email' && $recipient->email !== null && ! empty($campaign->email_body)) {
                     $rawEmailBody = $renderVars($campaign->email_body);
@@ -234,7 +238,11 @@ class NotificationOrchestrator
                         'rendered_body' => $renderedEmailBody,
                         'status' => DeliveryStatus::Queued->value,
                     ]);
-                    SendEmailNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
+                    if (! app()->runningInConsole()) {
+                        SendEmailNotificationJob::dispatchAfterResponse($delivery->id);
+                    } else {
+                        SendEmailNotificationJob::dispatch($delivery->id)->onQueue($bulkQueue);
+                    }
                     $createdForRecipient++;
                 }
             }
@@ -701,7 +709,7 @@ class NotificationOrchestrator
         });
 
         $queueName = $this->resolveQueueName($data);
-        $useAfterResponse = ! app()->runningInConsole() && $data->campaignId === null;
+        $useAfterResponse = ! app()->runningInConsole();
 
         /** @var NotificationDelivery $delivery */
         $sentInApp = false;

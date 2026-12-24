@@ -167,7 +167,11 @@
                                     @endif
                                     <p class="font-bold text-slate-900 group-hover:text-[#1E549F] transition truncate">{{ $alertTitle }}</p>
                                 </div>
-                                <span class="text-slate-400 shrink-0">{{ $alert->created_at?->diffForHumans() }}</span>
+                                @php
+                                    $alertDt = $alert->created_at?->timezone('Africa/Accra');
+                                    $alertDateLabel = $alertDt ? ($alertDt->isToday() ? 'Today, '.$alertDt->format('g:i A') : $alertDt->format('d M Y, g:i A')) : '';
+                                @endphp
+                                <span class="text-slate-400 shrink-0">{{ $alertDateLabel }}</span>
                             </div>
                             <p class="mt-1 text-slate-600 leading-relaxed line-clamp-3">{{ $alertBody }}</p>
                         </a>
@@ -226,7 +230,11 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($consentHistory as $item)
                         <tr>
-                            <td class="px-5 py-3 text-slate-500">{{ $item->created_at?->timezone('Africa/Accra')->format('d M Y H:i') }}</td>
+                            @php
+                                $consentDt = $item->created_at?->timezone('Africa/Accra');
+                                $consentDateLabel = $consentDt ? ($consentDt->isToday() ? 'Today, '.$consentDt->format('g:i A') : $consentDt->format('d M Y, g:i A')) : '';
+                            @endphp
+                            <td class="px-5 py-3 text-slate-500">{{ $consentDateLabel }}</td>
                             <td class="px-5 py-3 uppercase font-bold text-[#0F2D59]">{{ $item->channel }}</td>
                             <td class="px-5 py-3 capitalize text-slate-700">{{ $item->purpose }}</td>
                             <td class="px-5 py-3">
@@ -259,8 +267,12 @@
                     <a href="{{ route('profile.notifications') }}" class="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-sm font-bold shrink-0" aria-label="Close">&times;</a>
                 </div>
                 <div class="p-6 space-y-4">
+                    @php
+                        $openedDt = $openedNotification->created_at?->timezone('Africa/Accra');
+                        $openedDateLabel = $openedDt ? ($openedDt->isToday() ? 'Today at '.$openedDt->format('g:i A') : $openedDt->format('D, d M Y \a\t g:i A')) : '';
+                    @endphp
                     <p class="text-xs text-slate-400">
-                        Received {{ $openedNotification->created_at?->timezone('Africa/Accra')->format('D, d M Y \a\t H:i') }}
+                        Received {{ $openedDateLabel }}
                         &bull; <span class="text-emerald-600 font-bold">Marked as Read</span>
                     </p>
                     <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{{ strip_tags((string) ($openedNotification->data['body'] ?? $openedNotification->data['message'] ?? '')) }}</div>

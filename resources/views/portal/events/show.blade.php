@@ -390,11 +390,16 @@
                         <h3 class="text-sm font-extrabold text-slate-900">Event Communications</h3>
                         <form method="POST"
                               action="{{ route('events.announce', $event) }}"
+                              class="space-y-2.5"
                               data-swal-confirm="Broadcast an announcement for {{ $event->title }} to active members?"
                               data-swal-title="Broadcast Event Announcement"
                               data-swal-confirm-text="Yes, Broadcast"
                               data-swal-variant="primary">
                             @csrf
+                            <label class="flex items-center gap-2 text-xs text-slate-700 font-semibold cursor-pointer select-none">
+                                <input type="checkbox" name="send_sms" value="1" class="rounded border-slate-300 text-[#0F2D59]">
+                                <span>Also send SMS <span class="text-[10px] font-normal text-slate-500">(In-App &amp; Email always sent)</span></span>
+                            </label>
                             <button type="submit" class="btn-pyc-primary w-full text-xs">
                                 <x-pyc-icon name="megaphone" />
                                 <span>Broadcast Event Announcement</span>

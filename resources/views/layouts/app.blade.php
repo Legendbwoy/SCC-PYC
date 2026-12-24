@@ -538,8 +538,12 @@
                                                 <a href="{{ $bellOpenUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
                                             </div>
                                         @endif
+                                        @php
+                                            $bellDt = $bellNote->created_at?->timezone('Africa/Accra');
+                                            $bellDateLabel = $bellDt ? ($bellDt->isToday() ? 'Today, '.$bellDt->format('g:i A') : $bellDt->format('d M Y, g:i A')) : '';
+                                        @endphp
                                         <div class="mt-1 flex items-center justify-between gap-2">
-                                            <p class="text-[10px] text-slate-400">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                            <p class="text-[10px] text-slate-400">{{ $bellDateLabel }}</p>
                                             <div class="flex items-center gap-2">
                                                 @if($bellNote->read_at === null)
                                                     <form method="POST" action="{{ route('profile.notifications.read', $bellNote->id) }}">
@@ -692,8 +696,12 @@
                                                 <a href="{{ $bellOpenUrl }}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Play Your Turn &rarr;</a>
                                             </div>
                                         @endif
+                                        @php
+                                            $bellDt = $bellNote->created_at?->timezone('Africa/Accra');
+                                            $bellDateLabel = $bellDt ? ($bellDt->isToday() ? 'Today, '.$bellDt->format('g:i A') : $bellDt->format('d M Y, g:i A')) : '';
+                                        @endphp
                                         <div class="mt-1 flex items-center justify-between gap-2">
-                                            <p class="text-[10px] text-slate-400">{{ $bellNote->created_at?->diffForHumans() }}</p>
+                                            <p class="text-[10px] text-slate-400">{{ $bellDateLabel }}</p>
                                             <div class="flex items-center gap-2">
                                                 @if($bellNote->read_at === null)
                                                     <form method="POST" action="{{ route('profile.notifications.read', $bellNote->id) }}">

@@ -146,7 +146,7 @@ class EventService implements EventRegistrationServiceInterface
         return $event->fresh() ?? $event;
     }
 
-    public function publishAndAnnounce(PycEvent $event, User $actor): int
+    public function publishAndAnnounce(PycEvent $event, User $actor, bool $sendSms = false): int
     {
         $event->update([
             'status' => 'published',
@@ -155,6 +155,7 @@ class EventService implements EventRegistrationServiceInterface
 
         $members = Member::query()->with('account')->where('status', MemberStatus::Active->value)->get();
         $dateFormatted = $event->starts_at->timezone('Africa/Accra')->format('d M Y, H:i');
+        $channels = $sendSms ? ['in_app', 'email', 'sms'] : ['in_app', 'email'];
         $dispatched = 0;
 
         foreach ($members as $member) {
@@ -173,7 +174,7 @@ class EventService implements EventRegistrationServiceInterface
                     'event_date' => $dateFormatted,
                     'venue' => $event->venue,
                 ],
-                channels: ['in_app', 'email'],
+                channels: $channels,
                 initiatedByUserId: (int) $actor->id,
                 priorityQueue: (string) config('notifications.queues.bulk', 'bulk_notifications'),
                 failSafely: true,

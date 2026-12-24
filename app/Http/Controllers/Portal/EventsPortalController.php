@@ -185,9 +185,11 @@ class EventsPortalController extends Controller
         $actor = $request->user();
         abort_unless($actor->can(PycPermission::NotificationsSendBulk->value) || $actor->can(PycPermission::NotificationsSend->value), 403);
 
-        $count = $this->eventService->publishAndAnnounce($event, $actor);
+        $sendSms = $request->boolean('send_sms');
+        $count = $this->eventService->publishAndAnnounce($event, $actor, $sendSms);
+        $channelLabel = $sendSms ? 'In-App, Email & SMS' : 'In-App & Email';
 
-        return back()->with('status', "Published and announced event to {$count} consenting members.");
+        return back()->with('status', "Published and announced event ({$channelLabel}) to {$count} consenting members.");
     }
 
     public function remind(Request $request, PycEvent $event): RedirectResponse

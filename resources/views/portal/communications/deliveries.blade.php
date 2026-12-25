@@ -43,57 +43,49 @@
                 $totalRetryable = ($retryableSmsCount ?? 0) + ($retryableEmailCount ?? 0);
             @endphp
             <div class="flex flex-wrap items-center gap-2">
-                <form method="POST"
-                      action="{{ route('communications.deliveries.retry-all') }}"
-                      data-swal-title="Retry All Failed SMS?"
-                      data-swal-confirm="Retry all {{ $retryableSmsCount ?? 0 }} failed/pending SMS delivery(ies) now?"
-                      data-swal-confirm-text="Yes, Retry Failed SMS"
-                      data-swal-variant="primary">
-                    @csrf
-                    <input type="hidden" name="channel" value="sms">
-                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
-                    <button type="submit"
-                            @disabled(($retryableSmsCount ?? 0) === 0)
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
-                        <x-pyc-icon name="refresh" />
-                        <span>Retry Failed SMS ({{ $retryableSmsCount ?? 0 }})</span>
-                    </button>
-                </form>
+                <button type="button"
+                        onclick="window.pycStartRetryBatch('sms', {{ (int) ($retryableSmsCount ?? 0) }})"
+                        @disabled(($retryableSmsCount ?? 0) === 0)
+                        data-pyc-retry-btn
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                    <x-pyc-icon name="refresh" />
+                    <span>Retry Failed SMS ({{ $retryableSmsCount ?? 0 }})</span>
+                </button>
 
-                <form method="POST"
-                      action="{{ route('communications.deliveries.retry-all') }}"
-                      data-swal-title="Retry All Failed Emails?"
-                      data-swal-confirm="Retry all {{ $retryableEmailCount ?? 0 }} failed/pending Email delivery(ies) now?"
-                      data-swal-confirm-text="Yes, Retry Failed Emails"
-                      data-swal-variant="primary">
-                    @csrf
-                    <input type="hidden" name="channel" value="email">
-                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
-                    <button type="submit"
-                            @disabled(($retryableEmailCount ?? 0) === 0)
-                            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
-                        <x-pyc-icon name="refresh" />
-                        <span>Retry Failed Emails ({{ $retryableEmailCount ?? 0 }})</span>
-                    </button>
-                </form>
+                <button type="button"
+                        onclick="window.pycStartRetryBatch('email', {{ (int) ($retryableEmailCount ?? 0) }})"
+                        @disabled(($retryableEmailCount ?? 0) === 0)
+                        data-pyc-retry-btn
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                    <x-pyc-icon name="refresh" />
+                    <span>Retry Failed Emails ({{ $retryableEmailCount ?? 0 }})</span>
+                </button>
 
-                <form method="POST"
-                      action="{{ route('communications.deliveries.retry-all') }}"
-                      data-swal-title="Retry All Failed SMS &amp; Emails?"
-                      data-swal-confirm="Retry all {{ $totalRetryable }} failed/pending SMS and Email delivery(ies) now?"
-                      data-swal-confirm-text="Yes, Retry All"
-                      data-swal-variant="warning">
-                    @csrf
-                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
-                    <button type="submit"
-                            @disabled($totalRetryable === 0)
-                            class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#13386B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
-                        <x-pyc-icon name="refresh" />
-                        <span>Retry All ({{ $totalRetryable }})</span>
-                    </button>
-                </form>
+                <button type="button"
+                        onclick="window.pycStartRetryBatch('', {{ (int) $totalRetryable }})"
+                        @disabled($totalRetryable === 0)
+                        data-pyc-retry-btn
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-[#0F2D59] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#13386B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                    <x-pyc-icon name="refresh" />
+                    <span>Retry All ({{ $totalRetryable }})</span>
+                </button>
             </div>
         @endcan
+    </div>
+
+    <!-- Live Batch Retry Progress Card -->
+    <div id="pycRetryProgressCard" class="hidden rounded-2xl border border-sky-200 bg-sky-50/90 p-4 shadow-2xs space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <span id="pycRetrySpinner" class="h-4 w-4 rounded-full border-2 border-[#0F2D59] border-t-transparent animate-spin"></span>
+                <p id="pycRetryTitle" class="text-xs font-extrabold text-[#0F2D59]">Retrying deliveries...</p>
+            </div>
+            <span id="pycRetryPct" class="text-xs font-extrabold text-[#1E549F]">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-white border border-sky-200 overflow-hidden">
+            <div id="pycRetryBar" class="h-full bg-gradient-to-r from-[#0F2D59] to-[#1E549F] transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="pycRetryStats" class="text-[11px] font-semibold text-slate-600">Preparing batch...</p>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
@@ -277,6 +269,90 @@
             if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        };
+
+        window.pycStartRetryBatch = async function (channel, total) {
+            if (!total || total <= 0) return;
+            const label = channel ? channel.toUpperCase() : 'SMS & Email';
+
+            if (window.Swal) {
+                const res = await window.Swal.fire({
+                    title: `Retry All ${label}?`,
+                    text: `Process all ${total} failed/pending ${label} delivery(ies) in live batches now?`,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Retry All',
+                    confirmButtonColor: '#0F2D59',
+                });
+                if (!res.isConfirmed) return;
+            } else if (!confirm(`Process all ${total} failed/pending ${label} delivery(ies) now?`)) {
+                return;
+            }
+
+            const card = document.getElementById('pycRetryProgressCard');
+            const spinner = document.getElementById('pycRetrySpinner');
+            const titleEl = document.getElementById('pycRetryTitle');
+            const pctEl = document.getElementById('pycRetryPct');
+            const barEl = document.getElementById('pycRetryBar');
+            const statsEl = document.getElementById('pycRetryStats');
+
+            document.querySelectorAll('[data-pyc-retry-btn]').forEach(b => b.disabled = true);
+            card.classList.remove('hidden');
+            spinner.classList.remove('hidden');
+            titleEl.textContent = `Retrying ${total} ${label} delivery(ies)...`;
+
+            let afterId = 0;
+            let totalProcessed = 0;
+            let totalSucceeded = 0;
+            let totalFailed = 0;
+
+            try {
+                while (true) {
+                    const res = await fetch(@json(route('communications.deliveries.retry-batch')), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                        },
+                        body: JSON.stringify({
+                            channel: channel || null,
+                            q: @json($searchQuery ?? ''),
+                            after_id: afterId,
+                        }),
+                    });
+
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status}`);
+                    }
+
+                    const data = await res.json();
+                    totalProcessed += Number(data.processed || 0);
+                    totalSucceeded += Number(data.succeeded || 0);
+                    totalFailed += Number(data.failed || 0);
+                    afterId = Number(data.last_id || afterId);
+
+                    const pct = Math.min(100, Math.round((totalProcessed / Math.max(1, total)) * 100));
+                    pctEl.textContent = `${pct}%`;
+                    barEl.style.width = `${pct}%`;
+                    statsEl.textContent = `Processed ${totalProcessed} of ${total} • ${totalSucceeded} sent/accepted • ${totalFailed} still failing`;
+
+                    if (!data.remaining || data.remaining <= 0 || Number(data.processed || 0) === 0) {
+                        break;
+                    }
+                }
+
+                spinner.classList.add('hidden');
+                pctEl.textContent = '100%';
+                barEl.style.width = '100%';
+                titleEl.textContent = `Completed retrying ${totalProcessed} ${label} delivery(ies). Refreshing...`;
+                setTimeout(() => window.location.reload(), 900);
+            } catch (err) {
+                spinner.classList.add('hidden');
+                titleEl.textContent = 'Retry batch interrupted';
+                statsEl.textContent = `Processed ${totalProcessed} (${totalSucceeded} sent, ${totalFailed} failing). Error: ${err?.message || 'Network error'}`;
+                document.querySelectorAll('[data-pyc-retry-btn]').forEach(b => b.disabled = false);
+            }
         };
     </script>
 @endcomponent

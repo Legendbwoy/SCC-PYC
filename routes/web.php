@@ -532,6 +532,8 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::get('/deliveries', [CommunicationsController::class, 'deliveries'])->name('deliveries');
             Route::post('/deliveries/retry-all', [CommunicationsController::class, 'retryAllDeliveries'])
                 ->name('deliveries.retry-all');
+            Route::post('/deliveries/retry-batch', [CommunicationsController::class, 'retryDeliveriesBatch'])
+                ->name('deliveries.retry-batch');
             Route::post('/deliveries/{delivery}/retry', [CommunicationsController::class, 'retryDelivery'])
                 ->name('deliveries.retry');
             Route::post('/deliveries/{delivery}/resend', [CommunicationsController::class, 'resendDelivery'])

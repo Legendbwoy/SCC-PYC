@@ -403,6 +403,108 @@ class NotificationOrchestrator
     }
 
     /**
+     * Processes one time-boxed batch of failed/retrying/queued/unknown deliveries for live UI progress.
+     *
+     * @return array{processed: int, succeeded: int, failed: int, last_id: int, remaining: int}
+     */
+    public function retryFailedBatch(?string $channel, User $actor, ?string $search = null, int $afterId = 0, int $limit = 8): array
+    {
+        $retryableStatuses = [
+            DeliveryStatus::Failed->value,
+            DeliveryStatus::Retrying->value,
+            DeliveryStatus::Unknown->value,
+            DeliveryStatus::Queued->value,
+        ];
+
+        $channels = in_array($channel, ['sms', 'email'], true)
+            ? [$channel]
+            : ['sms', 'email'];
+
+        $query = NotificationDelivery::query()
+            ->whereIn('channel', $channels)
+            ->whereIn('status', $retryableStatuses)
+            ->where('id', '>', $afterId);
+
+        $search = trim((string) $search);
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $numericId = ctype_digit(ltrim($search, '#')) ? (int) ltrim($search, '#') : null;
+
+            $query->where(static function ($q) use ($like, $numericId): void {
+                $q->where('recipient_name', 'like', $like)
+                    ->orWhere('recipient_address', 'like', $like)
+                    ->orWhereHas('log', static function ($lq) use ($like): void {
+                        $lq->where('template_code', 'like', $like)
+                            ->orWhere('event_name', 'like', $like);
+                    });
+
+                if ($numericId !== null && $numericId > 0) {
+                    $q->orWhere('id', $numericId);
+                }
+            });
+        }
+
+        $deliveries = $query->orderBy('id')->limit(max(1, min(15, $limit)))->get();
+
+        $processed = 0;
+        $succeeded = 0;
+        $failed = 0;
+        $lastId = $afterId;
+        $startedAt = microtime(true);
+
+        foreach ($deliveries as $delivery) {
+            if ($processed > 0 && (microtime(true) - $startedAt) >= 8.0) {
+                break;
+            }
+
+            $delivery->update([
+                'status' => DeliveryStatus::Retrying->value,
+                'attempts' => 0,
+                'next_retry_at' => null,
+            ]);
+
+            if ($delivery->channel === 'sms') {
+                SendSmsNotificationJob::dispatchSync($delivery->id);
+            } elseif ($delivery->channel === 'email') {
+                SendEmailNotificationJob::dispatchSync($delivery->id);
+            }
+
+            $delivery->refresh();
+            $processed++;
+            $lastId = (int) $delivery->id;
+
+            if (in_array($delivery->status, [
+                DeliveryStatus::Accepted->value,
+                DeliveryStatus::Sent->value,
+                DeliveryStatus::Delivered->value,
+            ], true)) {
+                $succeeded++;
+            } else {
+                $failed++;
+            }
+        }
+
+        $remaining = (clone $query)->where('id', '>', $lastId)->count();
+
+        if ($processed > 0 && $afterId === 0) {
+            $this->auditLogger->log(
+                event: 'notifications.bulk_retry_started',
+                category: 'notifications',
+                description: 'Started live batch retry for '.strtoupper(implode('/', $channels)).' deliveries.',
+                actor: $actor,
+            );
+        }
+
+        return [
+            'processed' => $processed,
+            'succeeded' => $succeeded,
+            'failed' => $failed,
+            'last_id' => $lastId,
+            'remaining' => $remaining,
+        ];
+    }
+
+    /**
      * Retries failed/retrying/queued/unknown SMS and/or Email deliveries.
      * Uses async queue dispatch when available; falls back to a time-boxed sync batch to prevent 504 timeouts.
      *

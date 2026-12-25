@@ -500,6 +500,29 @@ class CommunicationsController extends Controller
         return back()->with('status', $msg);
     }
 
+    public function retryDeliveriesBatch(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsRetryFailed->value), 403);
+
+        $validated = $request->validate([
+            'channel' => ['nullable', 'string', Rule::in(['sms', 'email'])],
+            'q' => ['nullable', 'string', 'max:120'],
+            'after_id' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $result = $this->orchestrator->retryFailedBatch(
+            channel: $validated['channel'] ?? null,
+            actor: $actor,
+            search: $validated['q'] ?? null,
+            afterId: (int) ($validated['after_id'] ?? 0),
+            limit: 8,
+        );
+
+        return response()->json($result);
+    }
+
     public function retryDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse
     {
         /** @var User $actor */

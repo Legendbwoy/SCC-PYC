@@ -523,6 +523,84 @@ class CommunicationsController extends Controller
         return response()->json($result);
     }
 
+    public function discardDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::NotificationsRetryFailed->value)
+            || $actor->can(PycPermission::NotificationsCancel->value),
+            403
+        );
+
+        if (! in_array($delivery->status, ['failed', 'retrying', 'unknown', 'queued'], true)) {
+            return back()->withErrors(['delivery' => "Delivery #{$delivery->id} is already {$delivery->status} and cannot be discarded."]);
+        }
+
+        $delivery->update(['status' => 'cancelled']);
+
+        $this->auditLogger->log(
+            event: 'notifications.delivery_discarded',
+            category: 'notifications',
+            description: "Discarded {$delivery->channel} delivery #{$delivery->id} ({$delivery->recipient_address}).",
+            auditable: $delivery,
+            actor: $actor,
+        );
+
+        return back()->with('status', "Discarded delivery #{$delivery->id}.");
+    }
+
+    public function discardAllDeliveries(Request $request): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless(
+            $actor->can(PycPermission::NotificationsRetryFailed->value)
+            || $actor->can(PycPermission::NotificationsCancel->value),
+            403
+        );
+
+        $validated = $request->validate([
+            'channel' => ['nullable', 'string', Rule::in(['sms', 'email'])],
+            'q' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $channels = ! empty($validated['channel']) ? [$validated['channel']] : ['sms', 'email'];
+        $query = NotificationDelivery::query()
+            ->whereIn('channel', $channels)
+            ->whereIn('status', ['failed', 'retrying', 'unknown', 'queued']);
+
+        $search = trim((string) ($validated['q'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $numericId = ctype_digit(ltrim($search, '#')) ? (int) ltrim($search, '#') : null;
+            $query->where(static function ($q) use ($like, $numericId): void {
+                $q->where('recipient_name', 'like', $like)
+                    ->orWhere('recipient_address', 'like', $like)
+                    ->orWhereHas('log', static function ($lq) use ($like): void {
+                        $lq->where('template_code', 'like', $like)
+                            ->orWhere('event_name', 'like', $like);
+                    });
+                if ($numericId !== null && $numericId > 0) {
+                    $q->orWhere('id', $numericId);
+                }
+            });
+        }
+
+        $count = $query->update(['status' => 'cancelled', 'updated_at' => now()]);
+
+        $this->auditLogger->log(
+            event: 'notifications.deliveries_bulk_discarded',
+            category: 'notifications',
+            description: "Discarded {$count} failed/pending ".strtoupper(implode('/', $channels)).' deliveries.',
+            actor: $actor,
+        );
+
+        return back()->with('status', $count > 0
+            ? "Discarded {$count} failed/pending delivery(ies)."
+            : 'No failed or pending deliveries found to discard.');
+    }
+
     public function retryDelivery(Request $request, NotificationDelivery $delivery): RedirectResponse
     {
         /** @var User $actor */

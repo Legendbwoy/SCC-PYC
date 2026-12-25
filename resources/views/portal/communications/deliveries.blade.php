@@ -69,6 +69,25 @@
                     <x-pyc-icon name="refresh" />
                     <span>Retry All ({{ $totalRetryable }})</span>
                 </button>
+
+                <form method="POST"
+                      action="{{ route('communications.deliveries.discard-all') }}"
+                      data-swal-title="Discard All Failed / Pending?"
+                      data-swal-confirm="Discard all {{ $totalRetryable }} failed/retrying/queued delivery(ies)? They will be marked cancelled and removed from the retry queue."
+                      data-swal-confirm-text="Yes, Discard All"
+                      data-swal-variant="danger">
+                    @csrf
+                    @if($selectedChannel !== '')
+                        <input type="hidden" name="channel" value="{{ $selectedChannel }}">
+                    @endif
+                    <input type="hidden" name="q" value="{{ $searchQuery ?? '' }}">
+                    <button type="submit"
+                            @disabled($totalRetryable === 0)
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                        <x-pyc-icon name="x" class="h-3.5 w-3.5" />
+                        <span>Discard Failed ({{ $totalRetryable }})</span>
+                    </button>
+                </form>
             </div>
         @endcan
     </div>
@@ -123,9 +142,18 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-xs">
-                                <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] {{ in_array($delivery->status, ['sent', 'accepted', 'delivered']) ? 'bg-emerald-50 text-emerald-700' : ($delivery->status === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800') }}">
-                                    {{ $delivery->status }}
-                                </span>
+                                @php
+                                    $statusDt = ($delivery->delivered_at ?? $delivery->sent_at ?? $delivery->updated_at ?? $delivery->created_at)?->timezone('Africa/Accra');
+                                    $statusTimeLabel = $statusDt ? ($statusDt->isToday() ? 'Today, '.$statusDt->format('g:i A') : $statusDt->format('d M Y, g:i A')) : '';
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full font-semibold text-[11px] {{ in_array($delivery->status, ['sent', 'accepted', 'delivered']) ? 'bg-emerald-50 text-emerald-700' : ($delivery->status === 'failed' ? 'bg-rose-50 text-rose-700' : ($delivery->status === 'cancelled' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800')) }}">
+                                        {{ $delivery->status }}
+                                    </span>
+                                    @if($statusTimeLabel !== '')
+                                        <span class="text-[11px] text-slate-400">{{ $statusTimeLabel }}</span>
+                                    @endif
+                                </div>
                                 <p class="mt-1 text-[11px] text-slate-500">Attempts: {{ $delivery->attempts }}</p>
                                 @if($delivery->last_error)
                                     <p class="mt-1 text-[11px] text-rose-600 max-w-xs truncate" title="{{ $delivery->last_error }}">{{ $delivery->last_error }}</p>
@@ -162,6 +190,18 @@
                                             <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">
                                                 <x-pyc-icon name="refresh" />
                                                 <span>Retry</span>
+                                            </button>
+                                        </form>
+                                        <form method="POST"
+                                              action="{{ route('communications.deliveries.discard', $delivery) }}"
+                                              data-swal-confirm="Discard this failed/pending notification so it is no longer retried?"
+                                              data-swal-title="Discard Notification"
+                                              data-swal-confirm-text="Yes, Discard"
+                                              data-swal-variant="danger">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                                <x-pyc-icon name="x" class="h-3.5 w-3.5" />
+                                                <span>Discard</span>
                                             </button>
                                         </form>
                                     @elseif(in_array($delivery->channel, ['sms', 'email']) && (auth()->user()->can('notifications.send') || auth()->user()->can('notifications.retry_failed')))

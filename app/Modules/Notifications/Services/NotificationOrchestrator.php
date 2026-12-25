@@ -291,6 +291,43 @@ class NotificationOrchestrator
     }
 
     /**
+     * Atomically claims and dispatches all scheduled campaigns whose scheduled_at <= now().
+     */
+    public function dispatchDueScheduledCampaigns(): int
+    {
+        $due = NotificationCampaign::query()
+            ->where('status', 'scheduled')
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<=', now())
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $dispatched = 0;
+
+        foreach ($due as $campaign) {
+            $claimed = NotificationCampaign::query()
+                ->whereKey($campaign->id)
+                ->where('status', 'scheduled')
+                ->update(['status' => 'dispatching']);
+
+            if ($claimed !== 1) {
+                continue;
+            }
+
+            $actor = $campaign->creator ?? User::query()->orderBy('id')->first();
+            if ($actor === null) {
+                $campaign->update(['status' => 'scheduled']);
+                continue;
+            }
+
+            $this->dispatchBulkCampaign($campaign->fresh() ?? $campaign, $actor);
+            $dispatched++;
+        }
+
+        return $dispatched;
+    }
+
+    /**
      * Resolves single or filtered bulk recipient users based on campaign audience_filter.
      *
      * @param  array<string, mixed>  $filter

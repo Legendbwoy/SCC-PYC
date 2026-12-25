@@ -542,6 +542,9 @@ Route::middleware(['auth', 'pyc.active'])->group(function (): void {
             Route::post('/campaigns', [CommunicationsController::class, 'storeCampaign'])
                 ->middleware('throttle:notifications-bulk')
                 ->name('campaigns.store');
+            Route::post('/campaigns/{campaign}/dispatch-now', [CommunicationsController::class, 'dispatchNow'])
+                ->middleware('throttle:notifications-bulk')
+                ->name('campaigns.dispatch-now');
             Route::post('/campaigns/{campaign}/cancel', [CommunicationsController::class, 'cancelCampaign'])
                 ->name('campaigns.cancel');
         });

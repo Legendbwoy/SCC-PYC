@@ -476,20 +476,43 @@
                                 <p class="font-semibold text-slate-900">{{ $camp->title }}</p>
                                 <p class="text-slate-500 uppercase text-[10px]">{{ implode(', ', (array) $camp->channels) }} &bull; by {{ $camp->creator?->name }}</p>
                             </td>
-                            <td class="px-5 py-3.5 text-xs capitalize font-medium">{{ $camp->status }}</td>
+                            <td class="px-5 py-3.5 text-xs capitalize font-medium">
+                                <span>{{ $camp->status }}</span>
+                                @if($camp->status === 'scheduled' && $camp->scheduled_at)
+                                    <p class="text-[10px] {{ $camp->scheduled_at->isPast() ? 'text-amber-700 font-bold' : 'text-slate-500' }}">
+                                        {{ $camp->scheduled_at->timezone('Africa/Accra')->format('d M Y, g:i A') }}
+                                        @if($camp->scheduled_at->isPast()) (Due) @endif
+                                    </p>
+                                @endif
+                            </td>
                             <td class="px-5 py-3.5 text-xs">{{ number_format($camp->total_recipients) }}</td>
                             <td class="px-5 py-3.5 text-xs">
-                                @if(in_array($camp->status, ['draft', 'scheduled']) && auth()->user()->can('notifications.cancel'))
-                                    <form method="POST"
-                                          action="{{ route('communications.campaigns.cancel', $camp) }}"
-                                          data-swal-confirm="Cancel this scheduled broadcast campaign?"
-                                          data-swal-title="Cancel Campaign"
-                                          data-swal-confirm-text="Yes, Cancel Campaign"
-                                          data-swal-variant="danger">
-                                        @csrf
-                                        <button type="submit" class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-800 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Cancel</span></button>
-                                    </form>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-3">
+                                    @if(in_array($camp->status, ['draft', 'scheduled']) && auth()->user()->can('notifications.send_bulk'))
+                                        <form method="POST"
+                                              action="{{ route('communications.campaigns.dispatch-now', $camp) }}"
+                                              data-swal-confirm="Send this scheduled campaign right now?"
+                                              data-swal-title="Send Campaign Now"
+                                              data-swal-confirm-text="Yes, Send Now"
+                                              data-swal-variant="primary">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 text-xs font-bold text-[#1E549F] hover:underline cursor-pointer">
+                                                <x-pyc-icon name="send" class="h-3 w-3" /><span>Send Now</span>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if(in_array($camp->status, ['draft', 'scheduled']) && auth()->user()->can('notifications.cancel'))
+                                        <form method="POST"
+                                              action="{{ route('communications.campaigns.cancel', $camp) }}"
+                                              data-swal-confirm="Cancel this scheduled broadcast campaign?"
+                                              data-swal-title="Cancel Campaign"
+                                              data-swal-confirm-text="Yes, Cancel Campaign"
+                                              data-swal-variant="danger">
+                                            @csrf
+                                            <button type="submit" class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-800 cursor-pointer"><x-pyc-icon name="x" class="h-3 w-3" /><span>Cancel</span></button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

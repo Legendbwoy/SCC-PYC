@@ -542,6 +542,14 @@ class CommunicationsController extends Controller
     {
         abort_unless($request->user()?->can(PycPermission::NotificationsView->value), 403);
 
+        if (NotificationCampaign::query()
+            ->where('status', 'scheduled')
+            ->whereNotNull('scheduled_at')
+            ->where('scheduled_at', '<=', now())
+            ->exists()) {
+            $this->orchestrator->dispatchDueScheduledCampaigns();
+        }
+
         return view('portal.communications.campaigns', [
             'campaigns' => NotificationCampaign::query()->with('creator')->latest('id')->paginate(15),
             'templates' => NotificationTemplate::query()->with('currentVersion')->where('is_active', true)->orderBy('name')->get(),
@@ -628,6 +636,10 @@ class CommunicationsController extends Controller
             abort_unless($actor->can(PycPermission::NotificationsSchedule->value), 403);
         }
 
+        $scheduledAt = $isScheduled
+            ? \Carbon\CarbonImmutable::parse((string) $validated['scheduled_at'], 'Africa/Accra')
+            : null;
+
         $campaign = NotificationCampaign::query()->create([
             'reference' => 'PYC-CMP-'.now()->year.'-'.strtoupper(Str::random(6)),
             'title' => $validated['title'],
@@ -638,7 +650,7 @@ class CommunicationsController extends Controller
             'sms_body' => $validated['sms_body'] ?: null,
             'email_body' => $validated['email_body'] ?: null,
             'status' => $isScheduled ? 'scheduled' : 'draft',
-            'scheduled_at' => $validated['scheduled_at'] ?: null,
+            'scheduled_at' => $scheduledAt,
             'created_by' => $actor->id,
         ]);
 
@@ -657,6 +669,28 @@ class CommunicationsController extends Controller
         }
 
         $dispatched = $this->orchestrator->dispatchBulkCampaign($campaign, $actor);
+
+        return redirect()
+            ->route('communications.campaigns')
+            ->with('status', "Communique {$dispatched->reference} dispatched to {$dispatched->total_recipients} consenting recipient(s).");
+    }
+
+    public function dispatchNow(Request $request, NotificationCampaign $campaign): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        abort_unless($actor->can(PycPermission::NotificationsSendBulk->value), 403);
+
+        $claimed = NotificationCampaign::query()
+            ->whereKey($campaign->id)
+            ->whereIn('status', ['draft', 'scheduled'])
+            ->update(['status' => 'dispatching']);
+
+        if ($claimed !== 1) {
+            return back()->withErrors(['campaign' => 'This campaign has already been dispatched or cancelled.']);
+        }
+
+        $dispatched = $this->orchestrator->dispatchBulkCampaign($campaign->fresh() ?? $campaign, $actor);
 
         return redirect()
             ->route('communications.campaigns')

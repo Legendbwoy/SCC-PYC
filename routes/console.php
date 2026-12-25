@@ -30,6 +30,11 @@ Schedule::command('pyc:send-reminders')
     ->timezone('Africa/Accra')
     ->withoutOverlapping();
 
+// Dispatch scheduled bulk communication campaigns when due
+Schedule::command('pyc:dispatch-scheduled-campaigns')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Ensure queued notifications/retries are processed even if only a default worker or scheduler is active
 Schedule::command('queue:work --queue=high_priority,notifications,bulk_notifications,default --stop-when-empty --max-time=50 --tries=3')
     ->everyMinute()

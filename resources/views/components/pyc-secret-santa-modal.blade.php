@@ -799,7 +799,11 @@
                 return;
             }
             try {
-                santaCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                try {
+                    santaCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                } catch (_) {
+                    santaCamStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                }
                 const video = document.getElementById('pycSantaCamVideo');
                 video.srcObject = santaCamStream;
                 wrap.classList.remove('hidden');

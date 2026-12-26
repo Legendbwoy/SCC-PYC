@@ -37,9 +37,11 @@ class PaymentsPortalController extends Controller
         private readonly SystemSettingService $settingService,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
-        Gate::authorize('viewAny', Payment::class);
+        if (Gate::denies('viewAny', Payment::class)) {
+            return redirect()->route('member.payments');
+        }
 
         $status = $request->string('status')->trim()->toString();
         $method = $request->string('method')->trim()->toString();

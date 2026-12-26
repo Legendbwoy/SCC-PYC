@@ -62,11 +62,7 @@ class ApplySecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN', false);
         $response->headers->set('X-Content-Type-Options', 'nosniff', false);
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
-        $permissionsPolicy = match (true) {
-            $request->is('admin/rosary-studio*') => 'camera=(), microphone=(self), geolocation=()',
-            $request->is('events/*') => 'camera=(self), microphone=(), geolocation=()',
-            default => 'camera=(), microphone=(), geolocation=()',
-        };
+        $permissionsPolicy = 'camera=(self), microphone=(self), geolocation=()';
         $response->headers->set('Permissions-Policy', $permissionsPolicy, false);
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin', false);
         $response->headers->set('Cross-Origin-Resource-Policy', 'same-origin', false);

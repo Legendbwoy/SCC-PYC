@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Membership\Services;
 
 use App\Models\User;
+use App\Modules\Membership\Enums\MemberStatus;
 use App\Modules\Membership\Models\Member;
+use App\Modules\Membership\Models\MemberAccount;
 use App\Modules\Membership\Models\MemberGroup;
 use App\Modules\Membership\Models\MemberGroupAssignment;
 use App\Modules\Membership\Models\MemberProfileChangeRequest;
@@ -86,6 +88,69 @@ class MemberProfileChangeService
     {
         return $user->can(PycPermission::MembersApprove->value)
             || $user->can(PycPermission::UsersManage->value);
+    }
+
+    /**
+     * Ensures any portal User (including accounts created directly in Users & Roles
+     * without Google Forms) has a linked active Member record for profile viewing & editing.
+     */
+    public function ensureMemberForUser(User $user): Member
+    {
+        $existing = $user->memberAccount?->member;
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($user): Member {
+            $linked = $user->memberAccount()->with('member')->first()?->member;
+            if ($linked !== null) {
+                return $linked;
+            }
+
+            $matched = null;
+            if (! empty($user->email)) {
+                $matched = Member::query()
+                    ->whereRaw('LOWER(email) = ?', [strtolower(trim((string) $user->email))])
+                    ->doesntHave('account')
+                    ->first();
+            }
+            if ($matched === null && ! empty($user->phone)) {
+                $normalized = $this->recipientResolver->normalizePhone((string) $user->phone);
+                if ($normalized !== null) {
+                    $matched = Member::query()
+                        ->where('phone', $normalized)
+                        ->doesntHave('account')
+                        ->first();
+                }
+            }
+
+            if ($matched === null) {
+                $parts = preg_split('/\s+/', trim((string) $user->name)) ?: [];
+                $firstName = $parts[0] ?? 'Member';
+                $lastName = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : $firstName;
+                $normalizedPhone = ! empty($user->phone) ? $this->recipientResolver->normalizePhone((string) $user->phone) : null;
+
+                $matched = Member::query()->create([
+                    'member_number' => app(MemberNumberService::class)->generate(),
+                    'first_name' => $firstName,
+                    'last_name' => $lastName,
+                    'email' => $user->email ?: null,
+                    'phone' => $normalizedPhone ?: ($user->phone ?: null),
+                    'status' => MemberStatus::Active->value,
+                    'joined_at' => now()->toDateString(),
+                    'approved_at' => now(),
+                ]);
+            }
+
+            MemberAccount::query()->create([
+                'member_id' => $matched->id,
+                'user_id' => $user->id,
+                'status' => 'active',
+                'activated_at' => now(),
+            ]);
+
+            return $matched;
+        });
     }
 
     /**

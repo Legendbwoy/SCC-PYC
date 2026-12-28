@@ -219,6 +219,61 @@ class MemberOnboardingAccountService
     }
 
     /**
+     * Dispatches onboarding login credentials (SMS & Email) for an account created
+     * directly in Admin -> Users & Roles without Google Forms.
+     *
+     * @return list<string>
+     */
+    public function sendCredentialsForUser(User $user, Member $member, string $plainPassword, ?User $actor = null): array
+    {
+        $channels = [];
+        if (! empty($user->phone)) {
+            $channels[] = 'sms';
+        }
+        if (! empty($user->email)) {
+            $channels[] = 'email';
+        }
+
+        if ($channels === []) {
+            return [];
+        }
+
+        $this->ensureOnboardingTemplatesExist();
+
+        $loginIdentifier = ! empty($user->email)
+            ? $user->email
+            : ($member->member_number ?: (string) $user->phone);
+
+        $this->notificationOrchestrator->dispatch(new DispatchNotificationData(
+            idempotencyKey: "member_onboarding_credentials:{$member->id}:user_created:".Str::uuid()->toString(),
+            templateCode: self::TEMPLATE_CODE,
+            recipient: new NotificationRecipient(
+                userId: (int) $user->id,
+                memberId: (int) $member->id,
+                name: $user->name,
+                email: ! empty($user->email) ? $user->email : null,
+                phone: $user->phone,
+            ),
+            variables: [
+                'member_name' => $member->displayName(),
+                'member_number' => (string) $member->member_number,
+                'login_id' => (string) $loginIdentifier,
+                'temp_password' => $plainPassword,
+                'login_url' => route('login'),
+            ],
+            channels: $channels,
+            priorityQueue: (string) config('notifications.queues.high_priority', 'high_priority'),
+            eventName: 'membership.credentials_dispatched',
+            relatedType: $member->getMorphClass(),
+            relatedId: (int) $member->id,
+            initiatedByUserId: $actor?->id,
+            failSafely: true,
+        ));
+
+        return $channels;
+    }
+
+    /**
      * Generates a 12-character CSPRNG password satisfying uppercase, lowercase, digits, and symbol rules.
      */
     public function generateTemporaryPassword(): string

@@ -98,7 +98,7 @@ class UserManagementController extends Controller
         $actor = $request->user();
         $validated = $request->validated();
 
-        $created = DB::transaction(function () use ($validated, $actor): User {
+        $created = DB::transaction(function () use ($validated, $actor): array {
             $user = User::query()->create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
@@ -109,6 +109,7 @@ class UserManagementController extends Controller
             ]);
 
             $user->syncRoles([$validated['role']]);
+            $member = app(\App\Modules\Membership\Services\MemberProfileChangeService::class)->ensureMemberForUser($user);
 
             $this->auditLogger->log(
                 event: 'users.created',
@@ -125,12 +126,20 @@ class UserManagementController extends Controller
                 actor: $actor,
             );
 
-            return $user;
+            return ['user' => $user, 'member' => $member];
         });
+
+        /** @var User $createdUser */
+        $createdUser = $created['user'];
+        $createdMember = $created['member'];
+        $channels = app(\App\Modules\Membership\Services\MemberOnboardingAccountService::class)
+            ->sendCredentialsForUser($createdUser, $createdMember, (string) $validated['password'], $actor);
+
+        $channelNote = $channels !== [] ? ' Onboarding credentials sent via '.strtoupper(implode(' & ', $channels)).'.' : '';
 
         return redirect()
             ->route('admin.users.index')
-            ->with('status', "Account created for {$created->name} ({$validated['role']}).");
+            ->with('status', "Account created for {$createdUser->name} ({$validated['role']} • {$createdMember->member_number}).{$channelNote}");
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
@@ -157,6 +166,7 @@ class UserManagementController extends Controller
         DB::transaction(function () use ($user, $validated, $oldRole, $oldStatus, $actor): void {
             $user->update(['status' => $validated['status']]);
             $user->syncRoles([$validated['role']]);
+            app(\App\Modules\Membership\Services\MemberProfileChangeService::class)->ensureMemberForUser($user);
 
             $this->auditLogger->log(
                 event: 'users.updated',
@@ -307,6 +317,7 @@ class UserManagementController extends Controller
                 'status' => $validated['status'],
             ]);
             $user->syncRoles([$validated['role']]);
+            app(\App\Modules\Membership\Services\MemberProfileChangeService::class)->ensureMemberForUser($user);
 
             if ($member !== null) {
                 $memberUpdates = array_filter([

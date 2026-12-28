@@ -47,7 +47,8 @@ class MemberSelfServiceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $member = $user->memberAccount?->member()->with(['groups', 'statusHistories'])->first();
+        $member = $this->profileChangeService->ensureMemberForUser($user);
+        $member->load(['groups', 'statusHistories']);
 
         $pendingChangeRequest = $member !== null
             ? MemberProfileChangeRequest::query()
@@ -80,9 +81,8 @@ class MemberSelfServiceController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $member = $user->memberAccount?->member()->with('groups')->first();
-
-        abort_if($member === null, 403, 'No linked PYC membership record is attached to this account.');
+        $member = $this->profileChangeService->ensureMemberForUser($user);
+        $member->load('groups');
 
         $request->validate([
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

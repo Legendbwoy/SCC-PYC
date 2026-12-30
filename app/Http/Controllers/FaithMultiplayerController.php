@@ -1128,9 +1128,11 @@ class FaithMultiplayerController extends Controller
             'game_mode' => $room->game_mode ?? 'live',
             'seconds_per_question' => (int) ($room->seconds_per_question ?? 20),
             'question_count' => (int) ($room->question_count ?? 8),
+            'round_number' => (int) ($room->round_number ?? 1),
             'host_name' => $room->host_name,
             'status' => $room->status,
             'players_count' => (int) ($room->players_count ?? 1),
+            'created_ago' => $room->created_at?->diffForHumans(short: true) ?? 'now',
             'can_edit' => $isHost || $isMod || $isExecutive,
             'can_delete' => $isHost || $isExecutive,
         ];

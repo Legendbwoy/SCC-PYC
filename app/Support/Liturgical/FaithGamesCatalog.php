@@ -59,20 +59,29 @@ class FaithGamesCatalog
      */
     public static function pickDiverseQuestions(array $pool, int $count, array $excludeIds = []): array
     {
+        $unseen = $pool;
+        $seen = [];
         if ($excludeIds !== []) {
-            $unseen = array_values(array_filter($pool, static fn (array $q): bool => ! in_array($q['id'], $excludeIds, true)));
-            if (count($unseen) >= $count) {
-                $pool = $unseen;
+            $excludeLookup = array_flip($excludeIds);
+            $unseen = [];
+            foreach ($pool as $q) {
+                if (isset($excludeLookup[$q['id']])) {
+                    $seen[] = $q;
+                } else {
+                    $unseen[] = $q;
+                }
             }
         }
 
-        shuffle($pool);
+        shuffle($unseen);
+        shuffle($seen);
+        $orderedPool = array_merge($unseen, $seen);
 
         $selected = [];
         $seenPrefixes = [];
         $overflow = [];
 
-        foreach ($pool as $q) {
+        foreach ($orderedPool as $q) {
             $prefix = mb_strtolower(mb_substr(trim((string) ($q['question'] ?? '')), 0, 26));
             if (isset($seenPrefixes[$prefix])) {
                 $overflow[] = $q;

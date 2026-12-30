@@ -1354,9 +1354,46 @@
                 } catch (_) {}
             }
 
-            window.pycStartTrivia = function () {
+            let fullBankLoaded = false;
+            async function ensureFullTriviaBank() {
+                if (fullBankLoaded) return;
+                fullBankLoaded = true;
+                try {
+                    const r = await fetch('/api/games/trivia-bank');
+                    if (r.ok) {
+                        const d = await r.json();
+                        if (d && Array.isArray(d.questions) && d.questions.length > 0) {
+                            TRIVIA_BANK = d.questions;
+                            syncDynamicTriviaCategories();
+                        }
+                    }
+                } catch (_) {
+                    fullBankLoaded = false;
+                }
+            }
+
+            function syncDynamicTriviaCategories() {
+                const cats = Array.from(new Set(TRIVIA_BANK.map(q => q.category).filter(Boolean)));
+                ['pycTriviaCategory', 'pycMpRoomCategory', 'pycMpEditCategory'].forEach(id => {
+                    const sel = document.getElementById(id);
+                    if (!sel) return;
+                    const existing = new Set([...sel.options].map(o => o.value));
+                    cats.forEach(c => {
+                        if (!existing.has(c)) {
+                            const opt = document.createElement('option');
+                            opt.value = c;
+                            opt.textContent = c;
+                            sel.appendChild(opt);
+                        }
+                    });
+                });
+            }
+            syncDynamicTriviaCategories();
+
+            window.pycStartTrivia = async function () {
                 if (triviaTimer) clearInterval(triviaTimer);
                 triviaPaused = false;
+                await ensureFullTriviaBank();
                 const cat = document.getElementById('pycTriviaCategory')?.value || 'ALL';
                 const lvl = document.getElementById('pycTriviaLevel')?.value || 'ALL';
                 const basePool = TRIVIA_BANK.filter((q) => {
@@ -1599,8 +1636,29 @@
             // ---------------- GAME 2: WHO AM I ----------------
             let whoQueue = [], whoIdx = 0, whoClueCount = 1, whoScore = 0, whoCorrect = 0, whoDone = false;
 
+            const SEEN_WHO_KEY = 'pyc-seen-whoami-v1';
+            function getSeenWhoNames() {
+                try { return JSON.parse(localStorage.getItem(SEEN_WHO_KEY) || '[]'); } catch (_) { return []; }
+            }
+            function addSeenWhoNames(names) {
+                try {
+                    const merged = Array.from(new Set([...getSeenWhoNames(), ...names])).slice(-100);
+                    localStorage.setItem(SEEN_WHO_KEY, JSON.stringify(merged));
+                } catch (_) {}
+            }
+
             window.pycStartWhoAmI = function () {
-                whoQueue = shuffle(WHO_AM_I_BANK).slice(0, 5);
+                const seen = new Set(getSeenWhoNames());
+                const unseen = WHO_AM_I_BANK.filter(x => !seen.has(x.name));
+                let pool = shuffle(unseen);
+                if (pool.length < 5) {
+                    const unseenNames = new Set(unseen.map(x => x.name));
+                    const rest = shuffle(WHO_AM_I_BANK.filter(x => !unseenNames.has(x.name)));
+                    pool = [...pool, ...rest];
+                    try { localStorage.removeItem(SEEN_WHO_KEY); } catch (_) {}
+                }
+                whoQueue = pool.slice(0, 5);
+                addSeenWhoNames(whoQueue.map(x => x.name));
                 whoIdx = 0; whoScore = 0; whoCorrect = 0;
                 document.getElementById('pycWhoStage').classList.remove('hidden');
                 document.getElementById('pycWhoSummary').classList.add('hidden');

@@ -234,7 +234,7 @@ class FaithMultiplayerController extends Controller
         $secondsPerQuestion = (int) ($validated['seconds_per_question'] ?? 20);
         $questionCount = (int) ($validated['question_count'] ?? 8);
 
-        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount);
+        $selectedQuestions = $this->pickNonRepeatingQuestions($category, $level, $questionCount);
 
         $code = 'CYC-'.strtoupper(Str::random(4));
         $room = FaithGameRoom::query()->create([
@@ -631,14 +631,13 @@ class FaithMultiplayerController extends Controller
         $isTurnBased = ($room->game_mode ?? 'live') === 'turn_based';
         $nextRound = (int) ($room->round_number ?? 1) + 1;
 
-        $seenKey = "mp_seen_q_{$room->id}";
-        $previousIds = collect($room->questions_json ?? [])->pluck('id')->filter()->all();
-        $excludeIds = array_values(array_unique(array_merge((array) session()->get($seenKey, []), $previousIds)));
         $questionCount = (int) ($room->question_count ?: 8);
-        $selectedQuestions = $this->selectQuestions((string) ($room->category ?? 'ALL'), (string) ($room->level ?? 'ALL'), $questionCount, $excludeIds);
-        $newIds = collect($selectedQuestions)->pluck('id')->filter()->all();
-        $updatedSeen = count($excludeIds) >= 40 ? $newIds : array_values(array_unique(array_merge($excludeIds, $newIds)));
-        session()->put($seenKey, $updatedSeen);
+        $selectedQuestions = $this->pickNonRepeatingQuestions(
+            (string) ($room->category ?? 'ALL'),
+            (string) ($room->level ?? 'ALL'),
+            $questionCount,
+            $room
+        );
 
         $room->update([
             'status' => 'active',
@@ -680,13 +679,7 @@ class FaithMultiplayerController extends Controller
         $category = $validated['category'] ?? ($room->category ?? 'ALL');
         $level = $validated['level'] ?? ($room->level ?? 'ALL');
 
-        $seenKey = "mp_seen_q_{$room->id}";
-        $previousIds = collect($room->questions_json ?? [])->pluck('id')->filter()->all();
-        $excludeIds = array_values(array_unique(array_merge((array) session()->get($seenKey, []), $previousIds)));
-        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount, $excludeIds);
-        $newIds = collect($selectedQuestions)->pluck('id')->filter()->all();
-        $updatedSeen = count($excludeIds) >= 40 ? $newIds : array_values(array_unique(array_merge($excludeIds, $newIds)));
-        session()->put($seenKey, $updatedSeen);
+        $selectedQuestions = $this->pickNonRepeatingQuestions($category, $level, $questionCount, $room);
 
         FaithGameRoomPlayer::query()
             ->where('room_id', $room->id)
@@ -949,6 +942,33 @@ class FaithMultiplayerController extends Controller
         $name = trim((string) ($guestName ?? '')) ?: 'Church Guest';
 
         return ['g_'.substr(sha1($sid), 0, 12), $name, null, null];
+    }
+
+    /**
+     * Picks fresh, randomized questions while excluding previously seen IDs across the room and user session.
+     *
+     * @return list<array{id: string, category: string, level: string, question: string, options: list<string>, answer: int, note: string}>
+     */
+    private function pickNonRepeatingQuestions(string $category, string $level, int $count, ?FaithGameRoom $room = null): array
+    {
+        $globalKey = 'mp_global_seen_q';
+        $globalSeen = (array) session()->get($globalKey, []);
+        $roomSeen = $room ? (array) session()->get("mp_seen_q_{$room->id}", []) : [];
+        $previousIds = $room ? collect($room->questions_json ?? [])->pluck('id')->filter()->all() : [];
+
+        $excludeIds = array_values(array_unique(array_merge($globalSeen, $roomSeen, $previousIds)));
+        $selected = $this->selectQuestions($category, $level, $count, $excludeIds);
+        $newIds = collect($selected)->pluck('id')->filter()->all();
+
+        $nextGlobal = array_slice(array_values(array_unique(array_merge($globalSeen, $newIds))), -500);
+        session()->put($globalKey, $nextGlobal);
+
+        if ($room !== null) {
+            $nextRoom = array_slice(array_values(array_unique(array_merge($roomSeen, $previousIds, $newIds))), -200);
+            session()->put("mp_seen_q_{$room->id}", $nextRoom);
+        }
+
+        return $selected;
     }
 
     /**

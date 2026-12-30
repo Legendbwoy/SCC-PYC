@@ -1366,16 +1366,19 @@
                 });
                 const sourcePool = basePool.length > 0 ? basePool : TRIVIA_BANK;
                 const seen = new Set(getSeenTriviaIds());
-                let unseen = sourcePool.filter(q => !seen.has(q.id));
+                const unseen = sourcePool.filter(q => !seen.has(q.id));
+                let candidatePool = unseen;
                 if (unseen.length < 8) {
-                    unseen = sourcePool;
+                    const unseenIds = new Set(unseen.map(q => q.id));
+                    const rest = shuffle(sourcePool.filter(q => !unseenIds.has(q.id)));
+                    candidatePool = [...shuffle(unseen), ...rest];
                     try { localStorage.removeItem(SEEN_TRIVIA_KEY); } catch (_) {}
                     fetch('/api/games/trivia-bank').then(r => r.ok ? r.json() : null).then(d => {
                         if (d && Array.isArray(d.questions) && d.questions.length > 0) TRIVIA_BANK = d.questions;
                     }).catch(() => {});
                 }
 
-                const shuffled = shuffle(unseen);
+                const shuffled = unseen.length >= 8 ? shuffle(candidatePool) : candidatePool;
                 const picked = [];
                 const usedPrefixes = new Set();
                 const overflow = [];
@@ -2011,17 +2014,49 @@
                 return document.getElementById('pycGameGuestName')?.value?.trim() || null;
             }
 
-            async function mpPost(url, payload) {
+            let activeCsrfToken = CSRF_TOKEN;
+
+            async function refreshGameCsrfToken() {
+                try {
+                    const r = await fetch(window.location.href, { cache: 'no-store', credentials: 'same-origin' });
+                    if (!r.ok) return null;
+                    const html = await r.text();
+                    const m = html.match(/<meta\s+name=["']csrf-token["']\s+content=["']([^"']+)["']/i);
+                    if (m && m[1]) {
+                        activeCsrfToken = m[1];
+                        const meta = document.querySelector('meta[name="csrf-token"]');
+                        if (meta) meta.setAttribute('content', activeCsrfToken);
+                        return activeCsrfToken;
+                    }
+                } catch (_) {}
+                return null;
+            }
+
+            async function mpSend(method, url, payload, retried = false) {
                 const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-                    body: JSON.stringify(payload || {}),
+                    method,
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': activeCsrfToken,
+                    },
+                    body: payload !== undefined ? JSON.stringify(payload) : undefined,
                 });
+                if (res.status === 419 && !retried) {
+                    const fresh = await refreshGameCsrfToken();
+                    if (fresh) return mpSend(method, url, payload, true);
+                }
                 if (!res.ok) {
                     const err = await res.json().catch(() => ({}));
-                    throw new Error(err.message || 'Request failed');
+                    throw new Error(err.message || `Request failed (${res.status})`);
                 }
                 return res.json();
+            }
+
+            async function mpPost(url, payload) {
+                return mpSend('POST', url, payload || {});
             }
 
             async function refreshPresence(explicitStatus = null) {
@@ -2423,18 +2458,7 @@
                 panel.classList.toggle('hidden');
             };
 
-            async function mpSend(method, url, payload) {
-                const res = await fetch(url, {
-                    method,
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-                    body: payload ? JSON.stringify(payload) : undefined,
-                });
-                if (!res.ok) {
-                    const err = await res.json().catch(() => ({}));
-                    throw new Error(err.message || 'Request failed');
-                }
-                return res.json();
-            }
+            // Uses unified mpSend() with Accept: application/json & 419 CSRF retry above
 
             window.pycMpSaveRoom = async function () {
                 if (!mpRoomId) return;

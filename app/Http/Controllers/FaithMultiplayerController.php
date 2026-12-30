@@ -631,9 +631,20 @@ class FaithMultiplayerController extends Controller
         $isTurnBased = ($room->game_mode ?? 'live') === 'turn_based';
         $nextRound = (int) ($room->round_number ?? 1) + 1;
 
+        $seenKey = "mp_seen_q_{$room->id}";
+        $previousIds = collect($room->questions_json ?? [])->pluck('id')->filter()->all();
+        $excludeIds = array_values(array_unique(array_merge((array) session()->get($seenKey, []), $previousIds)));
+        $questionCount = (int) ($room->question_count ?: 8);
+        $selectedQuestions = $this->selectQuestions((string) ($room->category ?? 'ALL'), (string) ($room->level ?? 'ALL'), $questionCount, $excludeIds);
+        $newIds = collect($selectedQuestions)->pluck('id')->filter()->all();
+        $updatedSeen = count($excludeIds) >= 40 ? $newIds : array_values(array_unique(array_merge($excludeIds, $newIds)));
+        session()->put($seenKey, $updatedSeen);
+
         $room->update([
             'status' => 'active',
             'started_at' => now(),
+            'question_count' => count($selectedQuestions),
+            'questions_json' => $selectedQuestions,
             'current_question_index' => 0,
             'current_turn_player_key' => $isTurnBased ? $firstPlayerKey : null,
             'round_number' => $nextRound,
@@ -669,8 +680,13 @@ class FaithMultiplayerController extends Controller
         $category = $validated['category'] ?? ($room->category ?? 'ALL');
         $level = $validated['level'] ?? ($room->level ?? 'ALL');
 
+        $seenKey = "mp_seen_q_{$room->id}";
         $previousIds = collect($room->questions_json ?? [])->pluck('id')->filter()->all();
-        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount, $previousIds);
+        $excludeIds = array_values(array_unique(array_merge((array) session()->get($seenKey, []), $previousIds)));
+        $selectedQuestions = $this->selectQuestions($category, $level, $questionCount, $excludeIds);
+        $newIds = collect($selectedQuestions)->pluck('id')->filter()->all();
+        $updatedSeen = count($excludeIds) >= 40 ? $newIds : array_values(array_unique(array_merge($excludeIds, $newIds)));
+        session()->put($seenKey, $updatedSeen);
 
         FaithGameRoomPlayer::query()
             ->where('room_id', $room->id)
